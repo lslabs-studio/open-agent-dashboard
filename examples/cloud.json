@@ -1,0 +1,41 @@
+{
+  "title": "跨代理品牌營運",
+  "goal": "合併展示網站、搜尋和社群日報。",
+  "sources": [
+    {
+      "provider": "gsc",
+      "metrics": [
+        "clicks",
+        "impressions"
+      ],
+      "daily_at": "08:00"
+    },
+    {
+      "provider": "ga4",
+      "metrics": [
+        "users"
+      ],
+      "daily_at": "08:00"
+    },
+    {
+      "provider": "github_report",
+      "label": "社群日報",
+      "metrics": [
+        {
+          "key": "views",
+          "label": "當日瀏覽",
+          "format": "number",
+          "unit": "次"
+        },
+        {
+          "key": "replies",
+          "label": "當日留言",
+          "format": "number",
+          "unit": "則"
+        }
+      ],
+      "target": "YOUR-ORG/YOUR-REPO/dashboard/social.json",
+      "daily_at": "08:10"
+    }
+  ]
+}

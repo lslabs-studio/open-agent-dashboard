@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>OpenAgent Dashboard · LS-Labs</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/editions.css">
+  <link rel="stylesheet" href="/static/surfaces.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="identity">
+    <button id="open-rail" hidden class="square" aria-controls="rail" aria-expanded="false" aria-label="開啟導覽"></button>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2454e7"/><path d="M7 21 14 9h7L14 21Z" fill="#fff"/><path d="m16.5 23 5-9 3.5 6-1.8 3Z" fill="#9cfff0"/></svg>
+      <strong>OpenAgent Dashboard</strong><span>LS-Labs</span>
+    </div>
+  </div>
+  <div class="bar-main">
+    <div class="crumb"><button id="toggle-sidebar" class="square" aria-controls="rail" aria-expanded="true" aria-label="收合側欄" hidden></button><span>我的看板</span><b aria-hidden="true">/</b><strong id="view-name"></strong></div>
+    <nav aria-label="看板工具">
+      <label id="picker" hidden><select id="boards" aria-label="切換看板"></select></label>
+      <span id="mode"></span>
+      <button type="button" id="reload" class="square" hidden></button>
+      <button type="button" id="theme" class="square" aria-label="切換明暗"></button>
+      <button type="button" id="export" class="tool" hidden>匯出 CSV</button>
+    </nav>
+  </div>
+</header>
+<div id="scrim" hidden></div>
+<aside id="rail" aria-label="看板導覽" hidden>
+  <nav id="jump" aria-label="工作區"></nav>
+  <nav id="views" aria-label="切換版面"></nav>
+  <div class="rail-end">
+    <div id="rail-info"></div>
+    <div id="automation" hidden></div>
+  </div>
+</aside>
+<main>
+  <div role="status" id="notice">正在讀取看板…</div>
+  <section id="content" hidden>
+    <div class="heading" id="top">
+      <div class="description">
+        <div class="title"><h1 id="name"></h1><span id="demo" hidden>模擬資料</span></div>
+        <p id="goal"></p>
+        <div id="warnings"></div>
+      </div>
+      <div class="actions">
+        <div class="switch" aria-label="趨勢圖顯示範圍" role="group">
+          <button type="button" data-days="7" aria-pressed="false">7 天</button>
+          <button type="button" data-days="14" aria-pressed="false">14 天</button>
+          <button type="button" data-days="28" aria-pressed="true">28 天</button>
+        </div>
+        <button type="button" id="fullscreen" class="tool" hidden>全螢幕</button>
+        <button type="button" id="print-view" class="tool" hidden>列印週報</button>
+        <button type="button" id="open-studio" class="tool main-action">模板與版面</button>
+      </div>
+    </div>
+    <div id="scene">
+      <section id="feature" hidden></section>
+      <div id="metrics" role="group" aria-label="各指標最新日與前日變化，點選切換圖表"></div>
+      <section class="panel trend" aria-label="指標詳情">
+        <div class="panel-top">
+          <div>
+            <h2 id="metric-title"></h2>
+            <p id="period"></p>
+          </div>
+          <div id="chart-tools" role="group" aria-label="圖表樣式">
+            <button type="button" id="line-toggle" aria-label="折線圖" title="折線圖"></button>
+            <button type="button" id="bar-toggle" aria-label="柱狀圖" title="柱狀圖"></button>
+            <button type="button" id="compare-toggle" aria-label="對照前期" title="對照前期" hidden></button>
+            <button type="button" id="table-toggle" aria-label="每日明細" title="每日明細"></button>
+          </div>
+        </div>
+        <div id="hero-value"></div>
+        <div id="chart"></div>
+        <div class="caption" id="caption"></div>
+      </section>
+      <section class="panel reading" aria-label="指標判讀">
+        <div id="brief" aria-label="本期摘要" aria-live="polite" hidden>
+          <div class="brief-head"><span id="alert-icon"></span><h2 id="headline"></h2></div>
+          <p id="summary"></p>
+          <div id="rule"></div>
+        </div>
+        <section id="evidence" aria-label="本期比較與判斷依據" aria-live="polite" hidden></section>
+      </section>
+      <section class="panel sources" id="collaboration" aria-label="來源狀態">
+        <div class="panel-top">
+          <h2 id="source-heading">資料來源</h2>
+          <span id="counts"></span>
+        </div>
+        <div id="sources"></div>
+        <p id="delivery" hidden></p>
+      </section>
+    </div>
+    <div id="layout-tools" hidden></div>
+    <div id="layout-widgets" hidden></div>
+    <footer>
+      <span id="updated"></span>
+      <span id="zone"></span>
+    </footer>
+  </section>
+  <noscript>此檢視頁需要 JavaScript。後端排程可獨立執行。</noscript>
+</main>
+<script src="/static/locale.js"></script>
+<script src="/static/widgets.js"></script>
+<script src="/static/plots.js"></script>
+<script src="/static/editions.js"></script>
+<script src="/static/surfaces.js"></script>
+<script src="/static/views.js"></script>
+<script src="/static/studio.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

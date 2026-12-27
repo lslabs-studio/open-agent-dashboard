@@ -1,0 +1,631 @@
+{
+  "blocks": {
+    "hero": "焦點趨勢",
+    "ranks": "漲跌排行",
+    "duel": "前後期對照",
+    "lines": "多指標走勢",
+    "bars": "每日柱狀圖",
+    "heat": "每日熱度",
+    "ready": "交件進度",
+    "agents": "Agent 分工",
+    "health": "來源狀態",
+    "coverage": "資料完整度",
+    "peaks": "高低點",
+    "days": "星期分布",
+    "strip": "逐日到件",
+    "ledger": "每日明細",
+    "pulse": "近期變化",
+    "period": "比較摘要",
+    "alerts": "提醒清單",
+    "slope": "兩期變化線"
+  },
+  "presets": {
+    "pulse": {
+      "name": "每日焦點",
+      "category": "營運",
+      "tone": "blue",
+      "blocks": [
+        "hero",
+        "ranks",
+        "ready"
+      ],
+      "description": "先看變化最大的指標與交件進度",
+      "inspired": [
+        "Tabler",
+        "Evidence"
+      ],
+      "view": "growth"
+    },
+    "social": {
+      "name": "社群對照",
+      "category": "成長",
+      "tone": "violet",
+      "blocks": [
+        "lines",
+        "duel",
+        "heat"
+      ],
+      "description": "逐一對照各平台的趨勢與週期表現",
+      "inspired": [
+        "TailAdmin",
+        "Umami"
+      ],
+      "view": "analytics"
+    },
+    "activity": {
+      "name": "活躍日曆",
+      "category": "分布",
+      "tone": "teal",
+      "blocks": [
+        "heat",
+        "days",
+        "peaks"
+      ],
+      "description": "找出活躍日與高低峰",
+      "inspired": [
+        "Observable Plot",
+        "Frappe Charts"
+      ],
+      "view": "calendar"
+    },
+    "watch": {
+      "name": "異常追蹤",
+      "category": "監控",
+      "tone": "rust",
+      "blocks": [
+        "alerts",
+        "hero",
+        "strip"
+      ],
+      "description": "掌握門檻、異常走勢與缺報日期",
+      "inspired": [
+        "Grafana",
+        "Netdata"
+      ],
+      "view": "signal"
+    },
+    "sprint": {
+      "name": "協作進度",
+      "category": "協作",
+      "tone": "indigo",
+      "blocks": [
+        "ready",
+        "agents",
+        "health"
+      ],
+      "description": "檢查各來源的交件與授權",
+      "inspired": [
+        "Uptime Kuma",
+        "OpenStatus"
+      ],
+      "view": "flow"
+    },
+    "report": {
+      "name": "週報精選",
+      "category": "比較",
+      "tone": "gold",
+      "blocks": [
+        "period",
+        "slope",
+        "ranks"
+      ],
+      "description": "把週期結果濃縮成一頁",
+      "inspired": [
+        "Metabase",
+        "Evidence"
+      ],
+      "view": "journal"
+    },
+    "brief": {
+      "name": "主管晨報",
+      "category": "營運",
+      "tone": "navy",
+      "blocks": [
+        "period",
+        "hero",
+        "alerts",
+        "agents"
+      ],
+      "description": "先看本期成果，再看風險與負責人",
+      "inspired": [
+        "AdminLTE",
+        "Metabase"
+      ],
+      "view": "journal"
+    },
+    "search": {
+      "name": "搜尋洞察",
+      "category": "成長",
+      "tone": "teal",
+      "blocks": [
+        "bars",
+        "duel",
+        "peaks"
+      ],
+      "description": "追蹤搜尋量的變化與單日高點",
+      "inspired": [
+        "Plausible",
+        "Matomo"
+      ],
+      "view": "analytics"
+    },
+    "weekday": {
+      "name": "星期節奏",
+      "category": "分布",
+      "tone": "orange",
+      "blocks": [
+        "days",
+        "bars",
+        "ledger"
+      ],
+      "description": "比較星期幾的日均值較高",
+      "inspired": [
+        "Apache ECharts",
+        "Observable Plot"
+      ],
+      "view": "calendar"
+    },
+    "quality": {
+      "name": "資料健檢",
+      "category": "監控",
+      "tone": "cyan",
+      "blocks": [
+        "coverage",
+        "strip",
+        "health"
+      ],
+      "description": "檢查指標缺口與來源狀態",
+      "inspired": [
+        "Grafana",
+        "Uptime Kuma"
+      ],
+      "view": "signal"
+    },
+    "queue": {
+      "name": "交件清單",
+      "category": "協作",
+      "tone": "rose",
+      "blocks": [
+        "agents",
+        "strip",
+        "coverage"
+      ],
+      "description": "對照 Agent 分工與資料是否到齊",
+      "inspired": [
+        "Glance",
+        "Homepage"
+      ],
+      "view": "flow"
+    },
+    "compare": {
+      "name": "同期對照",
+      "category": "比較",
+      "tone": "blue",
+      "blocks": [
+        "duel",
+        "lines",
+        "period"
+      ],
+      "description": "對照每項指標的兩個完整期間",
+      "inspired": [
+        "shadcn/ui",
+        "Tremor"
+      ],
+      "view": "analytics"
+    },
+    "desk": {
+      "name": "工作總覽",
+      "category": "營運",
+      "tone": "teal",
+      "blocks": [
+        "lines",
+        "ready",
+        "health",
+        "pulse"
+      ],
+      "description": "快速掃描多個來源的近況",
+      "inspired": [
+        "Glance",
+        "Homepage"
+      ],
+      "view": "wall"
+    },
+    "traffic": {
+      "name": "網站流量",
+      "category": "成長",
+      "tone": "blue",
+      "blocks": [
+        "hero",
+        "days",
+        "coverage"
+      ],
+      "description": "辨識網站流量節奏與缺值",
+      "inspired": [
+        "Umami",
+        "Matomo"
+      ],
+      "view": "analytics"
+    },
+    "range": {
+      "name": "波動區間",
+      "category": "分布",
+      "tone": "violet",
+      "blocks": [
+        "peaks",
+        "heat",
+        "bars"
+      ],
+      "description": "把單日極值放回時間序列",
+      "inspired": [
+        "Apache Superset",
+        "Apache ECharts"
+      ],
+      "view": "calendar"
+    },
+    "delivery": {
+      "name": "到件紀錄",
+      "category": "監控",
+      "tone": "navy",
+      "blocks": [
+        "strip",
+        "ready",
+        "agents"
+      ],
+      "description": "逐日追蹤資料回傳與來源責任",
+      "inspired": [
+        "Uptime Kuma",
+        "OpenStatus"
+      ],
+      "view": "signal"
+    },
+    "team": {
+      "name": "團隊交接",
+      "category": "協作",
+      "tone": "teal",
+      "blocks": [
+        "health",
+        "agents",
+        "period"
+      ],
+      "description": "從異常來源找到聯絡對象",
+      "inspired": [
+        "CoreUI",
+        "Glance"
+      ],
+      "view": "flow"
+    },
+    "movement": {
+      "name": "漲跌雷達",
+      "category": "比較",
+      "tone": "orange",
+      "blocks": [
+        "ranks",
+        "slope",
+        "lines"
+      ],
+      "description": "依漲跌幅比較各個來源",
+      "inspired": [
+        "Tremor",
+        "Redash"
+      ],
+      "view": "rank"
+    },
+    "ledger": {
+      "name": "數字日誌",
+      "category": "營運",
+      "tone": "indigo",
+      "blocks": [
+        "ledger",
+        "peaks",
+        "hero"
+      ],
+      "description": "以每日原始數值核對趨勢",
+      "inspired": [
+        "Flowbite",
+        "Redash"
+      ],
+      "view": "journal"
+    },
+    "repo": {
+      "name": "開源專案",
+      "category": "成長",
+      "tone": "navy",
+      "blocks": [
+        "pulse",
+        "bars",
+        "peaks"
+      ],
+      "description": "觀察星數或分叉數的每日快照",
+      "inspired": [
+        "Tabler",
+        "shadcn/ui"
+      ],
+      "view": "growth"
+    },
+    "calendar": {
+      "name": "時序細讀",
+      "category": "分布",
+      "tone": "cyan",
+      "blocks": [
+        "bars",
+        "heat",
+        "ledger"
+      ],
+      "description": "從每日柱形切到原始數字",
+      "inspired": [
+        "Apache ECharts",
+        "Frappe Charts"
+      ],
+      "view": "calendar"
+    },
+    "audit": {
+      "name": "缺報排查",
+      "category": "監控",
+      "tone": "gold",
+      "blocks": [
+        "health",
+        "coverage",
+        "alerts",
+        "strip"
+      ],
+      "description": "確認未達門檻或資料不足的原因",
+      "inspired": [
+        "Netdata",
+        "OpenStatus"
+      ],
+      "view": "signal"
+    },
+    "ops": {
+      "name": "協作控制台",
+      "category": "協作",
+      "tone": "blue",
+      "blocks": [
+        "agents",
+        "ready",
+        "alerts",
+        "lines"
+      ],
+      "description": "在同一頁追蹤派工、交件及提醒",
+      "inspired": [
+        "AdminLTE",
+        "CoreUI"
+      ],
+      "view": "flow"
+    },
+    "change": {
+      "name": "變化拆解",
+      "category": "比較",
+      "tone": "rose",
+      "blocks": [
+        "slope",
+        "duel",
+        "pulse"
+      ],
+      "description": "分辨單日波動與跨期變化",
+      "inspired": [
+        "Apache Superset",
+        "Plausible"
+      ],
+      "view": "changes"
+    }
+  },
+  "sources": {
+    "Tabler": "tabler/tabler",
+    "AdminLTE": "ColorlibHQ/AdminLTE",
+    "CoreUI": "coreui/coreui-free-bootstrap-admin-template",
+    "Flowbite": "themesberg/flowbite-admin-dashboard",
+    "TailAdmin": "tailadmin/free-react-tailwind-admin-dashboard",
+    "shadcn/ui": "shadcn-ui/ui",
+    "Tremor": "tremorlabs/tremor",
+    "Grafana": "grafana/grafana",
+    "Apache Superset": "apache/superset",
+    "Metabase": "metabase/metabase",
+    "Redash": "getredash/redash",
+    "Evidence": "evidence-dev/evidence",
+    "Umami": "umami-software/umami",
+    "Plausible": "plausible/analytics",
+    "Matomo": "matomo-org/matomo",
+    "Uptime Kuma": "louislam/uptime-kuma",
+    "Glance": "glanceapp/glance",
+    "Homepage": "gethomepage/homepage",
+    "Netdata": "netdata/netdata",
+    "Apache ECharts": "apache/echarts",
+    "Observable Plot": "observablehq/plot",
+    "Frappe Charts": "frappe/charts",
+    "GridStack": "gridstack/gridstack.js",
+    "React Grid Layout": "react-grid-layout/react-grid-layout",
+    "OpenStatus": "openstatusHQ/openstatus",
+    "Midday": "midday-ai/midday",
+    "Dub": "dubinc/dub.link",
+    "PostHog": "PostHog/posthog",
+    "Langfuse": "langfuse/langfuse",
+    "Phoenix": "Arize-ai/phoenix",
+    "Helicone": "Helicone/helicone",
+    "SigNoz": "SigNoz/signoz",
+    "Lightdash": "lightdash/lightdash",
+    "Kiranism": "Kiranism/next-shadcn-dashboard-starter",
+    "Polar": "polarsource/polar",
+    "Sure": "we-promise/sure",
+    "Papermark": "papermark/papermark",
+    "Twenty": "twentyhq/twenty",
+    "OpenPanel": "Openpanel-dev/openpanel",
+    "Rybbit": "rybbit-io/rybbit",
+    "Frappe Insights": "frappe/insights",
+    "Tremor Dashboard": "tremorlabs/template-dashboard-oss",
+    "Supabase": "supabase/supabase",
+    "Appwrite": "appwrite/console",
+    "Infisical": "Infisical/infisical",
+    "Plane": "makeplane/plane",
+    "Formbricks": "formbricks/formbricks",
+    "OpenReplay": "openreplay/openreplay",
+    "World Monitor": "koala73/worldmonitor",
+    "Mantis": "codedthemes/mantis-free-react-admin-template",
+    "Admin One": "justboil/admin-one-vue-tailwind",
+    "Shadcn Admin": "satnaing/shadcn-admin",
+    "Shadcn Dashboard": "shadcndashboard/shadcndashboard",
+    "TailAdmin Next": "TailAdmin/free-nextjs-admin-dashboard",
+    "ShadcnStore": "shadcnstore/shadcn-dashboard-landing-template",
+    "Square UI": "zerostaticthemes/square-ui",
+    "Art Design Pro": "Daymychen/art-design-pro",
+    "Soybean Admin": "soybeanjs/soybean-admin"
+  },
+  "max": 4,
+  "views": {
+    "growth": {
+      "name": "成長總覽",
+      "en": "Growth",
+      "starter": "pulse",
+      "description": "看成長與高峰，點選長條核對單日趨勢",
+      "inspired": [
+        "ShadcnStore",
+        "Dub",
+        "TailAdmin Next",
+        "Kiranism"
+      ],
+      "reference": "TailAdmin",
+      "hint": "按 Ctrl + K 搜尋指標，或點選任一支長條查看當日數字。",
+      "title": "Growth Pulse",
+      "cn": "增长概览",
+      "ja": "成長サマリー"
+    },
+    "analytics": {
+      "name": "流量分析",
+      "en": "Analytics",
+      "starter": "social",
+      "reference": "Plausible",
+      "description": "切換指標、拖曳放大區間，從排行定位日期",
+      "inspired": [
+        "Plausible",
+        "Umami",
+        "OpenPanel",
+        "Tremor Dashboard",
+        "Formbricks"
+      ],
+      "hint": "在主圖拖曳縮小日期範圍，點排行榜中的日期回到圖上查值。",
+      "title": "Traffic Lens",
+      "cn": "流量分析",
+      "ja": "アクセス分析"
+    },
+    "signal": {
+      "name": "監控中心",
+      "en": "Monitor",
+      "starter": "watch",
+      "reference": "SigNoz",
+      "description": "同步比對曲線，切換圖例、排序百分位數",
+      "inspired": [
+        "SigNoz",
+        "Grafana",
+        "OpenStatus",
+        "World Monitor",
+        "OpenReplay"
+      ],
+      "hint": "沿時間軸移動同步查值，點圖例開關曲線，按欄名排序百分位數。",
+      "title": "Signal Desk",
+      "cn": "监控中心",
+      "ja": "モニタリング"
+    },
+    "flow": {
+      "name": "協作流程",
+      "en": "Workflow",
+      "starter": "sprint",
+      "reference": "Sure",
+      "description": "用流向圖讀交件結果，從右側提問查值",
+      "inspired": [
+        "Sure",
+        "Langfuse",
+        "Phoenix",
+        "Plane",
+        "Infisical"
+      ],
+      "hint": "點 Agent 查交件進度，或在問答欄輸入「Instagram 最高是哪天」。",
+      "title": "Agent Flow",
+      "cn": "协作流程",
+      "ja": "連携フロー"
+    },
+    "journal": {
+      "name": "數據週報",
+      "en": "Briefing",
+      "starter": "report",
+      "description": "整理每週報告，從點陣追查缺報與高峰",
+      "inspired": [
+        "Midday",
+        "Evidence",
+        "Polar",
+        "Metabase"
+      ],
+      "reference": "Midday",
+      "hint": "點選日期圓點查值，或切換下方的指標圓圈，再列印週報。",
+      "title": "Weekly Brief",
+      "cn": "数据周报",
+      "ja": "週次レポート"
+    },
+    "calendar": {
+      "name": "每日分布",
+      "en": "Calendar",
+      "starter": "activity",
+      "description": "按日比較多個來源，對照高峰與缺報",
+      "inspired": [
+        "Rybbit",
+        "Frappe Insights",
+        "PostHog",
+        "Supabase"
+      ],
+      "reference": "Supabase",
+      "hint": "切換上方指標頁籤，選一天同步讀取曲線、長條和日曆。",
+      "title": "Activity Grid",
+      "cn": "每日分布",
+      "ja": "日別分布"
+    },
+    "rank": {
+      "name": "指標排行",
+      "en": "Leaderboard",
+      "starter": "movement",
+      "description": "排序、搜尋指標，依漲跌分組查看",
+      "inspired": [
+        "Twenty",
+        "Papermark",
+        "Lightdash",
+        "Shadcn Admin"
+      ],
+      "reference": "Twenty",
+      "hint": "用關鍵字和方向縮小範圍，切到分組看板，點一筆查明細。",
+      "title": "Rank Board",
+      "cn": "指标排行",
+      "ja": "指標ランキング"
+    },
+    "changes": {
+      "name": "漲跌拆解",
+      "en": "Breakdown",
+      "starter": "change",
+      "description": "篩選兩期差額，查出影響最大的日期",
+      "inspired": [
+        "Helicone",
+        "Apache Superset",
+        "Art Design Pro",
+        "Admin One"
+      ],
+      "reference": "Apache Superset",
+      "hint": "在篩選器選方向與最小差額，再點成對的長條核對兩期數字。",
+      "title": "Delta Explorer",
+      "cn": "涨跌拆解",
+      "ja": "増減の内訳"
+    },
+    "wall": {
+      "name": "全景指標牆",
+      "en": "Wallboard",
+      "starter": "desk",
+      "description": "全螢幕看多個指標，切換變化與到件率",
+      "inspired": [
+        "Shadcn Dashboard",
+        "Mantis",
+        "Soybean Admin",
+        "Appwrite"
+      ],
+      "reference": "Shadcn Dashboard",
+      "hint": "切到資料完整度核對已收到的天數，點任一圓環追查趨勢。",
+      "title": "Metric Wall",
+      "cn": "全景指标墙",
+      "ja": "指標モニター"
+    }
+  }
+}

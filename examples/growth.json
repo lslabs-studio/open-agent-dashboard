@@ -1,0 +1,22 @@
+{
+  "title": "品牌營運總覽",
+  "goal": "追蹤自然搜尋與網站流量，觀察內容調整後的成效。",
+  "timezone": "Asia/Taipei",
+  "sources": [
+    {
+      "provider": "gsc",
+      "metrics": [
+        "clicks",
+        "impressions"
+      ],
+      "daily_at": "08:00"
+    },
+    {
+      "provider": "ga4",
+      "metrics": [
+        "users"
+      ],
+      "daily_at": "08:00"
+    }
+  ]
+}

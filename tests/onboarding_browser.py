@@ -1,0 +1,221 @@
+"""End-to-end loopback acceptance. Run after uv sync with a Playwright-capable Python."""
+
+import os
+import re
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import unquote
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+class SetupFlow(unittest.TestCase):
+    def invoke(self, *args):
+        return subprocess.check_output(
+            [str(PYTHON), "open_agent_dashboard.py", *args],
+            cwd=ROOT,
+            env=self.env,
+            timeout=30,
+            encoding="utf-8",
+        ).strip()
+
+    def stop(self):
+        self.invoke("stop")
+        for _ in range(18):
+            time.sleep(0.15)
+            if self.invoke("status") == "Stopped":
+                return
+        self.fail("Temporary background service did not stop")
+
+    def setUp(self):
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = str(sock.getsockname()[1])
+        self.env = dict(
+            os.environ,
+            OPEN_AGENT_DASHBOARD_PORT=port,
+            OPEN_AGENT_DASHBOARD_HOME=tmp,
+            OPEN_AGENT_DASHBOARD_TOKEN="",
+        )
+        self.link = self.invoke("welcome", "--no-browser")
+        self.addCleanup(self.stop)
+        self.report = Path(tmp) / "daily.csv"
+        today = (datetime.now(UTC) + timedelta(hours=8)).date()
+        self.report.write_text(
+            "日期,瀏覽數\n"
+            + "".join(
+                f"{today - timedelta(days=i)},{100 if i > 7 else 70}\n"
+                for i in range(28, 0, -1)
+            ),
+            encoding="utf-8",
+        )
+        tools = self.enterContext(sync_playwright())
+        self.browser = tools.chromium.launch(
+            executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
+            headless=True,
+        )
+        self.addCleanup(self.browser.close)
+
+    def check_layout(self, page, stage):
+        self.assertIn("OpenAgent Dashboard", page.title())
+        self.assertIn("OpenAgent Dashboard", page.inner_text(".brand"))
+        for width in (320, 360, 1200):
+            page.set_viewport_size({"width": width, "height": 860})
+            self.assertTrue(page.is_visible(".brand span"), width)
+            self.assertLessEqual(page.locator(".brand").bounding_box()["height"], 44, width)
+            if stage != "dashboard":
+                self.assertLessEqual(page.locator("header").bounding_box()["height"], 70, width)
+            self.assertTrue(
+                page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            )
+            if os.getenv("OPEN_AGENT_DASHBOARD_UI_CAPTURE"):
+                page.screenshot(
+                    path=ROOT / "__pycache__" / f"{stage}-{width}.png", full_page=True
+                )
+
+    def test_phone_preview_fits_before_explicit_zoom(self):
+        page = self.browser.new_page(viewport={"width": 320, "height": 720}, has_touch=True)
+        page.set_default_timeout(6000)
+        page.goto(self.link)
+        page.locator('#template-gallery [data-template="pulse"]').tap()
+        page.locator("#st-switch").tap()
+        page.locator(".st-zoom-in").tap()
+        box = page.locator(".st-zoom")
+        expect(box).to_be_visible()
+        self.assertTrue(box.evaluate("el=>el.scrollWidth<=el.clientWidth"))
+        screen = box.locator(".st-screen")
+        fit = screen.bounding_box()["width"]
+        self.assertLessEqual(fit, 320)
+        action = box.get_by_role("button", name="放大示範圖")
+        action.tap()
+        self.assertGreater(screen.bounding_box()["width"], fit * 2)
+        self.assertTrue(box.evaluate("el=>el.scrollWidth<=el.clientWidth"))
+        box.get_by_role("button", name="下一張").tap()
+        expect(box.locator("strong")).to_have_text("流量分析")
+        self.assertLessEqual(screen.bounding_box()["width"], 320)
+        box.get_by_role("button", name="選用此版面").tap()
+        expect(box).to_have_count(0)
+        expect(page.locator(".st-current b")).to_have_text("流量分析")
+        self.assertEqual(page.get_by_label("追蹤需求").input_value(), "")
+
+    def test_owner_combines_templates_and_changes_shared_layout(self):
+        page = self.browser.new_page(viewport={"width": 1220, "height": 880})
+        page.set_default_timeout(8000)
+        page.goto(self.link)
+        expect(page.locator("#template-gallery .st-poster")).to_have_count(9)
+        page.locator(".goal-example").first.click()
+        self.assertIn("每天", page.get_by_label("追蹤需求").input_value())
+        page.locator('#template-gallery [data-template="pulse"]').click()
+        page.locator(".st-zoom-in").click()
+        expect(page.locator(".st-zoom")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.locator('dialog [data-style-key="wall"]').click()
+        page.locator('dialog [data-template="activity"]').click()
+        expect(page.locator(".st-composer .st-item")).to_have_count(6)
+        page.get_by_role("button", name="設為全寬 · 每日熱度").click()
+        page.get_by_role("button", name="上移 · 每日熱度").click()
+        page.get_by_role("button", name="隱藏 · 漲跌排行").click()
+        page.get_by_role("button", name="選用組合").click()
+        page.get_by_label("追蹤需求").fill("每天八點追蹤 IG 的瀏覽量")
+        page.get_by_role("button", name="建立看板").click()
+        page.wait_for_url("**/setup/*")
+        self.assertEqual(page.locator("script").count(), 0)
+        viewer = page.get_by_role("link",name="查看看板").get_attribute("href")
+        view = self.browser.new_page()
+        view.goto(viewer)
+        cards = view.locator("#layout-widgets .wd-card")
+        expect(cards).to_have_count(5)
+        expect(view.locator("body")).to_have_attribute("data-view", "wall")
+        self.assertEqual(cards.nth(1).get_attribute("data-block"), "heat")
+        self.assertIn("wd-wide", cards.nth(1).get_attribute("class"))
+        self.assertNotIn("搜尋點擊",view.locator("#layout-widgets").inner_text())
+        page.get_by_role("button", name="編輯看板模板").click()
+        page.get_by_role("button", name="清空選擇").click()
+        page.locator('dialog [data-template="search"]').click()
+        page.get_by_role("button", name="儲存共用版面").click()
+        page.wait_for_url("**/setup/*")
+        view.reload()
+        expect(view.locator("#layout-tools")).to_contain_text("搜尋洞察")
+        expect(cards).to_have_count(3)
+
+    def test_describe_personal_work_without_an_existing_schedule(self):
+        page=self.browser.new_page()
+        page.set_default_timeout(7000)
+        page.goto(self.link)
+        page.get_by_label("追蹤需求").fill("每天早上八點由 Muse 看 IG 瀏覽量，Grok Bot 看 X 瀏覽量，Dots 看 Threads 瀏覽量")
+        page.get_by_role("button",name="建立看板").click()
+        for brand in ("Muse","Dots","Grok Bot"):
+            expect(page.get_by_text("連結 "+brand,exact=True).first).to_be_visible()
+        self.check_layout(page,"personal")
+        expect(page.locator(".setup-state")).to_contain_text("0 / 3")
+        expect(page.locator(".personal .monogram")).to_have_count(3)
+        self.assertEqual(page.locator("script").count(), 0)
+        expect(page.get_by_text("選擇連線方式", exact=True).first).to_be_hidden()
+        page.get_by_text("連結 Grok Bot",exact=True).first.click()
+        page.get_by_text("用 Google Drive 收件",exact=True).click()
+        folder=self.report.parent/"PrivateAgentReport"
+        folder.mkdir()
+        page.locator("input[name=folder]").fill(str(folder))
+        page.locator("form:has(input[name=folder]) input[type=checkbox]").check()
+        page.get_by_role("button",name="使用 Drive 建立連結").click()
+        link=page.get_by_role("link",name="在 Grok Bot 試跑並設定排程").get_attribute("href")
+        self.assertTrue(link.startswith("grokbot://app/v1/prompt?text="))
+        command=unquote(link)
+        self.assertIn("08:00",command)
+        self.assertIn(folder.name,command)
+        self.assertNotIn(str(folder.parent),command)
+        self.assertRegex(command, re.compile(r"open-agent-dashboard-[a-f0-9]{32}-YYYY-MM-DD\.json"))
+        self.assertFalse(list(folder.iterdir()))
+        self.check_layout(page,"grok")
+        page.get_by_role("link",name="查看看板").click()
+        expect(page.get_by_text("待 Grok Bot 交件",exact=True)).to_be_visible()
+        self.assertNotIn("grokbot://",page.content())
+
+    def test_describe_authorize_view_reopen(self):
+        page = self.browser.new_page()
+        page.set_default_timeout(12000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(self.link)
+        page.get_by_label("追蹤需求").fill(
+            "每天八點追蹤 IG 的瀏覽量，週比下降 20% 通知我"
+        )
+        self.check_layout(page, "welcome")
+        page.get_by_role("button", name="建立看板").click()
+        page.wait_for_url("**/setup/*")
+        self.check_layout(page, "setup")
+        page.get_by_text("其他連線方式", exact=True).click()
+        page.get_by_text("選擇連線方式", exact=True).first.click()
+        page.get_by_text("讀取本機 CSV 檔案", exact=True).click()
+        page.get_by_label("本機 CSV 完整路徑").fill(str(self.report))
+        page.get_by_role("button", name="連結 CSV 檔案").click()
+        page.get_by_role("button", name="只存到本機").click()
+        page.get_by_role("link", name="查看看板").click()
+        expect(page.get_by_text("1 項達到提醒門檻", exact=True)).to_be_visible(
+            timeout=14000
+        )
+        self.check_layout(page, "dashboard")
+        self.assertNotIn(str(self.report), page.content())
+        page.close()
+        again = self.browser.new_page()
+        again.set_default_timeout(5000)
+        again.goto(self.invoke("welcome", "--no-browser"))
+        again.get_by_role("link", name="管理連線", exact=False).click()
+        again.get_by_text("新增追蹤來源", exact=True).click()
+        again.locator('[name="add_goal"]').fill("再看 X 瀏覽數")
+        again.get_by_role("button", name="加入這張看板").click()
+        expect(again.get_by_text("已就緒 1/2", exact=True)).to_be_visible()
+        self.assertFalse(errors)
+
+
+if __name__ == "__main__":
+    unittest.main()

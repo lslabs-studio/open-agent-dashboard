@@ -1,0 +1,151 @@
+"""OpenAgent Dashboard local commands. Agents connect via mcp_bridge.py."""
+
+import argparse
+import json
+import re
+import sys
+import webbrowser
+from pathlib import Path
+
+from board.layouts import VIEWS
+from board.lifecycle import ROOT, api, ensure_running, healthy, serve
+
+
+def print_json(data):
+    print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def _identifier(value):
+    if not re.fullmatch("[0-9a-f]{24}", value):
+        raise argparse.ArgumentTypeError("需要看板或來源 ID")
+    return value
+
+
+def _drop(value):
+    if value == "none":
+        return None
+    pct = float(value)
+    if not 0 < pct <= 100:
+        raise argparse.ArgumentTypeError("跌幅百分比需大於 0 且不超過 100")
+    return pct
+
+
+def _layout_options(args, parser):
+    ids = getattr(args, "templates", None)
+    view = getattr(args, "view", None)
+    if ids is None and view is None:
+        return
+    if ids is not None:
+        del args.templates
+    if view is not None:
+        del args.view
+    if ids is not None and ids.strip() == "auto":
+        if view:
+            parser.error("指定整頁版面時，請省略 --templates auto。")
+        args.layout = "auto"
+        return
+    args.layout = {"view": view} if view else {}
+    if ids is not None:
+        args.layout["templates"] = [key.strip() for key in ids.split(",")]
+
+
+def _arguments():
+    parser = argparse.ArgumentParser(description="OpenAgent Dashboard · LS-Labs")
+    parser.add_argument("--no-browser", action="store_true")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in (("propose", "預覽分工"), ("automate", "建立自動看板")):
+        request = commands.add_parser(name, help=help_text)
+        request.add_argument("goal", help="一句話描述需求，例如「每天八點看搜尋點擊和 IG」")
+        request.add_argument("--timezone", help="例如 Asia/Taipei")
+        request.add_argument("--templates", help="依順序輸入模板代號，以逗號分隔，或用 auto")
+        request.add_argument("--view", choices=VIEWS, help="整頁版面")
+    for name, label in (("open", "開啟看板"), ("demo", "查看一般示範"),
+                        ("sample", "查看跨 Agent 示範"), ("welcome", "開啟連線與授權頁")):
+        commands.add_parser(name, help=label)
+    for name in ("start", "serve", "status", "stop", "config", "list"):
+        commands.add_parser(name)
+    commands.add_parser("create").add_argument("id", help="看板 JSON 檔案")
+    for name in ("read", "recipe", "refresh", "setup", "pause", "resume", "connect", "unbind"):
+        commands.add_parser(name).add_argument("id", type=_identifier)
+    submit = commands.add_parser("submit")
+    submit.add_argument("id", type=_identifier)
+    submit.add_argument("file", help="回報 JSON 檔案")
+    revise = commands.add_parser("revise", help="修改時間、比較期間或通知", argument_default=argparse.SUPPRESS)
+    revise.add_argument("id", type=_identifier)
+    revise.add_argument("--add-goal", help="在同一張看板追加其他平台，例如「再幫我追蹤 X 的瀏覽數」")
+    revise.add_argument("--daily-at", metavar="HH:MM")
+    revise.add_argument("--weekday", choices=["daily", *"0123456"], help="週一是 0，daily 改回每天")
+    revise.add_argument("--drop-pct", type=_drop, help="20 表示跌幅 20%%，none 取消門檻")
+    revise.add_argument("--window-days", type=int)
+    revise.add_argument("--templates", help="模板代號以逗號分隔，auto 恢復自動選擇")
+    revise.add_argument("--view", choices=VIEWS, help="整頁版面")
+    revise.add_argument("--notify", action=argparse.BooleanOptionalAction)
+    for command in commands.choices.values():
+        command.add_argument("--no-browser", action="store_true", default=argparse.SUPPRESS)
+    args = parser.parse_args()
+    _layout_options(args, parser)
+    if args.command in ("propose", "automate") and not args.goal.strip():
+        parser.error("請說明想追蹤的項目")
+    if args.command == "revise":
+        changes = {k: v for k, v in vars(args).items() if k not in ("id", "command", "no_browser")}
+        if not changes:
+            parser.error("請指定要調整的設定")
+        if "weekday" in changes:
+            changes["weekday"] = None if args.weekday == "daily" else int(args.weekday)
+        args.changes = changes
+    return args
+
+
+def main():
+    a = _arguments()
+    cmd = a.command
+    if cmd == "serve":
+        return serve()
+    if cmd == "config":
+        return print_json(
+            {"mcpServers": {"open-agent-dashboard": {"command": sys.executable, "args": [str(ROOT / "mcp_bridge.py")]}}}
+        )
+    if cmd == "status":
+        return print("Running" if healthy() else "Stopped")
+    if cmd == "stop":
+        if healthy():
+            api("/api/stop", {})
+        return print("Stopped")
+    ensure_running()
+    if cmd == "start":
+        return print("OpenAgent Dashboard running")
+    if cmd in ("open", "demo", "welcome", "sample"):
+        link = api("/api/" + cmd, {})["url"]
+        if a.no_browser or not webbrowser.open(link):
+            print(link)
+        return
+    if cmd == "list":
+        return print_json(api("/api/boards"))
+    if cmd in ("propose", "automate"):
+        body = {"goal": a.goal}
+        if hasattr(a, "layout"):
+            body["layout"] = a.layout
+        if a.timezone is not None:
+            body["timezone"] = a.timezone
+        return print_json(api("/api/" + cmd, body))
+    if cmd == "create":
+        return print_json(api("/api/boards", json.loads(Path(a.id).read_text(encoding="utf-8-sig"))))
+    if cmd in ("connect", "unbind", "submit"):
+        action = "reports" if cmd == "submit" else cmd
+        body = json.loads(Path(a.file).read_text(encoding="utf-8-sig")) if cmd == "submit" else {}
+        return print_json(api(f"/api/sources/{a.id}/{action}", body))
+    path = f"/api/boards/{a.id}" + ("" if cmd == "read" else "/" + cmd)
+    payload = None if cmd in ("read", "recipe") else getattr(a, "changes", {})
+    return print_json(api(path, payload))
+
+
+if __name__ == "__main__":
+    # Windows may default to a legacy code page when output is piped to a host.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as e:
+        print("OpenAgent Dashboard", e, file=sys.stderr)
+        sys.exit(1)

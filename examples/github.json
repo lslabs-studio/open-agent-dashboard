@@ -1,0 +1,15 @@
+{
+  "title": "Glance 專案觀察",
+  "goal": "每小時更新，保存每日最後一筆快照。",
+  "sources": [
+    {
+      "provider": "github",
+      "target": "glanceapp/glance",
+      "metrics": [
+        "stars",
+        "forks"
+      ],
+      "interval_minutes": 60
+    }
+  ]
+}

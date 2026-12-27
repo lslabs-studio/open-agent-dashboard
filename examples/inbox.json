@@ -1,0 +1,25 @@
+{
+  "title": "我的創作者日報",
+  "goal": "透過本機 Agent 接收每日彙整。",
+  "sources": [
+    {
+      "provider": "inbox",
+      "label": "社群日報",
+      "interval_minutes": 1440,
+      "metrics": [
+        {
+          "key": "views",
+          "label": "當日瀏覽",
+          "format": "number",
+          "unit": "次"
+        },
+        {
+          "key": "replies",
+          "label": "當日留言",
+          "format": "number",
+          "unit": "則"
+        }
+      ]
+    }
+  ]
+}
