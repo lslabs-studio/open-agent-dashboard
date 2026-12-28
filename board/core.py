@@ -28,6 +28,9 @@ from .spec import (
     validate_point,
 )
 
+# Read by agents through the catalog, so it stays in one language.
+_NOTES = "GA4 users 為活躍使用者。CTR 為百分點。GitHub issues 包含 PR。inbox 只接收外部每日回報，不會自行取得資料。"
+
 
 def uid():
     return secrets.token_hex(12)
@@ -199,7 +202,7 @@ class Relay:
                 "metrics": "same as inbox",
                 "file": {"rows": [{"day": "YYYY-MM-DD", "values": {"likes": 2}}]},
             },
-            "notes": "GA4 users 為活躍使用者。CTR 為百分點。GitHub issues 包含 PR。inbox 只接收外部每日回報，不會自行取得資料。",
+            "notes": _NOTES,
         }
 
     def viewer_url(self, bid=""):
