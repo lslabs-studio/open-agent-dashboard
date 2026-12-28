@@ -1,5 +1,7 @@
 # <img src="screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
 
+[OpenAgent Dashboard on LS-Labs](https://lslabs.tw/en/tools/#open-title)
+
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 **Write one sentence. Get a dashboard that keeps itself up to date.** It runs on your own computer, and you can start without an account or an API key.

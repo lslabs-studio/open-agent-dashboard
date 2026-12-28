@@ -1,5 +1,7 @@
 # <img src="screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
 
+[LS-Labs のツール一覧](https://lslabs.tw/ja/tools/#open-title)
+
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語**
 
 **ひとこと書くだけで、自動で更新されるダッシュボードができます。** 自分のパソコンで動き、アカウント登録も API キーもなしで始められます。

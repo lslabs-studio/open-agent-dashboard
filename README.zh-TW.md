@@ -1,5 +1,7 @@
 # <img src="screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
 
+[LS-Labs 工具與開源](https://lslabs.tw/tools/#open-title)
+
 [English](README.md) · **繁體中文** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 **寫一句話，就有一張會自己更新的看板。** 程式在你自己的電腦上執行，不必註冊，也不用 API 金鑰就能開始。
