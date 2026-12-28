@@ -4,6 +4,7 @@ import re
 from html import escape
 from urllib.parse import urlsplit
 
+from .core import REOPEN
 from .planner import SOCIAL_FIELDS
 from .spec import BUILTIN, dump
 
@@ -25,6 +26,7 @@ header{background:var(--white);border-bottom:1px solid var(--line)}
 .bar,.row{justify-content:space-between}
 .bar{min-height:68px;padding:8px 0;color:var(--muted);font-size:14px}
 .brand{font:750 24px/1.1 Arial,sans-serif;letter-spacing:-.95px;color:var(--ink);gap:10px}
+.brand:hover{text-decoration:none}
 .brand span{border-left:1px solid var(--line);padding-left:14px;margin-left:4px;font:550 14px/1 Arial,sans-serif;letter-spacing:-.25px;color:var(--muted)}
 main.wrap{padding:44px 0 max(40px,env(safe-area-inset-bottom))}
 h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.8px;line-height:1.4;text-wrap:balance}
@@ -140,20 +142,26 @@ main:has(.setup-state) footer{font-size:13px}
  body:has(.setup-state) .bar .button{font-size:12px}
 }
 """
-_LOGO = """<div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+_LOGO = """<a class="brand" href="/home" title="回首頁"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
 <rect width="32" height="32" rx="9" fill="#2454e7"/><path d="M7 21 14 9h7L14 21Z" fill="#fff"/>
-<path d="m16.5 23 5-9 3.5 6-1.8 3Z" fill="#9cfff0"/></svg>OpenAgent Dashboard <span>LS-Labs</span></div>"""
+<path d="m16.5 23 5-9 3.5 6-1.8 3Z" fill="#9cfff0"/></svg>OpenAgent Dashboard <span>LS-Labs</span></a>"""
 
 
-def _page(title, nav, body, studio=False):
+def _page(title, nav, body, studio=False, translate=False):
+    """Pages marked translate offer the language menu. Credential pages stay script-free."""
     assets = """<link rel="stylesheet" href="/static/studio.css">
-<script src="/static/locale.js" defer></script>
-<script src="/static/widgets.js" defer></script><script src="/static/studio.js" defer></script>""" if studio else ""
+<script src="/static/locale.js" defer></script>""" if studio or translate else ""
+    if studio:
+        assets += """
+<script src="/static/widgets.js" defer></script><script src="/static/studio.js" defer></script>"""
+    if translate:
+        nav = f'<div class="actions"><span class="local-label">{escape(nav)}</span><span id="language"></span></div>'
+    marker = " data-translate" if translate else ""
     return f"""<!doctype html><html lang="zh-Hant-TW"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>{escape(title)} · OpenAgent Dashboard</title>
 <style>{_CSS}</style>{assets}
-</head><body><header><div class="wrap bar">{_LOGO}{nav}</div></header>
+</head><body{marker}><header><div class="wrap bar">{_LOGO}{nav}</div></header>
 <main class="wrap"><h1>{escape(title)}</h1>{body}</main></body></html>"""
 
 
@@ -185,19 +193,23 @@ def _form(endpoint, label, fields="", style="", **hidden):
     )
 
 
-def _entry(board):
+def _entry(index, board):
     demo = board.get("demo")
     title = escape(board["title"])
-    label = f"{title}（示範）" if demo else title
+    # The built-in sample has a translated title. Never translate the owner's own.
+    label = (
+        f"<span>{title}</span><span>（示範）</span>" if demo else f"<span data-user>{title}</span>"
+    )
     settings = ""
     if not demo and board.get("setup_url"):
         settings = (
             f'<a class="button" href="{_url(board["setup_url"])}" '
-            f'aria-label="管理連線，{title}">管理連線</a>'
+            f'id="manage-{index}" aria-labelledby="manage-{index} board-{index}">管理連線</a>'
         )
     return (
-        f'<article class="row"><div class="board-label">{label}</div><div class="actions">'
-        f'<a class="button" href="{_url(board["url"])}" aria-label="查看看板，{label}">'
+        f'<article class="row"><div class="board-label" id="board-{index}">{label}</div>'
+        f'<div class="actions"><a class="button" href="{_url(board["url"])}" id="open-{index}" '
+        f'aria-labelledby="open-{index} board-{index}">'
         f"查看看板</a>{settings}</div></article>"
     )
 
@@ -207,7 +219,9 @@ def welcome(action: str, boards: list[dict]) -> str:
     existing = ""
     if boards:
         existing = (
-            "<section><h2>我的看板</h2>" + "".join(map(_entry, boards)) + "</section>"
+            "<section><h2>我的看板</h2>"
+            + "".join(_entry(i, board) for i, board in enumerate(boards))
+            + "</section>"
         )
     body = f"""<p class="intro-copy">說明想看的數字和時間。系統會安排 Agent 分工、建立看板，再帶你完成授權。</p>
 <div class="goal-examples" aria-label="填入範例">
@@ -225,7 +239,15 @@ placeholder="每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比�
 {_form(action, "先看示範", action="sample")}</div></section>
 <div id="template-gallery" hidden></div>{existing}
 <footer>關閉此頁後，看板仍會在這台電腦上更新。電腦休眠或服務停止時，更新會暫停。</footer>"""
-    return _page("想追蹤什麼？", "本機版", body, studio=True)
+    return _page("想追蹤什麼？", "本機版", body, studio=True, translate=True)
+
+
+def locked_home() -> str:
+    """Shown to a browser holding only a board or setup link."""
+    reopen, elsewhere = REOPEN.split("。", 1)
+    body = f"""<section><p>首頁可以建立和管理看板，需要從這台電腦的啟動程式開啟。</p>
+<p>{reopen}。</p><p>{elsewhere}</p></section>"""
+    return _page("從這台電腦開啟首頁", "本機版", body, translate=True)
 
 
 def layout_editor(endpoint, board):

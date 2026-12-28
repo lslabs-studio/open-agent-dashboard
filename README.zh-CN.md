@@ -31,7 +31,7 @@
 
 ## 使用自己的数据
 
-Windows 用户先安装 [uv](https://docs.astral.sh/uv/)，再双击 [OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)。首次启动需要联网下载依赖。创建任务和授权页面使用繁体中文，本地解析器支持常见的中文和英文需求。
+Windows 用户先安装 [uv](https://docs.astral.sh/uv/)，再双击 [OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)。首次启动需要联网下载依赖。首页和看板可通过右上角的地球菜单切换四种语言，授权页面使用繁体中文。在看板点击左上角标志或侧栏的「新建看板」即可返回首页。本地解析器支持常见的中文和英文需求。
 
 1. **描述需求。** 写下指标、频率和提醒条件。系统会建议 Agent 分工。
 2. **连接账号。** 确认分工，授权所需的数据来源和通知渠道。

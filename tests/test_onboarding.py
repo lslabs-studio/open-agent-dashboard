@@ -30,7 +30,9 @@ class Forms(HTMLParser):
             return
         assert tag not in ("script", "iframe", "img", "link")
         assert not any(key.startswith("on") for key in data)
-        if tag == "a":
+        if data.get("class") == "brand":
+            assert (tag, data["href"]) == ("a", "/home")
+        elif tag == "a":
             self.links.append(data["href"])
         if tag == "form":
             assert self.fields is None and data["method"].lower() == "post"

@@ -194,6 +194,29 @@ class DashboardBrowserTest(unittest.TestCase):
             self.assertIn(board["title"], page.title())
             self.assertEqual(page.locator(".nav-link[data-pick-view]").count(), 9)
 
+    def test_offline_copy_has_language_menu_and_no_service_links(self):
+        page = self.page
+        board = example()
+        url = "http://127.0.0.1/local-preview"
+        page.route(url + "*", lambda route: route.fulfill(content_type="text/html", body=preview([board])))
+        page.goto(url + "?lang=en")
+        self.assertEqual(page.locator('a[href^="/"]').count(), 0)
+        self.assertEqual(page.locator("#new-board").count(), 0)
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 800})
+            page.locator("#page-lang").select_option("ja")
+            page.wait_for_function("document.documentElement.lang==='ja'")
+            page.wait_for_selector("#content:not([hidden])")
+            self.assertEqual(page.locator("dialog[open]").count(), 0)
+            self.assertNotIn("lang=", page.url)
+            page.locator("#page-lang").select_option("zh-TW")
+            page.wait_for_function("document.documentElement.lang==='zh-TW'")
+        page.locator("#open-studio").click()
+        page.locator("#st-lang").select_option("en")
+        page.wait_for_function("document.documentElement.lang==='en'")
+        page.wait_for_selector(".st-modal[open]")
+        self.assertEqual(page.locator("#st-title").inner_text(), "Templates")
+
     def test_headline_evidence_and_agent_status(self):
         page = self.page
         page.set_content(preview([example()]))

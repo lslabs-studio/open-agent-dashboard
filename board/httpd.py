@@ -47,6 +47,11 @@ def _view_grants(key, cookies):
     return grants
 
 
+def _owner_signature(key):
+    """Separate from board grants. Only a redeemed start link sets this cookie."""
+    return hmac.digest(key, b"home", "sha256").hex()
+
+
 def work(relay, stop):
     while not stop.is_set():
         relay.wake.clear()
@@ -119,7 +124,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({"error": str(exc)}, code)
         retry = ""
         if getattr(self, "retry", None):
-            retry = f'<p><a href="{esc(self.retry())}">返回設定，重新嘗試</a></p>'
+            label = getattr(self, "retry_label", "返回設定，重新嘗試")
+            retry = f'<p><a href="{esc(self.retry())}">{esc(label)}</a></p>'
         return self.send(page("無法完成操作", "<p>" + esc(str(exc)) + "</p>" + retry), code)
 
     def redirect(self, url, cookie=None):
@@ -162,9 +168,15 @@ class Handler(BaseHTTPRequestHandler):
             cookie["oad_view"].value.encode(), self.r.viewer.encode()
         )
         self.grants = _view_grants(self.server.view_key, cookie)
+        self.owner = "oad_home" in cookie and secrets.compare_digest(
+            cookie["oad_home"].value.encode(), _owner_signature(self.server.view_key).encode()
+        )
         auth = self.headers.get("Authorization", "")
         self.key = auth[7:] if auth.startswith("Bearer ") else ""
         self.admin = secrets.compare_digest(self.key.encode(), self.r.admin.encode())
+
+    def owner_cookie(self):
+        return "oad_home=" + _owner_signature(self.server.view_key) + COOKIE
 
     def enter(self, ticket):
         bid = self.r.tickets.get("enter", ticket)
@@ -185,6 +197,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.api(path)
         if match := re.fullmatch("/(welcome|setup|layout)/([A-Za-z0-9_-]+)", path):
             return consent.form(self, *match.groups())
+        if not self.post and path == "/home":
+            return consent.home(self)
         if not self.post and path == "/oauth/perplexity":
             return consent.callback(self, parse_form(url.query))
         if not self.post and path == "/oauth/gmail":

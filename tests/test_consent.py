@@ -79,6 +79,60 @@ class ConsentTest(unittest.TestCase):
         self.req(url, expect=403)
         self.req(retry)
 
+    def cookies(self, headers):
+        return {"Cookie": headers["Set-Cookie"].split(";")[0]}
+
+    def test_owner_returns_home_repeatedly_with_fresh_one_time_links(self):
+        first = self.admin("welcome")["url"]
+        owner = self.cookies(self.req(first)[1])
+        self.assertNotIn(self.r.admin, owner["Cookie"])
+        self.submit(first, {"action": "sample"}, headers=owner)
+        seen = {first}
+        for _ in range(3):
+            _, headers = self.req("/home", headers=owner, expect=303)
+            link = headers["Location"]
+            self.assertNotIn(link, seen)
+            seen.add(link)
+            self.assertIn('name="goal"', self.req(link, headers=owner)[0])
+            self.submit(link, {"action": "sample"}, headers=owner)
+            # Back to a spent link gets a new one. Posting to it again is still refused.
+            self.assertIn("/welcome/", self.req(link, headers=owner, expect=303)[1]["Location"])
+            panel, _ = self.submit(link, {"goal": GOAL}, 403, owner)
+            self.assertIn('href="/home"', panel)
+        self.assertEqual(len(self.r.boards()["boards"]), 1)
+
+    def test_board_viewer_and_setup_links_cannot_open_home(self):
+        bid, _, setup = self.plan()
+        single = self.cookies(self.req(self.r.viewer_url(bid), expect=303)[1])
+        every = self.cookies(self.req(self.admin("open")["url"], expect=303)[1])
+        manager = self.cookies(self.req(setup)[1])
+        spent = self.admin("welcome")["url"]
+        self.submit(spent, {"action": "sample"})
+        value = single["Cookie"].split("=")[1]
+        attempts = ({}, single, every, manager, {"Cookie": "oad_home=" + value},
+                    {"Cookie": "oad_home=" + self.r.viewer}, {"Cookie": "oad_home="})
+        for headers in attempts:
+            panel, received = self.req("/home", headers=headers, expect=401)
+            self.assertIn("OpenAgentDashboard.cmd", panel)
+            self.assertNotIn("/welcome/", panel)
+            self.assertNotIn("<form", panel)
+            self.assertNotIn("Set-Cookie", received)
+            self.req(spent, headers=headers, expect=403)
+
+    def test_home_cookie_grants_nothing_else(self):
+        bid, _, _ = self.plan()
+        owner = self.cookies(self.req(self.admin("welcome")["url"])[1])
+        self.req("/b/" + bid, headers=owner, expect=401)
+        self.req("/api/boards", headers=owner, expect=401)
+        self.req("/api/welcome", {}, headers=owner, expect=401)
+        self.submit("/home", {"action": "sample"}, 404, owner)
+
+    def test_expired_link_says_how_to_reopen(self):
+        for path in ("/welcome/used", "/setup/used", "/enter/used"):
+            panel, _ = self.req(path, expect=403)
+            for hint in ("雙擊一次 OpenAgentDashboard.cmd", "open_agent_dashboard.py welcome", "Agent"):
+                self.assertIn(hint, panel)
+
     def test_propose_controls_and_sample(self):
         proposal = self.admin("propose", {"goal": GOAL})
         self.assertEqual(proposal["needs"][0]["kind"], "instagram")

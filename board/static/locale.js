@@ -5,8 +5,9 @@
   const memoryKey = 'open-agent-dashboard:language';
   const current = new URL(location.href);
   const boardPage = !!document.getElementById('layout-tools');
+  const translated = boardPage || document.body.hasAttribute('data-translate');
   function language(){
-    if(!boardPage)return 'zh-TW';
+    if(!translated)return 'zh-TW';
     let saved;
     try{saved=localStorage.getItem(memoryKey)}catch{saved=null}
     const lang=document.body.dataset.lang || current.searchParams.get('lang') || saved;
@@ -383,7 +384,7 @@
     "已連線": ["已连接","接続中","Connected"],
     "找不到看板": ["找不到看板","見つかりません","Not found"],
     "這個看板已不存在，請確認網址。": ["这个看板已不存在，请确认网址。","ダッシュボードがありません。URL を確認してください。","Dashboard missing. Check the address."],
-    "檢視授權已失效。請重新取得看板連結。": ["查看授权已失效。请重新取得看板连接。","閲覧期限切れです。リンクを再取得してください。","Access expired. Request a new dashboard link."],
+    "檢視授權已失效。請回首頁重新開啟看板。": ["查看授权已失效。请回首页重新打开看板。","閲覧の有効期限が切れました。スタート画面からボードを開き直してください。","Your viewing access expired. Reopen the dashboard from the start page."],
     "連線中斷": ["连接中断","切断","Disconnected"],
     "無法重新讀取，以下保留上次成功的畫面。": ["无法重新读取，以下保留上次成功的画面。","更新できません。最後に取得した内容を表示します。","Refresh failed. Showing the last successful result."],
     "無法讀取看板，請確認網址及服務狀態。": ["无法读取看板，请确认网址及服务状态。","URL とサービスの稼働状況を確認してください。","Check the dashboard address and service status."],
@@ -545,6 +546,31 @@
     "（截至 ": ["（截至 ","（集計日 "," (as of "],
     "Instagram 瀏覽": ["Instagram 浏览","Instagram 閲覧数","Instagram views"],
     "來源": ["来源","取得元","Source"],
+    // Start page. Goals go to the local planner, which reads Chinese and English only.
+    "回首頁": ["回首页","スタート画面へ","Back to start page"],
+    "新增看板": ["新建看板","新しいボード","New dashboard"],
+    "想追蹤什麼？": ["想追踪什么？","何を追跡しますか？","What do you want to track?"],
+    "本機版": ["本地版","ローカル版","Local"],
+    "說明想看的數字和時間。系統會安排 Agent 分工、建立看板，再帶你完成授權。": ["说明想看的数字和时间。系统会安排 Agent 分工、创建看板，再带你完成授权。","見たい数字と時間を入力してください。エージェントの分担とボードを用意し、連携の手順へ案内します。","Describe the numbers and timing. Agents are assigned, a dashboard is created, and you are guided through access."],
+    "填入範例": ["填入示例","入力例","Examples"],
+    "搜尋週報": ["搜索周报","検索の週報","Search report"],
+    "社群追蹤": ["社交追踪","SNS","Social"],
+    "追蹤需求": ["追踪需求","追跡したい内容","What to track"],
+    "支援 Google 搜尋、GA4、公開 GitHub 專案、Instagram、Facebook、Threads 和 X。請勿填入密碼或金鑰。": ["支持 Google 搜索、GA4、公开 GitHub 项目、Instagram、Facebook、Threads 和 X。请勿填写密码或密钥。","英語または中国語で入力してください。Google 検索、GA4、公開 GitHub、Instagram、Facebook、Threads、X に対応。パスワードやキーは入力しないでください。","Works with Google Search, GA4, public GitHub repositories, Instagram, Facebook, Threads and X. Never enter passwords or keys."],
+    "建立看板": ["创建看板","ボードを作成","Create dashboard"],
+    "先看示範": ["先看演示","サンプルを見る","View sample"],
+    "查看看板": ["查看看板","ボードを開く","Open dashboard"],
+    "管理連線": ["管理连接","連携を管理","Manage connections"],
+    "（示範）": ["（演示）","（サンプル）"," (sample)"],
+    "關閉此頁後，看板仍會在這台電腦上更新。電腦休眠或服務停止時，更新會暫停。": ["关闭此页后，看板仍会在这台电脑上更新。电脑休眠或服务停止时，更新会暂停。","このページを閉じても、この PC で更新は続きます。スリープ中やサービス停止中は更新も止まります。","Dashboards keep updating on this computer after you close this page. Updates pause while it sleeps or the service is stopped."],
+    "從這台電腦開啟首頁": ["从这台电脑打开首页","この PC からスタート画面を開く","Open the start page from this computer"],
+    "首頁可以建立和管理看板，需要從這台電腦的啟動程式開啟。": ["首页可以创建和管理看板，需要从这台电脑的启动程序打开。","スタート画面ではボードの作成と管理ができるため、この PC の起動ファイルから開く必要があります。","The start page can create and manage dashboards, so it opens from the launcher on this computer."],
+    "Windows 請再雙擊一次 OpenAgentDashboard.cmd。": ["Windows 请再双击一次 OpenAgentDashboard.cmd。","Windows では OpenAgentDashboard.cmd をもう一度ダブルクリックしてください。","On Windows, double-click OpenAgentDashboard.cmd again."],
+    "其他系統請在專案資料夾執行 uv run --frozen open_agent_dashboard.py welcome，或請 Agent 重新取得連結。": ["其他系统请在项目文件夹执行 uv run --frozen open_agent_dashboard.py welcome，或请 Agent 重新获取链接。","他の OS ではプロジェクトのフォルダで uv run --frozen open_agent_dashboard.py welcome を実行するか、エージェントに新しいリンクを依頼してください。","On other systems, run uv run --frozen open_agent_dashboard.py welcome in the project folder, or ask your agent for a new link."],
+    "每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比上週少兩成就提醒我。": ["每天早上八点追踪搜索点击和 Instagram 浏览量，比上周少两成就提醒我。","Every day at 08:00, track search clicks and Instagram views. Alert me if any drop by 20% week over week.","Every day at 08:00, track search clicks and Instagram views. Alert me if any drop by 20% week over week."],
+    "每天早上八點追蹤搜尋點擊，週比下降 20% 通知我，用數據週報版面": ["每天早上八点追踪搜索点击，周比下降 20% 通知我，用数据周报样式","Every day at 08:00, track search clicks. Alert me if they drop by 20% week over week, use Weekly Brief style","Every day at 08:00, track search clicks. Alert me if they drop by 20% week over week, use Weekly Brief style"],
+    "每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆": ["每天早上八点看 Instagram、Threads 和 X 的浏览量，用 Grafana 风格","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style"],
+    "每天八點看 GitHub supabase/supabase 的星數": ["每天八点看 GitHub supabase/supabase 的星数","Every day at 08:00, track GitHub supabase/supabase stars","Every day at 08:00, track GitHub supabase/supabase stars"],
   };
   function tx(key,...args){
     const phrase=Array.isArray(key)?key.join('{}'):key;
@@ -563,8 +589,9 @@
   function translateIndex(){
     document.documentElement.lang=lang;
     if(column<0)return;
-    for(const el of document.querySelectorAll('body :not(script):not(noscript)')){
-      for(const attr of ['aria-label','title']){
+    if(!boardPage)document.title=document.title.split(' · ').map(part=>tx(part)).join(' · ');
+    for(const el of document.querySelectorAll('body :not(script):not(noscript):not([data-user])')){
+      for(const attr of ['aria-label','title','placeholder','data-goal']){
         if(el.hasAttribute(attr))el.setAttribute(attr,tx(el.getAttribute(attr)));
       }
       for(const child of el.childNodes){
@@ -614,22 +641,48 @@
     if(lang==='en')info.summary=info.summary.replaceAll('）',') ').replaceAll('（',' (').replaceAll('。','. ').replaceAll(') .',').');
     return data;
   }
-  function chooser(onChange){
+  function reload(choice,hash){
+    let remembered=true;
+    try{localStorage.setItem(memoryKey,choice)}catch{remembered=false}
+    const url=new URL(location.href);
+    // An old ?lang= would override the choice on the next visit to this page.
+    if(remembered)url.searchParams.delete('lang');
+    else url.searchParams.set('lang',choice);
+    url.hash=hash;
+    if(url.href===location.href)return location.reload();
+    try{
+      history.replaceState(null,'',url.href);
+      location.reload();
+    }catch{location.replace(url.href)}
+  }
+  function chooser({id,hash='',onChange}){
     const select=document.createElement('select');
-    select.id='st-lang';
+    select.id=id;
     select.setAttribute('aria-label','Language / 語言 / 语言 / 言語');
     for(const [id,label] of Object.entries(labels))select.add(new Option(label,id,false,id===lang));
     select.onchange=()=>{
-      const url=new URL(location.href);
-      url.searchParams.set('lang',select.value);
-      url.hash='templates';
-      onChange();
-      try{localStorage.setItem(memoryKey,select.value)}catch{select.title=labels[select.value]}
-      location.replace(url.href);
+      onChange?.();
+      reload(select.value,hash);
     };
     return select;
   }
-  if(boardPage)translateIndex();
+  function mountChooser(){
+    const host=document.getElementById('language');
+    if(!host)return;
+    const globe=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:17,height:17,'aria-hidden':'true'}))globe.setAttribute(key,value);
+    const path=document.createElementNS(globe.namespaceURI,'path');
+    path.setAttribute('d','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z');
+    globe.append(path);
+    const select=chooser({id:'page-lang',onChange:()=>window.dispatchEvent(new Event('languagechosen'))});
+    select.title=select.getAttribute('aria-label');
+    host.className='lang-menu';
+    host.append(globe,select);
+  }
+  if(translated){
+    translateIndex();
+    mountChooser();
+  }
   const weekdays=lang==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:[...tx('一二三四五六日')];
   window.BoardLocale={tx,lang,catalog,sample,chooser,weekdays,plural,suffix};
 })();

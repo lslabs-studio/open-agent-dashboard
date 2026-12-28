@@ -31,7 +31,7 @@ The service picks a layout automatically. To request a specific one, try `Track 
 
 ## Build your own dashboard
 
-On Windows, install [uv](https://docs.astral.sh/uv/), then double-click **[OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)**. The first launch downloads dependencies. The setup and authorization screens use Traditional Chinese. The local planner recognizes common requests in English and Chinese.
+On Windows, install [uv](https://docs.astral.sh/uv/), then double-click **[OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)**. The first launch downloads dependencies. The start page and dashboards offer four languages from the globe menu. Authorization screens use Traditional Chinese. Click the logo or **New dashboard** to return to the start page. The local planner recognizes common requests in English and Chinese.
 
 1. **Describe the result.** Name the metrics, timing and alert threshold. Leave out agent names to get a suggested team.
 2. **Connect the accounts.** Review the proposed assignments and grant access to the data and delivery channels. You can reuse a verified connection.

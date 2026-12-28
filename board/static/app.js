@@ -481,7 +481,7 @@
         $('notice').textContent=tx('目前沒有看板。告訴已連線的 Agent 你想追蹤的指標，建立後即可在這裡查看。');
         return;
       }
-      $('boards').replaceChildren(...available.map(item=>new Option(item.title,item.id)));
+      $('boards').replaceChildren(...available.map(item=>new Option(item.demo?tx(item.title):item.title,item.id)));
       $('picker').hidden=available.length<2;
       const id=route||available[0].id;
       $('boards').value=id;
@@ -496,7 +496,7 @@
         hideBoard();
         const missing=error.status===404;
         $('mode').className='';$('mode').textContent=missing?tx('找不到看板'):tx('待授權');
-        $('notice').textContent=missing?tx('這個看板已不存在，請確認網址。'):tx('檢視授權已失效。請重新取得看板連結。');
+        $('notice').textContent=missing?tx('這個看板已不存在，請確認網址。'):tx('檢視授權已失效。請回首頁重新開啟看板。');
         return;
       }
       $('mode').className='';$('mode').textContent=tx('連線中斷');

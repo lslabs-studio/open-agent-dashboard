@@ -1,6 +1,6 @@
 # OpenAgent Dashboard · Frontend kit
 
-Open **index.html** in a browser after extracting the full folder. All nine dashboards work offline. The language menu in the gallery offers English, 繁體中文, 简体中文 and 日本語. The sample data is simulated. No Python, build tool or account is required.
+Open **index.html** in a browser after extracting the full folder. All nine dashboards work offline. The globe menu in the header and the menu in the gallery offer English, 繁體中文, 简体中文 and 日本語. The sample data is simulated. No Python, build tool or account is required.
 
 ## Pick a starting point
 
