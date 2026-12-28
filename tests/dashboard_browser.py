@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 from tests import open_browser
 
-ASSETS = Path(__file__).resolve().parents[1] / "board" / "static"
+ASSETS = Path(__file__).resolve().parents[1] / "skills/dashboard/assets/studio"
 
 
 def example():
@@ -139,7 +139,7 @@ def example():
 
 
 def preview(boards):
-    return runpy.run_path(str(ASSETS.parents[1] / "preview.py"))["bundle"](boards)
+    return runpy.run_path(str(ASSETS.parents[3] / "preview.py"))["bundle"](boards)
 
 
 class DashboardBrowserTest(unittest.TestCase):

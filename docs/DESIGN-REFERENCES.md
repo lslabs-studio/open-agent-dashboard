@@ -12,7 +12,7 @@
 - **排查交付缺口**　選「監控中心」確認各來源缺少哪天，再切「協作流程」點選對應的 Agent。查核的是交付狀態，沒有從流量數字推斷根因。
 - **整理可列印的報告**　選「數據週報」，先從每日點陣核對缺報，再以列印預覽確認報告。這份[示範週報](../screenshots/weekly-print.png)可印成一頁 A4。
 
-[九套獨立介面](TEMPLATES.md)分為兩組。Traffic Lens、Agent Flow 和 Signal Desk 的介面在 [editions.js](../board/static/editions.js) 與 [editions.css](../board/static/editions.css)。其餘六套在 [surfaces.js](../board/static/surfaces.js) 與 [surfaces.css](../board/static/surfaces.css)。共用整頁結構由 [views.js](../board/static/views.js) 與 [style.css](../board/static/style.css) 控制。[plots.js](../board/static/plots.js) 負責日期、座標與查值。[studio.js](../board/static/studio.js) 編輯組合，[widgets.js](../board/static/widgets.js) 顯示分析區塊。[locale.js](../board/static/locale.js) 處理四語介面，[templates.json](../board/static/templates.json) 記錄名稱、預設配對與參考來源。[layouts.py](../board/layouts.py) 驗證輸入並處理自動搭配。
+[九套獨立介面](TEMPLATES.md)分為兩組。Traffic Lens、Agent Flow 和 Signal Desk 的介面在 [editions.js](../skills/dashboard/assets/studio/editions.js) 與 [editions.css](../skills/dashboard/assets/studio/editions.css)。其餘六套在 [surfaces.js](../skills/dashboard/assets/studio/surfaces.js) 與 [surfaces.css](../skills/dashboard/assets/studio/surfaces.css)。共用整頁結構由 [views.js](../skills/dashboard/assets/studio/views.js) 與 [style.css](../skills/dashboard/assets/studio/style.css) 控制。[plots.js](../skills/dashboard/assets/studio/plots.js) 負責日期、座標與查值。[studio.js](../skills/dashboard/assets/studio/studio.js) 編輯組合，[widgets.js](../skills/dashboard/assets/studio/widgets.js) 顯示分析區塊。[locale.js](../skills/dashboard/assets/studio/locale.js) 處理四語介面，[templates.json](../skills/dashboard/assets/studio/templates.json) 記錄名稱、預設配對與參考來源。[layouts.py](../board/layouts.py) 驗證輸入並處理自動搭配。
 
 ## 主圖與讀值
 

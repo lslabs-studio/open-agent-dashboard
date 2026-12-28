@@ -1,0 +1,89 @@
+{
+ "id": "csv",
+ "name": "Spreadsheet",
+ "about": "Any numbers kept by date: a CSV or Excel file, or a shared Google Sheet. Sales, weight, spending, bookings, exports from any app",
+ "words": [
+  "csv",
+  "excel",
+  "xlsx",
+  "sheet",
+  "spreadsheet",
+  "sales",
+  "revenue",
+  "expenses",
+  "budget",
+  "weight",
+  "habit",
+  "bookings",
+  "orders",
+  "shopify",
+  "etsy",
+  "instagram",
+  "export",
+  "cafe",
+  "restaurant",
+  "shop",
+  "試算表",
+  "餐店",
+  "小吃",
+  "生意",
+  "花費",
+  "お店",
+  "表格",
+  "報表",
+  "业绩",
+  "業績",
+  "營收",
+  "营业额",
+  "營業額",
+  "銷售",
+  "销售",
+  "記帳",
+  "记账",
+  "體重",
+  "体重",
+  "訂單",
+  "订单",
+  "餐廳",
+  "咖啡",
+  "売上",
+  "家計簿",
+  "体重",
+  "エクセル"
+ ],
+ "effort": "file",
+ "minutes": 1,
+ "hosts": [
+  "docs.google.com or the link you give"
+ ],
+ "adapter": "csv",
+ "params": {
+  "file": {
+   "ask": "Where is the file? A path, or a Google Sheet link that anyone with the link can view.",
+   "example": "~/Documents/sales.csv"
+  },
+  "columns": {
+   "ask": "Which columns? Leave out for all number columns.",
+   "example": "sales,customers",
+   "optional": true
+  },
+  "date": {
+   "ask": "Which column holds the date?",
+   "example": "Date",
+   "optional": true
+  },
+  "dates": {
+   "ask": "Are dates day first (dmy) or month first (mdy)?",
+   "example": "dmy",
+   "optional": true,
+   "pattern": "dmy|mdy"
+  },
+  "by": {
+   "ask": "Which column to rank the first number by, such as product?",
+   "example": "Product",
+   "optional": true
+  }
+ },
+ "metrics": {},
+ "note": "The file is read again at every refresh, so they keep updating it the way they do now."
+}

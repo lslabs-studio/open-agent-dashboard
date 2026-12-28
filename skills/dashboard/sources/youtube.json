@@ -1,0 +1,47 @@
+{
+ "id": "youtube",
+ "name": "YouTube",
+ "about": "How many views a channel's 15 newest videos have, and how many they gain each day",
+ "words": [
+  "youtube",
+  "channel",
+  "video",
+  "views",
+  "creator",
+  "youtuber",
+  "頻道",
+  "频道",
+  "影片",
+  "视频",
+  "觀看",
+  "观看",
+  "動画",
+  "チャンネル",
+  "再生"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "www.youtube.com"
+ ],
+ "adapter": "youtube",
+ "params": {
+  "channel": {
+   "ask": "Which channel? The link or @name of the channel page.",
+   "example": "@mkbhd"
+  }
+ },
+ "metrics": {
+  "new_views": {
+   "label": "New views",
+   "kind": "sum",
+   "good": "up"
+  },
+  "recent_views": {
+   "label": "Views on the 15 newest videos",
+   "kind": "level",
+   "good": "none"
+  }
+ },
+ "note": "No key. Total subscribers and all-time views need the source youtube-totals (a free Google key)."
+}

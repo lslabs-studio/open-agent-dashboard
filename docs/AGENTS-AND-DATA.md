@@ -2,7 +2,7 @@
 
 一般使用者可直接從 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd) 開始。Muse、Grok Bot 與 Dots 走[內建的授權與交辦流程](PERSONAL-AGENTS.md)，不必另接 HTTP 端點或建立報表。以下規格供串接自訂助理或資料使用。
 
-**對話宿主呼叫 OpenAgent Dashboard。** 受信任的本機宿主使用 [stdio 工具](../skills/open-agent-dashboard/SKILL.md)，把使用者原句交給 `dashboard_propose` 預覽，再以相同輸入呼叫 `dashboard_automate`。只傳 `goal` 即可。會理解更複雜需求的宿主也能使用以下格式。除了 `wikipedia`、`npm`、`pypi` 和 `github` 可以各放多個 `target`，每個 `kind` 在同張看板只出現一次。時間使用看板當地時區，沒有填 `timezone` 時採用這台電腦的時區，週一是 0。透過 `dashboard_catalog` 的 `automation.kinds` 可讀目前支援的欄位。
+**對話宿主呼叫 OpenAgent Dashboard。** 受信任的本機宿主使用 [stdio 工具](SERVER-AGENT.md)，把使用者原句交給 `dashboard_propose` 預覽，再以相同輸入呼叫 `dashboard_automate`。只傳 `goal` 即可。會理解更複雜需求的宿主也能使用以下格式。除了 `wikipedia`、`npm`、`pypi` 和 `github` 可以各放多個 `target`，每個 `kind` 在同張看板只出現一次。時間使用看板當地時區，沒有填 `timezone` 時採用這台電腦的時區，週一是 0。透過 `dashboard_catalog` 的 `automation.kinds` 可讀目前支援的欄位。
 
 ```json
 {

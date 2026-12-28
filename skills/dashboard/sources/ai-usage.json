@@ -1,0 +1,45 @@
+{
+ "id": "ai-usage",
+ "name": "My AI usage",
+ "about": "Your own Claude Code and Codex activity: messages, sessions and words written, from logs already on this computer",
+ "words": [
+  "ai",
+  "claude",
+  "codex",
+  "usage",
+  "tokens",
+  "prompts",
+  "sessions",
+  "coding",
+  "wrapped",
+  "用量",
+  "使用量",
+  "對話",
+  "对话",
+  "使用状況"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [],
+ "adapter": "ai-usage",
+ "params": {},
+ "metrics": {
+  "prompts": {
+   "label": "Messages I sent",
+   "kind": "sum",
+   "good": "none"
+  },
+  "tokens": {
+   "label": "Words and code AI wrote",
+   "unit": "tokens",
+   "kind": "sum",
+   "good": "none"
+  },
+  "sessions": {
+   "label": "Sessions",
+   "kind": "sum",
+   "good": "none"
+  }
+ },
+ "note": "Reads dates, model names and token counts only. Say so and get a yes before reading, because these logs also hold their conversations."
+}

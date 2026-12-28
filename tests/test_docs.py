@@ -8,7 +8,8 @@ from board.planner import parse_goal
 from board.spec import PUBLIC
 
 ROOT = Path(__file__).resolve().parents[1]
-READMES = sorted(ROOT.glob("README*.md"))
+SERVER = [ROOT / "docs" / f"SERVER{lang}.md" for lang in ("", ".zh-TW", ".zh-CN", ".ja")]
+READMES = [ROOT / f"README{lang}.md" for lang in ("", ".zh-TW", ".zh-CN", ".ja")]
 
 
 class Docs(unittest.TestCase):
@@ -19,8 +20,7 @@ class Docs(unittest.TestCase):
                     self.assertTrue((file.parent / link).exists(), f"{file.name}: {link}")
 
     def test_readme_examples_need_no_sign_in(self):
-        self.assertEqual(len(READMES), 4)
-        for file in READMES:
+        for file in SERVER:
             text = file.read_text(encoding="utf-8")
             table = re.findall(r"^\| [^|`]+ \| `([^`]+)` \|$", text, re.MULTILINE)
             kinds = [{n["kind"] for n in parse_goal(goal)["needs"]} for goal in table]
@@ -29,3 +29,12 @@ class Docs(unittest.TestCase):
             self.assertEqual(parse_goal(table[1])["weekday"], 0)
             (request,) = re.findall(r"^> (.+)$", text, re.MULTILINE)
             self.assertEqual({n["kind"] for n in parse_goal(request)["needs"]}, {"instagram", "x", "threads"})
+
+    def test_every_readme_starts_with_the_same_one_line(self):
+        for file in READMES:
+            text = file.read_text(encoding="utf-8")
+            first = re.search(r"```text\n(.+?)\n```", text, re.DOTALL)[1]
+            self.assertIn("https://github.com/lslabs-studio/open-agent-dashboard", first, file.name)
+            self.assertLess(text.index("```text"), 1500, f"{file.name}: the way to start should be on the first screen")
+            for image in re.findall(r"!\[[^\]]+\]\((?!https:)([^)]+)\)", text):
+                self.assertTrue((ROOT / image).exists(), f"{file.name}: {image}")

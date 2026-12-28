@@ -1,0 +1,55 @@
+{
+ "id": "hackernews",
+ "name": "Hacker News mentions",
+ "about": "How often a name or phrase comes up on Hacker News each day",
+ "called": "“{phrase}”",
+ "words": [
+  "hacker",
+  "news",
+  "hn",
+  "mentions",
+  "brand",
+  "buzz",
+  "提及",
+  "口碑"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "hn.algolia.com"
+ ],
+ "params": {
+  "phrase": {
+   "ask": "Which name or phrase?",
+   "example": "claude code"
+  }
+ },
+ "metrics": {
+  "mentions": {
+   "label": "Mentions",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://hn.algolia.com/api/v1/search_by_date?query=%22{phrase}%22&tags=(story,comment)&hitsPerPage=1000&numericFilters=created_at_i%3E{start_ts}&attributesToRetrieve=created_at_i&attributesToHighlight=none",
+   "rows": "hits",
+   "day": "created_at_i",
+   "day_format": "unix",
+   "events": true,
+   "values": {
+    "mentions": {
+     "op": "count"
+    }
+   },
+   "next": {
+    "style": "page",
+    "param": "page",
+    "first": 0,
+    "size": 1000,
+    "max": 1
+   }
+  }
+ ]
+}

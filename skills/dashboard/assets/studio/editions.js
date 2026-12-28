@@ -6,7 +6,7 @@
   const {svg,short,curve,segments}=window.DashboardPlots;
   const $=id=>document.getElementById(id);
   const finite=Number.isFinite;
-  const fmt=v=>finite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2}):'—';
+  const fmt=v=>finite(v)?v.toLocaleString('en-US',Math.abs(v)<1&&v?{maximumSignificantDigits:4}:{maximumFractionDigits:2}):'—';
   const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
   const pct=v=>finite(v)?(v>0?'↗ ':v<0?'↘ ':'')+fmt(Math.abs(v))+'%':'—';
   const value=(v,m)=>fmt(v)+(finite(v)&&m?.format==='percent'?'%':'');
@@ -26,7 +26,7 @@
     return b;
   };
   const toggle=(b,on)=>b.setAttribute('aria-pressed',String(on));
-  const delta=v=>n('span',v<0?'ed-loss':'ed-gain',pct(v));
+  const delta=(v,good)=>n('span',good==='none'?'':(good==='down'?v>0:v<0)?'ed-loss':'ed-gain',pct(v));
   function reveal(node){
     if(document.body.classList.contains('edition')&&$('scene').contains(node)){
       $('scene').hidden=false;
@@ -239,7 +239,7 @@
     for(const row of rows){
       const tab=btn(row.m.label,'pl-stat',()=>pick(null,row.m.id),
         n('span','',row.m.label),n('small','',finite(row.check.current)?(ctx.period||7)+tx(' 天')+' '+(row.check.aggregation||tx('比較')):tx('最近一天')),
-        block('',n('b','',value(row.check.current??row.last,row.m)),delta(row.check.change_pct)));
+        block('',n('b','',value(row.check.current??row.last,row.m)),delta(row.check.change_pct,row.check.good)));
       tab.title=finite(row.check.current)?(ctx.period||7)+tx(' 天比較 · ')+row.m.label:tx('最近一天 · ')+row.m.label;
       toggle(tab,focus===row);
       stats.append(tab);
@@ -411,7 +411,7 @@
     const a=block('su-stack',fold(tx('資料流向'),river(ctx,pick,parts,total),n('p','su-note',tx('每筆日值依前一日的變化分類，缺報後重新起算。'))),
       fold(tx('Agent 交件'),...feeds));
     const b=block('su-stack',fold(tx('最新數值'),choice,n('strong','su-number',value(focus?.last,focus?.m)),
-      block('su-delta',delta(focus?.check.change_pct),tx('較前 ')+(ctx.period||7)+tx(' 天 · 期間比較')),trend),
+      block('su-delta',delta(focus?.check.change_pct,focus?.check.good),tx('較前 ')+(ctx.period||7)+tx(' 天 · 期間比較')),trend),
       fold(tx('變化分布'),ring(parts,total)));
     return block('su-dashboard',a,b,chat(ctx));
   }
@@ -458,7 +458,7 @@
         const link=btn(row.m.label,'',()=>{pick(null,row.m.id);jump($('scene'))});
         const tr=tag('tr','scope-lane',tag('td','',link));
         tr.title=row.m.label+' · '+(row.m.unit||'');
-        cells.slice(1).forEach((v,i)=>tr.append(tag('td','',i===4?delta(v):fmt(v))));
+        cells.slice(1).forEach((v,i)=>tr.append(tag('td','',i===4?delta(v,row.check.good):fmt(v))));
         body.append(tr);
       }
     }

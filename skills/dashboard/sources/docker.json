@@ -1,0 +1,48 @@
+{
+ "id": "docker",
+ "name": "Docker image",
+ "about": "Total pulls and stars of a Docker Hub image",
+ "called": "{image}",
+ "words": [
+  "docker",
+  "image",
+  "pulls",
+  "container",
+  "映像檔",
+  "镜像"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "hub.docker.com"
+ ],
+ "params": {
+  "image": {
+   "ask": "Which image?",
+   "example": "library/redis",
+   "pattern": "[\\w.-]+/[\\w.-]+"
+  }
+ },
+ "metrics": {
+  "pulls": {
+   "label": "Pulls",
+   "kind": "level",
+   "good": "up"
+  },
+  "stars": {
+   "label": "Stars",
+   "kind": "level",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://hub.docker.com/v2/repositories/{image|path}/",
+   "day": "now",
+   "values": {
+    "pulls": "pull_count",
+    "stars": "star_count"
+   }
+  }
+ ]
+}

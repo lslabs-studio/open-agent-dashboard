@@ -1,0 +1,83 @@
+{
+ "id": "github-traffic",
+ "name": "GitHub visitors",
+ "about": "Views and clones of a GitHub project you own",
+ "called": "{repo}",
+ "words": [
+  "github",
+  "traffic",
+  "visitors",
+  "clones",
+  "views",
+  "流量",
+  "訪客",
+  "访客"
+ ],
+ "effort": "signed-in",
+ "minutes": 0,
+ "hosts": [
+  "api.github.com"
+ ],
+ "auth": {
+  "type": "gh",
+  "can": "Uses the GitHub sign-in that is already on this computer (gh) to read traffic numbers",
+  "cannot": "This tool only sends read requests with it and stores no copy."
+ },
+ "params": {
+  "repo": {
+   "ask": "Which project of yours?",
+   "example": "me/my-project",
+   "tidy": [
+    [
+     "^https?://github\\.com/",
+     ""
+    ],
+    [
+     "(\\.git)?/?$",
+     ""
+    ]
+   ],
+   "pattern": "[\\w-]{1,39}/[\\w.-]{1,100}"
+  }
+ },
+ "metrics": {
+  "views": {
+   "label": "Page views",
+   "kind": "sum",
+   "good": "up"
+  },
+  "visitors": {
+   "label": "Visitors per day",
+   "kind": "avg",
+   "good": "up"
+  },
+  "clones": {
+   "label": "Clones",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.github.com/repos/{repo|path}/traffic/views",
+   "rows": "views",
+   "day": "timestamp",
+   "day_format": "utcday",
+   "values": {
+    "views": "count",
+    "visitors": "uniques"
+   }
+  },
+  {
+   "url": "https://api.github.com/repos/{repo|path}/traffic/clones",
+   "rows": "clones",
+   "day": "timestamp",
+   "day_format": "utcday",
+   "values": {
+    "clones": "count"
+   }
+  }
+ ],
+ "note": "GitHub keeps 14 days. The dashboard keeps everything from now on. Clones include programs such as automatic tests and mirrors, so many clones with few visitors are probably not people.",
+ "delay": 2
+}

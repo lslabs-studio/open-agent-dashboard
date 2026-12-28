@@ -1,0 +1,47 @@
+{
+ "id": "npm",
+ "name": "npm package",
+ "about": "Daily downloads of a JavaScript package",
+ "called": "{package}",
+ "words": [
+  "npm",
+  "javascript",
+  "package",
+  "downloads",
+  "套件",
+  "下載",
+  "下载",
+  "パッケージ"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "api.npmjs.org"
+ ],
+ "delay": 2,
+ "params": {
+  "package": {
+   "ask": "Which package?",
+   "example": "react",
+   "pattern": "(?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9._~-]{1,214}"
+  }
+ },
+ "metrics": {
+  "downloads": {
+   "label": "Downloads",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.npmjs.org/downloads/range/{start}:{yesterday}/{package|path}",
+   "rows": "downloads",
+   "day": "day",
+   "values": {
+    "downloads": "downloads"
+   },
+   "skip_last_zero": true
+  }
+ ]
+}

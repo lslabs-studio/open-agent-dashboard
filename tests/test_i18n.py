@@ -23,7 +23,7 @@ SHOWN |= {"_input", "_form", "_drawer", "_consent", "link", "main"}
 
 def dashboard_messages():
     """Keys that the pages with a language menu translate in the browser."""
-    source = (ROOT / "board/static/locale.js").read_text("utf-8")
+    source = (ROOT / "skills/dashboard/assets/studio/locale.js").read_text("utf-8")
     return set(re.findall(r'^\s*"((?:[^"\\]|\\.)*)": \[', source, re.MULTILINE))
 
 
@@ -103,14 +103,14 @@ class Translation(unittest.TestCase):
 
     def test_dashboard_scripts_only_use_listed_messages(self):
         listed, missing = dashboard_messages(), []
-        for file in sorted((ROOT / "board/static").glob("*.js")):
+        for file in sorted((ROOT / "skills/dashboard/assets/studio").glob("*.js")):
             for literal in re.findall(r"\btx\('((?:[^'\\]|\\.)+)'", file.read_text("utf-8")):
                 if HAN.search(literal) and literal not in listed:
                     missing.append(f"{file.name} {literal}")
             for template in re.findall(r"\btx`([^`]+)`", file.read_text("utf-8")):
                 if re.sub(r"\$\{[^}]*\}", "{}", template) not in listed:
                     missing.append(f"{file.name} {template}")
-        self.assertEqual(missing, [], "Add these to board/static/locale.js")
+        self.assertEqual(missing, [], "Add these to skills/dashboard/assets/studio/locale.js")
 
     def test_menu_wins_then_browser_then_source(self):
         self.assertEqual(i18n.choose("ja", "en-US"), "ja")

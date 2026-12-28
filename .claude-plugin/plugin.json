@@ -1,0 +1,10 @@
+{
+  "name": "open-agent-dashboard",
+  "version": "1.0.0",
+  "description": "Your AI connects your accounts and files, one step at a time, and builds a private page with your own numbers.",
+  "author": {"name": "LS-Labs", "url": "https://lslabs.tw"},
+  "homepage": "https://github.com/lslabs-studio/open-agent-dashboard",
+  "repository": "https://github.com/lslabs-studio/open-agent-dashboard",
+  "license": "MIT",
+  "keywords": ["dashboard", "analytics", "stripe", "youtube", "spreadsheet", "local-first"]
+}

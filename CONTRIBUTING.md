@@ -2,7 +2,30 @@
 
 Issues and pull requests are welcome in any language. 歡迎用任何語言回報問題或送 PR。
 
-## Run it from source
+## The most useful thing you can add: a source
+
+There are two editions in this repository. Almost everybody uses the first.
+
+| | What it is | Where |
+| --- | --- | --- |
+| **The skill** | What people get when they give their AI the link. Instructions plus plain Python 3.9 without dependencies. | `skills/dashboard/` |
+| The always-on edition | A local server with web setup pages. | `board/`, `launch.py`, [docs/SERVER.md](docs/SERVER.md) |
+
+A new source for the skill is **one JSON file** in `skills/dashboard/sources/`. [How to write one](skills/dashboard/references/new-source.md). Try it, then send it:
+
+```sh
+python skills/dashboard/scripts/oad.py learn my-source.json
+python skills/dashboard/scripts/oad.py add "Test" my-source name=value --dry-run
+python tests/test_skill.py
+```
+
+In the pull request, say whether you tried it with a real account, and compare one number with what the service shows. Add the display names to `skills/dashboard/assets/words.json` if you can; leave languages you do not speak to us.
+
+After a change to `assets/page.html` or `oadlib/sheets.py`, run `python docs/try/build.py`. It rebuilds the [try-it page](docs/try), which reads a pasted sheet in the browser. `tests/test_try.py` checks that it gives the same answers as the skill.
+
+Changes to `SKILL.md` need a test with a fresh AI session that gets nothing but the link. Note what it said, how long the first real number took, and where it got stuck.
+
+## Run the always-on edition from source
 
 You need [uv](https://docs.astral.sh/uv/). It installs Python for you.
 
@@ -35,14 +58,14 @@ uv run --frozen --with playwright python -m unittest tests.dashboard_browser tes
 uv run --frozen --with playwright python tests/journeys.py
 ```
 
-## Good first changes
+## Other good first changes
 
 | You want to | Start here |
 | --- | --- |
-| Add a source that needs no sign-in | `board/public.py` reads it. `board/spec.py` names it (`NAMES`, `BUILTIN`, `PUBLIC`, `SETTLED`). Add a case to `tests/test_public.py`. |
+| Add a source to the always-on edition | `board/public.py` reads it. `board/spec.py` names it (`NAMES`, `BUILTIN`, `PUBLIC`, `SETTLED`). Add a case to `tests/test_public.py`. |
 | Understand more ways of asking | The word lists in `board/planner.py`. Add the sentence to `tests/test_planner.py`. |
-| Fix or add a language | `board/locales/*.json` for setup pages and messages, `board/static/locale.js` for dashboards. A new language also goes in `LANGUAGES` in `board/i18n.py`. |
-| Add a panel set or layout | `board/static/templates.json`, then the [frontend guide](docs/FRONTEND.md). |
+| Fix or add a language | `board/locales/*.json` for setup pages and messages, `skills/dashboard/assets/studio/locale.js` for dashboards. A new language also goes in `LANGUAGES` in `board/i18n.py`. |
+| Add a panel set or layout | `skills/dashboard/assets/studio/templates.json`, then the [frontend guide](docs/FRONTEND.md). |
 
 ## Rules that keep people safe
 

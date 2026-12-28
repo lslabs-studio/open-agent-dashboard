@@ -267,7 +267,7 @@
     const title=block('tw-title',mark(ctx,r),n('strong','',m.label));
     const state=direction(rate(r));
     const percent=finite(rate(r))?signed(rate(r))+'%':tx('待比較');
-    const change=block('tw-rate',span(percent,'tw-chip '+state));
+    const change=block('tw-rate',span(percent,'tw-chip '+(check.good==='none'&&finite(rate(r))?'flat':check.good==='down'?{up:'down',down:'up'}[state]||state:state)));
     const graph=block('rank-spark');
     if(r.values.length)graph.append(spark(points,'#9555bf',116,29));
     const date=points.length?short(points.at(-1).day):tx('無紀錄');
@@ -482,7 +482,7 @@
       const parts=coverage?[{name:tx('已收到'),count:row.values.length},{name:tx('缺報'),count:row.points.length-row.values.length}]:
         window.DashboardEditions.movements([row]);
       tile.append(...dial(parts,row));
-      tile.append(block('sd-foot',span(range(row.points)),delta(row.check.change_pct)));
+      tile.append(block('sd-foot',span(range(row.points)),delta(row.check.change_pct,row.check.good)));
     }else{
       const role=ctx.board.automation?.roles?.find(r=>r.source_id===row.m.source_id);
       tile.append(n('p','ed-empty',role?.status||row.check.reason||tx('等待資料')));

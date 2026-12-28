@@ -21,7 +21,7 @@ description: 用 OpenAgent Dashboard MCP 把一句需求變成自動更新的看
 
 ## 使用者只說一句話
 
-遇到 Muse、Grok Bot 或 Dots，使用自動看板的 [專屬授權流程](../../docs/PERSONAL-AGENTS.md)。不要要求使用者預先建報表、寫排程或貼提示詞。Muse 和 Dots 由本人授權的 Gmail 寄出工作，兩者分開同意。Grok Bot 要在原廠 App 送出預填的試跑與排程請求。若回傳 `remote_action`，請連同新設定連結說明需要在原平台確認的動作。收到檔案只能證明交件。
+遇到 Muse、Grok Bot 或 Dots，使用自動看板的 [專屬授權流程](PERSONAL-AGENTS.md)。不要要求使用者預先建報表、寫排程或貼提示詞。Muse 和 Dots 由本人授權的 Gmail 寄出工作，兩者分開同意。Grok Bot 要在原廠 App 送出預填的試跑與排程請求。若回傳 `remote_action`，請連同新設定連結說明需要在原平台確認的動作。收到檔案只能證明交件。
 
 「每天早上八點幫我看搜尋點擊和 IG 瀏覽，跟上週比跌兩成才提醒。」直接將這句話作為 `goal`。確認比較期間為七天、跌幅門檻為 20、通知已要求。說明哪些來源可直接讀、哪些需先驗證交件。欄位口徑不同時各自比較。
 

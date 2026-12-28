@@ -1,0 +1,52 @@
+{
+ "id": "pypi",
+ "name": "Python package",
+ "about": "Daily downloads of a Python package",
+ "called": "{package}",
+ "words": [
+  "pypi",
+  "pip",
+  "python",
+  "package",
+  "downloads",
+  "套件",
+  "下載",
+  "下载"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "pypistats.org"
+ ],
+ "delay": 2,
+ "params": {
+  "package": {
+   "ask": "Which package?",
+   "example": "requests",
+   "tidy": [
+    [
+     "[-_.]+",
+     "-"
+    ]
+   ],
+   "pattern": "[A-Za-z0-9-]{1,100}"
+  }
+ },
+ "metrics": {
+  "downloads": {
+   "label": "Downloads",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://pypistats.org/api/packages/{package}/overall?mirrors=false",
+   "rows": "data",
+   "day": "date",
+   "values": {
+    "downloads": "downloads"
+   }
+  }
+ ]
+}

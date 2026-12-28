@@ -1,0 +1,113 @@
+{
+ "id": "analytics",
+ "name": "Google Analytics",
+ "about": "Visitors, visits and page views of your website",
+ "words": [
+  "google",
+  "analytics",
+  "ga4",
+  "website",
+  "visitors",
+  "traffic",
+  "網站",
+  "流量",
+  "訪客",
+  "访客",
+  "アナリティクス",
+  "アクセス"
+ ],
+ "effort": "google",
+ "minutes": 10,
+ "hosts": [
+  "analyticsdata.googleapis.com",
+  "analyticsadmin.googleapis.com"
+ ],
+ "auth": {
+  "type": "google",
+  "scope": "https://www.googleapis.com/auth/analytics.readonly",
+  "open": "https://console.cloud.google.com/",
+  "steps": [
+   "Read references/google.md first. It has a shorter way for most people."
+  ],
+  "can": "see visitor statistics for sites you share with it",
+  "cannot": "change anything. The permission is read-only.",
+  "revoke": "remove the robot address from the users list, or delete the key in Google Cloud"
+ },
+ "delay": 2,
+ "params": {
+  "property": {
+   "ask": "Which property? Its number, in Admin, Property details.",
+   "example": "123456789",
+   "tidy": [
+    [
+     "^properties/",
+     ""
+    ]
+   ],
+   "pattern": "\\d+"
+  }
+ },
+ "choices": {
+  "param": "property",
+  "url": "https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200",
+  "rows": "accountSummaries",
+  "inner": "propertySummaries",
+  "value": "property",
+  "label": "displayName"
+ },
+ "metrics": {
+  "visitors": {
+   "label": "Visitors per day",
+   "kind": "avg",
+   "good": "up"
+  },
+  "visits": {
+   "label": "Visits",
+   "kind": "sum",
+   "good": "up"
+  },
+  "views": {
+   "label": "Page views",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://analyticsdata.googleapis.com/v1beta/properties/{property}:runReport",
+   "body": {
+    "dateRanges": [
+     {
+      "startDate": "{start}",
+      "endDate": "yesterday"
+     }
+    ],
+    "dimensions": [
+     {
+      "name": "date"
+     }
+    ],
+    "metrics": [
+     {
+      "name": "activeUsers"
+     },
+     {
+      "name": "sessions"
+     },
+     {
+      "name": "screenPageViews"
+     }
+    ]
+   },
+   "rows": "rows",
+   "empty_ok": true,
+   "day": "dimensionValues.0.value",
+   "values": {
+    "visitors": "metricValues.0.value",
+    "visits": "metricValues.1.value",
+    "views": "metricValues.2.value"
+   }
+  }
+ ],
+ "docs": "https://developers.google.com/analytics/devguides/reporting/data/v1"
+}

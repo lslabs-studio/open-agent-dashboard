@@ -1,0 +1,70 @@
+{
+ "id": "appstore",
+ "name": "App Store app",
+ "about": "Star rating and number of ratings of any iPhone app",
+ "words": [
+  "app",
+  "store",
+  "ios",
+  "iphone",
+  "rating",
+  "reviews",
+  "評分",
+  "评分",
+  "評價",
+  "アプリ",
+  "評価"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "itunes.apple.com"
+ ],
+ "params": {
+  "app": {
+   "ask": "Which app? The number after 'id' in its App Store link.",
+   "example": "324684580",
+   "tidy": [
+    [
+     "^.*?/id(\\d+).*$",
+     "\\1"
+    ],
+    [
+     "^id",
+     ""
+    ]
+   ],
+   "pattern": "\\d+"
+  },
+  "country": {
+   "ask": "Which country's store?",
+   "example": "us",
+   "default": "us",
+   "pattern": "[a-z]{2}"
+  }
+ },
+ "metrics": {
+  "rating": {
+   "label": "Average rating",
+   "kind": "level",
+   "good": "up",
+   "unit": "★"
+  },
+  "ratings": {
+   "label": "Number of ratings",
+   "kind": "level",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://itunes.apple.com/lookup?id={app}&country={country}",
+   "at": "results.0",
+   "day": "now",
+   "values": {
+    "rating": "averageUserRating",
+    "ratings": "userRatingCount"
+   }
+  }
+ ]
+}

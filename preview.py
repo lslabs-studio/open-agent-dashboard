@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 def bundle(boards):
-    assets = Path(__file__).resolve().parent / "board" / "static"
+    assets = Path(__file__).resolve().parent / "skills/dashboard/assets/studio"
 
     def text(name):
         return (assets / name).read_text(encoding="utf-8")
@@ -35,7 +35,7 @@ def bundle(boards):
         html = html.replace(
             f'<script src="/static/{name}"></script>', f"<script>{prelude}{text(name)}</script>"
         )
-    notice = (assets.parents[1] / "docs/FONTS.txt").read_text(encoding="utf-8")
+    notice = (Path(__file__).resolve().parent / "docs/FONTS.txt").read_text(encoding="utf-8")
     return html.replace("</head>", f"<!-- {notice.replace('--', '—')} -->\n</head>")
 
 
@@ -44,7 +44,7 @@ def frontend(target, boards):
     from board import layouts
 
     root = Path(__file__).resolve().parent
-    assets = root / "board/static"
+    assets = root / "skills/dashboard/assets/studio"
     payload = {
         "templates": layouts.CATALOG,
         "covers": {f.stem.removeprefix("cover-"): f"assets/{f.name}" for f in sorted(assets.glob("cover-*.webp"))},

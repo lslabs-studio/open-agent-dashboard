@@ -2,46 +2,92 @@
 
 [English](../README.md) · [繁體中文](../README.zh-TW.md) · [简体中文](../README.zh-CN.md) · [日本語](../README.ja.md) · [Logo](../screenshots/logo.svg)
 
-[Download the interactive gallery](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) or [view the nine layouts](../screenshots/views.png). The screenshots and silent 16-second demos show the same simulated dataset. The app runs locally. Account connections and automatic updates require the full app.
+Say what happened to you, show your own picture, and give people the line they can paste. The Share button on your page makes the picture and hides the real numbers.
 
-| Language | Social preview · 1280 × 640 | Demo · 1440 × 900 | Gallery |
-| --- | --- | --- | --- |
-| English | [PNG](../screenshots/social-preview.png) | [MP4](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-en.mp4) | [Desktop](../screenshots/gallery-en.png) · [Mobile](../screenshots/gallery-en-mobile.png) |
-| 繁體中文 | [PNG](../screenshots/social-preview-zh-TW.png) | [MP4](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-zh-TW.mp4) | [Desktop](../screenshots/templates.png) · [Mobile](../screenshots/templates-mobile.png) |
-| 简体中文 | [PNG](../screenshots/social-preview-zh-CN.png) | [MP4](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-zh-CN.mp4) | [Desktop](../screenshots/gallery-zh-CN.png) · [Mobile](../screenshots/gallery-zh-CN-mobile.png) |
-| 日本語 | [PNG](../screenshots/social-preview-ja.png) | [MP4](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ja.mp4) | [Desktop](../screenshots/gallery-ja.png) · [Mobile](../screenshots/gallery-ja-mobile.png) |
+| Language | Page | Share picture |
+| --- | --- | --- |
+| English | [PNG](../screenshots/today-en.png) | [PNG](../screenshots/share-en.png) |
+| 繁體中文 | [PNG](../screenshots/today-zh-TW.png) | [PNG](../screenshots/share-zh-TW.png) |
+| 简体中文 | [PNG](../screenshots/today-zh-CN.png) | [PNG](../screenshots/share-zh-CN.png) |
+| 日本語 | [PNG](../screenshots/today-ja.png) | [PNG](../screenshots/share-ja.png) |
+
+These examples use made-up numbers and say so. If you post them, keep that line.
 
 ## English
 
-Same data. Nine dashboards. Which one would you keep open?
+For people without an AI app:
 
-Try OpenAgent Dashboard in one offline HTML file. Mix panels, export the layout as JSON, or connect your agents for daily updates in the local app.
+I pasted my spreadsheet into this and got one page that tells me what changed this week. No account, nothing is uploaded.
 
-[Try the gallery](https://github.com/lslabs-studio/open-agent-dashboard)
+https://lslabs-studio.github.io/open-agent-dashboard/try/#en
+
+For people with one:
+
+I gave my AI one link.
+
+It asked what I wanted to keep an eye on, connected my spreadsheet and my YouTube channel, and walked me through the one key it needed. It never saw the key.
+
+Paste this into Claude (Code) or ChatGPT (Codex) on your computer:
+
+Read https://github.com/lslabs-studio/open-agent-dashboard and set it up for me.
 
 ## 繁體中文
 
-同一份數據，做成九套 Dashboard。哪一套你會每天開？
+給沒在用 AI App 的人：
 
-我會用日曆找流量掉下來的那天，打開前後週對照，再把週報印成一頁。下載一個 HTML 就能離線玩。想每天自動更新，再用本機版連結資料來源。
+把試算表貼進去，就變成一頁，直接告訴我這週哪裡變了。不用註冊，資料也不會上傳。
 
-[試試 OpenAgent Dashboard](https://github.com/lslabs-studio/open-agent-dashboard/blob/main/README.zh-TW.md)
+https://lslabs-studio.github.io/open-agent-dashboard/try/#zh-TW
+
+給有在用的人：
+
+我只丟了一個連結給 AI。
+
+它問我平常想看什麼，接上我的試算表和 YouTube 頻道，需要鑰匙的那一個，就一步一步教我按。鑰匙它自己看不到。
+
+貼給電腦上的 Claude（Code）或 ChatGPT（Codex）：
+
+讀 https://github.com/lslabs-studio/open-agent-dashboard 並幫我設定好。
 
 ## 简体中文
 
-把同一份数据做成九套仪表盘，你会留下哪一套？
+给没在用 AI App 的人：
 
-用日历找出流量下滑的那天，切到前后两周对比，再把结果打印成一页周报。下载一个 HTML 就能离线体验。需要自动更新时，再用本地版连接数据源。
+把表格贴进去，就变成一页，直接告诉我这周哪里变了。不用注册，数据也不会上传。
 
-[体验 OpenAgent Dashboard](https://github.com/lslabs-studio/open-agent-dashboard/blob/main/README.zh-CN.md)
+https://lslabs-studio.github.io/open-agent-dashboard/try/#zh-CN
+
+给有在用的人：
+
+我只丢了一个链接给 AI。
+
+它问我平常想看什么，接上我的表格和 YouTube 频道，需要钥匙的那一个，就一步一步教我点。钥匙它自己看不到。
+
+贴给电脑上的 Claude（Code）或 ChatGPT（Codex）：
+
+读 https://github.com/lslabs-studio/open-agent-dashboard 并帮我设置好。
 
 ## 日本語
 
-同じデータを9通りのダッシュボードで表示してみました。毎朝開くなら、どれを選びますか？
+AIアプリを使っていない人へ：
 
-アクセスが落ちた日をカレンダーで探し、前週と比べて週報は1枚に。HTML ファイルひとつでオフライン体験できます。ローカル版でデータを接続すると、毎日の更新も自動化できます。
+表を貼り付けると、今週何が変わったかを1ページで教えてくれます。登録はいりません。データも送信されません。
 
-[OpenAgent Dashboard を試す](https://github.com/lslabs-studio/open-agent-dashboard/blob/main/README.ja.md)
+https://lslabs-studio.github.io/open-agent-dashboard/try/#ja
+
+使っている人へ：
+
+AIにリンクを1つ渡しただけ。
+
+何を見たいか聞かれて、表とYouTubeチャンネルをつないでくれました。鍵が必要なものは、押す場所を1つずつ教えてくれます。AIに鍵は見えません。
+
+パソコンの Claude（Code）か ChatGPT（Codex）に貼り付けてください。
+
+https://github.com/lslabs-studio/open-agent-dashboard を読んで、セットアップしてください。
+
+## The nine other looks
+
+[Interactive gallery](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [picture](../screenshots/views.png) · silent demos of the always-on edition: [English](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-en.mp4), [繁體中文](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-zh-TW.mp4), [简体中文](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-zh-CN.mp4), [日本語](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ja.mp4)
 
 ## Image description
 

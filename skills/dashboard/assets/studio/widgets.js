@@ -16,7 +16,7 @@
     return node;
   }
   const date = value => value?.slice(5).replace('-', '/') || '—';
-  const number = value => finite(value) ? value.toLocaleString('zh-TW',{maximumFractionDigits:2}) : '—';
+  const number = value => finite(value) ? value.toLocaleString('zh-TW',Math.abs(value)<1&&value?{maximumSignificantDigits:4}:{maximumFractionDigits:2}) : '—';
   const fmt = (value,metric) => number(value) + (metric?.format==='percent' && finite(value) ? '%' : '');
   const signed = value => !finite(value) ? tx('待比較') : (value>0?'+':'')+number(value)+'%';
   function calendar(metric, days) {
@@ -75,8 +75,9 @@
     if(extra) node.append(n('small','',extra));
     parent.append(node);
   }
-  function chip(value) {
-    return n('strong','wd-chip '+(value<0?'neg':value>0?'pos':''),signed(value));
+  function chip(value,good) {
+    const tone=good==='none'?0:good==='down'?-value:value;
+    return n('strong','wd-chip '+(tone<0?'neg':tone>0?'pos':''),signed(value));
   }
   function empty(parent, text=tx('等候資料，收到後自動更新')){
     parent.append(n('div','wd-empty',text));
@@ -89,7 +90,7 @@
   }
   function title(parent,text) { parent.append(n('div','wd-caption',text)) }
   function hero(parent,{focus:r}) {
-    rowEl(parent,label(r),chip(r.check.change_pct));
+    rowEl(parent,label(r),chip(r.check.change_pct,r.check.good));
     const value=n('div','wd-big',fmt(r.last,r.m));
     value.append(n('small','',r.m.format==='percent'?'':window.BoardLocale.suffix(r.m.unit)));
     parent.append(value,line(r,true));
@@ -105,13 +106,13 @@
       const bar=n('i',delta<0?'neg':'pos');
       bar.style.width=Math.abs(delta)*50/base+'%';
       track.append(bar);
-      rowEl(parent,label(r),track,chip(delta));
+      rowEl(parent,label(r),track,chip(delta,r.check.good));
     }
   }
   function period(parent,{focus:r,period:span}) {
     const c=r.check;
     if(!finite(c.current)&&!finite(c.previous)) return empty(parent,c.reason||tx('尚無完整比較期間'));
-    rowEl(parent,label(r),chip(c.change_pct));
+    rowEl(parent,label(r),chip(c.change_pct,c.good));
     const area=n('div','wd-pairs');
     pair(area,tx('前期'),fmt(c.previous,r.m),date(c.previous_start)+' – '+date(c.previous_end));
     pair(area,tx('本期'),fmt(c.current,r.m),date(c.start)+' – '+date(c.end));
@@ -260,7 +261,7 @@
       return empty(parent,checked?tx('已比較的指標均未達門檻'):tx('等待完整的比較資料'));
     }
     for(const r of list){
-      rowEl(parent,label(r),chip(r.check.change_pct));
+      rowEl(parent,label(r),chip(r.check.change_pct,r.check.good));
       if(r.check.action)title(parent,r.check.action);
     }
   }
@@ -273,7 +274,7 @@
       const offset=(b-a)/Math.max(Math.abs(a),Math.abs(b),1)*12;
       plot.append(s('path',{d:'M5 '+(17+offset)+' L135 '+(17-offset),stroke:'currentColor','stroke-width':2}));
       for(const [cx,cy] of [[5,17+offset],[135,17-offset]])plot.append(s('circle',{cx,cy,r:4,fill:'currentColor'}));
-      rowEl(parent,label(r),plot,chip(r.check.change_pct));
+      rowEl(parent,label(r),plot,chip(r.check.change_pct,r.check.good));
     }
   }
   const builders={hero,ranks,duel,lines,bars,heat,ready,agents:sources,health:sources,coverage,peaks,

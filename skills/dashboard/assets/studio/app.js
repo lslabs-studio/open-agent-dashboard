@@ -52,7 +52,7 @@
   function format(v,m,withUnit=false) {
     if (!Number.isFinite(v)) return tx('無資料');
     const unit=m.format==='percent'?'%':(withUnit && m.unit?' '+m.unit:'');
-    return v.toLocaleString(window.BoardLocale.lang,{maximumFractionDigits:m.format==='number'?0:2})+unit;
+    return v.toLocaleString(window.BoardLocale.lang,Math.abs(v)<1&&v?{maximumSignificantDigits:4}:{maximumFractionDigits:m.format==='number'?0:2})+unit;
   }
   function time(value,full=false) {
     if (value==null || !Number.isFinite(Date.parse(value))) return tx('尚無紀錄');
@@ -128,7 +128,7 @@
   function comparisonValue(name,value,d1,d2,check){
     const cell=el('div');
     const unit=check.unit&&check.unit!=='%'?` ${check.unit}`:check.unit||'';
-    const text=Number.isFinite(value)?value.toLocaleString(window.BoardLocale.lang,{maximumFractionDigits:2})+unit:tx('無資料');
+    const text=Number.isFinite(value)?value.toLocaleString(window.BoardLocale.lang,Math.abs(value)<1&&value?{maximumSignificantDigits:4}:{maximumFractionDigits:2})+unit:tx('無資料');
     cell.append(el('span',name),el('strong',text));
     if(d1&&d2)cell.append(el('small',tx`${short(d1)} 至 ${short(d2)}`));
     const base=Math.max(check.previous,check.current);
@@ -266,13 +266,13 @@
     hero.replaceChildren();
     if(!metric)return;
     if(Number.isFinite(check?.current)){
-      const qty=check.current.toLocaleString(window.BoardLocale.lang,{maximumFractionDigits:2});
+      const qty=check.current.toLocaleString(window.BoardLocale.lang,Math.abs(check.current)<1&&check.current?{maximumSignificantDigits:4}:{maximumFractionDigits:2});
       const label=el('span',tx('本期 ')+(board.insights?.window_days||'')+tx(' 天')+window.BoardLocale.suffix(check.aggregation));
       const value=el('b',qty+(check.unit==='%'?'%':''));
       hero.append(value);
       if(Number.isFinite(check.change_pct)){
         const pct=check.change_pct;
-        const badge=el('span',pct.toLocaleString(window.BoardLocale.lang,{signDisplay:'exceptZero',maximumFractionDigits:2})+'%',pct<0?'decline':'rise');
+        const badge=el('span',pct.toLocaleString(window.BoardLocale.lang,{signDisplay:'exceptZero',maximumFractionDigits:2})+'%',check.good==='none'?'':(check.good==='down'?pct>0:pct<0)?'decline':'rise');
         badge.title=tx('相較前一期');
         hero.append(badge);
       }
@@ -561,7 +561,7 @@
       if(!data) throw Error();
       const encoded=JSON.stringify(data);
       if(encoded!==lastData){render(data);lastData=encoded}
-      $('notice').hidden=true;$('mode').textContent=offline?tx('離線預覽'):tx('已連線');
+      $('notice').hidden=true;$('mode').textContent=offline?preview?.mode||tx('離線預覽'):tx('已連線');
       $('mode').className=offline?'':'live';
     }catch(error){
       if(error.status===401||error.status===403||error.status===404){

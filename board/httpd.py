@@ -17,7 +17,7 @@ from . import automation, connectors, consent, i18n, lifecycle
 from .core import Problem, dump
 from .layouts import VIEWS
 
-STATIC = Path(__file__).parent / "static"
+STATIC = Path(__file__).resolve().parents[1] / "skills/dashboard/assets/studio"
 MIME = {
     "surfaces.js": "text/javascript", "surfaces.css": "text/css",
     "outfit-latin.woff2": "font/woff2", "hedvig-letters-sans-latin.woff2": "font/woff2",

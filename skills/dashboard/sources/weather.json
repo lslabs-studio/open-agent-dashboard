@@ -1,0 +1,72 @@
+{
+ "id": "weather",
+ "name": "Weather",
+ "about": "Daily high, low and rain so far for any city. It looks back, it is not a forecast",
+ "called": "{city}",
+ "words": [
+  "weather",
+  "rain",
+  "temperature",
+  "天氣",
+  "天气",
+  "氣溫",
+  "下雨",
+  "天気",
+  "気温"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "api.open-meteo.com",
+  "geocoding-api.open-meteo.com"
+ ],
+ "params": {
+  "city": {
+   "ask": "Which city? Use its English name here and --name for how they write it.",
+   "example": "Taipei"
+  }
+ },
+ "lookups": [
+  {
+   "url": "https://geocoding-api.open-meteo.com/v1/search?name={city}&count=1",
+   "save": {
+    "lat": "results.0.latitude",
+    "lon": "results.0.longitude"
+   },
+   "missing": "No city by that name. Use its English name, and --name for how they write it."
+  }
+ ],
+ "metrics": {
+  "high": {
+   "label": "Daily high",
+   "kind": "avg",
+   "good": "none",
+   "unit": "°C"
+  },
+  "low": {
+   "label": "Daily low",
+   "kind": "avg",
+   "good": "none",
+   "unit": "°C"
+  },
+  "rain": {
+   "label": "Rain",
+   "kind": "sum",
+   "good": "none",
+   "unit": "mm"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=60&forecast_days=1&timezone=auto",
+   "rows": "daily",
+   "columns": true,
+   "day": "time",
+   "values": {
+    "high": "temperature_2m_max",
+    "low": "temperature_2m_min",
+    "rain": "precipitation_sum"
+   }
+  }
+ ]
+}

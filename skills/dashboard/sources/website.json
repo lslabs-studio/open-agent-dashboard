@@ -1,0 +1,48 @@
+{
+ "id": "website",
+ "name": "Website check",
+ "about": "Whether a website answers, how fast, and when its security certificate runs out",
+ "words": [
+  "website",
+  "site",
+  "shop",
+  "online",
+  "down",
+  "speed",
+  "fast",
+  "slow",
+  "uptime",
+  "網站",
+  "网站",
+  "官網",
+  "速度",
+  "サイト",
+  "ホームページ"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "any public website you name"
+ ],
+ "adapter": "website",
+ "params": {
+  "url": {
+   "ask": "What is the address of the website?",
+   "example": "your-shop.com"
+  }
+ },
+ "metrics": {
+  "load_ms": {
+   "label": "Time to answer",
+   "kind": "avg",
+   "good": "down",
+   "unit": "ms"
+  },
+  "cert_days": {
+   "label": "Days until the certificate expires",
+   "kind": "level",
+   "good": "none"
+  }
+ },
+ "note": "One check per refresh, from this computer. It does not count visitors."
+}

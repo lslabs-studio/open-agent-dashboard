@@ -5,11 +5,11 @@ body:
   - type: input
     id: sentence
     attributes:
-      label: The sentence you would type
+      label: The sentence you would say to your AI
       placeholder: Every Monday, show downloads of my Docker image
     validations: {required: true}
   - type: textarea
     id: where
     attributes:
       label: Where do you see this number today?
-      description: A public page or API that needs no sign-in is the easiest to add.
+      description: Name the site or app. If your AI already wrote a source file that works, paste it here without anything personal.

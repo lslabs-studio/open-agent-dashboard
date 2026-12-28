@@ -1,0 +1,60 @@
+{
+ "id": "bluesky",
+ "name": "Bluesky",
+ "about": "Followers and posts of any Bluesky account",
+ "called": "{account}",
+ "words": [
+  "bluesky",
+  "bsky",
+  "followers",
+  "social",
+  "粉絲",
+  "粉丝",
+  "追蹤者",
+  "フォロワー"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "public.api.bsky.app"
+ ],
+ "params": {
+  "account": {
+   "ask": "Which account?",
+   "example": "bsky.app",
+   "tidy": [
+    [
+     "^@",
+     ""
+    ],
+    [
+     "^https?://bsky\\.app/profile/",
+     ""
+    ]
+   ],
+   "pattern": "[\\w.:-]+"
+  }
+ },
+ "metrics": {
+  "followers": {
+   "label": "Followers",
+   "kind": "level",
+   "good": "up"
+  },
+  "posts": {
+   "label": "Posts",
+   "kind": "level",
+   "good": "none"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={account}",
+   "day": "now",
+   "values": {
+    "followers": "followersCount",
+    "posts": "postsCount"
+   }
+  }
+ ]
+}

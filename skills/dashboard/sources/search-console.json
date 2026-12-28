@@ -1,0 +1,94 @@
+{
+ "id": "search-console",
+ "name": "Google Search Console",
+ "about": "How often your website shows up in Google search and how many people click",
+ "words": [
+  "google",
+  "search",
+  "seo",
+  "clicks",
+  "impressions",
+  "ranking",
+  "website",
+  "gsc",
+  "搜尋",
+  "搜索",
+  "排名",
+  "點擊",
+  "点击",
+  "曝光",
+  "検索",
+  "順位"
+ ],
+ "effort": "google",
+ "minutes": 10,
+ "hosts": [
+  "www.googleapis.com"
+ ],
+ "auth": {
+  "type": "google",
+  "scope": "https://www.googleapis.com/auth/webmasters.readonly",
+  "open": "https://console.cloud.google.com/",
+  "steps": [
+   "Read references/google.md first. It has a shorter way for most people."
+  ],
+  "can": "see search statistics for sites you share with it",
+  "cannot": "change anything. The permission is read-only.",
+  "revoke": "remove the robot address from the users list, or delete the key in Google Cloud"
+ },
+ "delay": 3,
+ "params": {
+  "site": {
+   "ask": "Which website, as written in Search Console?",
+   "example": "sc-domain:example.com"
+  }
+ },
+ "choices": {
+  "param": "site",
+  "url": "https://www.googleapis.com/webmasters/v3/sites",
+  "rows": "siteEntry",
+  "value": "siteUrl",
+  "label": "siteUrl"
+ },
+ "metrics": {
+  "clicks": {
+   "label": "Clicks from Google",
+   "kind": "sum",
+   "good": "up"
+  },
+  "impressions": {
+   "label": "Times shown in Google",
+   "kind": "sum",
+   "good": "up"
+  },
+  "position": {
+   "label": "Average position",
+   "kind": "avg",
+   "good": "down",
+   "weight": "impressions"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://www.googleapis.com/webmasters/v3/sites/{site}/searchAnalytics/query",
+   "body": {
+    "startDate": "{start}",
+    "endDate": "{yesterday}",
+    "dimensions": [
+     "date"
+    ],
+    "dataState": "final"
+   },
+   "rows": "rows",
+   "empty_ok": true,
+   "day": "keys.0",
+   "values": {
+    "clicks": "clicks",
+    "impressions": "impressions",
+    "position": "position"
+   }
+  }
+ ],
+ "note": "Google finishes counting after about three days, by US Pacific date.",
+ "docs": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query"
+}

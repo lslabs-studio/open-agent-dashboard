@@ -1,100 +1,147 @@
-# <img src="screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
+<div align="center">
 
-[LS-Labs 工具与开源](https://lslabs.tw/zh-cn/tools/#open-title)
+<img src="screenshots/logo.svg" height="64" width="64" alt="">
+
+# OpenAgent Dashboard
+
+**把一个链接丢给 AI，拿到一页你自己的数字。**
+
+营业额、视频、网站访客，还有那张你记了好几年的表格。<br>Claude 或 Codex 会找到数据，陪你接好，再做成一页。
+
+[![MIT 许可](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE) ![支持 Claude Code 与 Codex](https://img.shields.io/badge/works_with-Claude_Code_%C2%B7_Codex-2563eb) ![内置 25 种来源](https://img.shields.io/badge/sources-25_built_in-2563eb) ![零依赖](https://img.shields.io/badge/dependencies-0-2563eb)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · **简体中文** · [日本語](README.ja.md)
 
-**写一句话，就有一张会自己更新的看板。** 程序在你自己的电脑上运行，不必注册，也不用 API 密钥就能开始。
+[**在浏览器里试试**](https://lslabs-studio.github.io/open-agent-dashboard/try/#zh-CN) · [开始使用](#开始使用) · [能接什么](#能接什么) · [常见问题](#常见问题)
 
-![输入一句话后，看板显示 28 天的维基百科浏览量](screenshots/first-dashboard-zh-CN.gif)
+</div>
 
-*实际操作录屏，使用维基百科的公开数据。*
+![一个页面，上面写着营收多了 16%、店面营业额少了 7.1%，每个数字都有一条走势线](screenshots/today-zh-CN.png)
 
 ## 开始使用
 
-**Windows**
+把这句话贴给 [Claude Code](https://claude.com/download) 或 [Codex](https://chatgpt.com/download)：
 
-1. [下载 ZIP](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip)，在文件上点右键，选择“全部解压缩”。
-2. 打开解压后的文件夹，双击 **OpenAgentDashboard.cmd**。如果 Windows 弹出警告，点“更多信息”，再点“仍要运行”。
-3. 首次启动会用 [uv](https://docs.astral.sh/uv/) 准备 Python。电脑里没有 uv 时，会先问你再安装。完成后浏览器会打开首页。
-
-**macOS 与 Linux**
-
-先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再运行：
-
-```sh
-git clone https://github.com/lslabs-studio/open-agent-dashboard.git
-cd open-agent-dashboard
-sh start.sh
+```text
+读 https://github.com/lslabs-studio/open-agent-dashboard 并帮我设置好。
 ```
 
-**只想先看看？** [下载示例模板库](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)后直接打开。只有一个 HTML 文件，内容是模拟数据，不用安装。
+AI 会问你想看什么，帮你接好，然后打开页面。第一个真实数字一般一分钟内就到。
 
-## 可以怎么写
+**还没有 Claude 或 Codex？** [在浏览器里贴一张表格](https://lslabs-studio.github.io/open-agent-dashboard/try/#zh-CN)，十秒就能看到哪些涨了、哪些跌了。不用注册，手机也能用。
 
-下面这些不用登录，马上就有数字。中文、英文、日文都可以。
+## 为什么做这个
 
-| 想知道 | 可以这样写 |
+让 AI 做个仪表盘，你会拿到一页很漂亮的示例数据，末尾再来一句：“接下来填入你的 API key。”
+
+哪一把 key？在哪个页面申请？权限勾哪个？大多数仪表盘就停在了这一步。
+
+OpenAgent Dashboard 把剩下的活儿教给了你的 AI。
+
+| 直接让 AI 做 | 有了 OpenAgent Dashboard |
 | --- | --- |
-| 某个话题有多少人在看 | `看维基百科「咖啡」和「茶」的浏览量` |
-| 软件包有没有增长 | `每周一早上九点比较 react 和 vue 的 npm 下载量` |
-| Python 软件包的情况 | `pandas 的 PyPI 下载量` |
-| 开源项目的情况 | `astral-sh/uv 的星数和 fork 数` |
+| “请把 API key 填进 `.env`” | 打开对的页面，告诉你点哪个按钮 |
+| 把全权限密钥贴进对话 | 只读密钥从剪贴板直接进系统的加密存储 |
+| 示例数据 | 你自己的数字，还和来源一起核对过 |
+| 对话一关就没了 | 一个文件，放在你电脑里，每天早上更新 |
 
-维基百科、npm 和 PyPI 一创建就有最多 60 天的历史。GitHub 只提供当前总数，走势从创建看板那天开始积累。
+## 用起来是这样
 
-之后可以再连接 Google 搜索、Google Analytics、Instagram、Facebook、Threads 和 X。每个来源各有一页设置，会先列出需要准备什么。不想连接账号，也可以用导出的 CSV。
+> **你：** 我开了个小咖啡店，每天营业额都记在表格里，在这儿
+>
+> **AI：** 页面弄好了。最近 7 天一共 ¥20,146，比前 7 天少了 14%。但客人只少了 4%，主要是每位花得少了，平均从 68 块左右降到 61 块。
+>
+> **你：** 我们刷卡用的 Stripe，能一起放进来不
+>
+> **AI：** 能，大概三分钟。要建一个“只能看”的密钥，像给人一张访客证，看得到每笔款，动不了钱。密钥出来以后只点“复制”，别贴到这里，跟我说一声，我从剪贴板取。
+>
+> **你：** 哎我五分钟后要开门了，说重点就行
+>
+> **AI：** 先去开门，Stripe 不急。等你有空了说一声“弄 Stripe”就行，三分钟的事。生意兴隆！
 
-## 使用前先了解
+没有设置向导，也没有表单要填。你说，它做，用哪种语言都行。
 
-- **数据留在你手上。** 看板、数字和加密后的密钥都存放在电脑里的一个文件夹。程序只会连接你要求的来源，没有使用跟踪，也不需要 OpenAgent 账号。
-- **更新需要电脑开着。** 网页可以关掉。电脑睡眠时会暂停，唤醒后会补上。
-- **缺就是缺。** 程序不会用估计值补洞。看不到的项目会直接告诉你，并列出可以看的。
-- **随时可以改。** 在看板设置里可以暂停、改名、改时间或删除。没有你同意，不会连接任何账号。
-- **分享。** 看板链接只能在你的电脑上打开。想给别人看数字，请导出 CSV，或把 Weekly Brief 打印成 PDF。只想分享设计，可以把版面导出成 JSON。
+## 想看什么直接说
 
-## 同一份数字，九种版面
+| 你是 | 可以这样说 |
+| --- | --- |
+| 开店的 | `把 Stripe 收入和我的营业额表格放在同一页。` |
+| 做视频的 | `每天早上让我看看最新的 YouTube 视频表现。` |
+| 管网站的 | `让我看访客数，掉两成就提醒我。` |
+| 写软件的 | `让我看项目的下载量、星标和访客。` |
+| 要交周报的 | `用我的报表，对比这周和上周。` |
+| 记录生活的 | `用我的体重和花销表格做一页。` |
+| 准备出国的 | `让我看日元汇率和大阪的天气。` |
 
-随时可以换，不会影响数据。点图片可以下载该版面的示例页。
+## 能接什么
 
-| [![Growth Pulse](screenshots/growth-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)<br>**Growth Pulse** · 成长总览 | [![Traffic Lens](screenshots/analytics-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)<br>**Traffic Lens** · 流量分析 | [![Signal Desk](screenshots/signal-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)<br>**Signal Desk** · 监控中心 |
-| --- | --- | --- |
-| [![Agent Flow](screenshots/flow-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)<br>**Agent Flow** · 协作流程 | [![Weekly Brief](screenshots/journal-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)<br>**Weekly Brief** · 可打印的周报 | [![Activity Grid](screenshots/calendar-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)<br>**Activity Grid** · 每日分布 |
-| [![Rank Board](screenshots/rank-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)<br>**Rank Board** · 指标排行 | [![Delta Explorer](screenshots/changes-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)<br>**Delta Explorer** · 涨跌拆解 | [![Metric Wall](screenshots/wall-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)<br>**Metric Wall** · 全屏 |
+AI 会先走最省事的那条路，所以大多数页面一把密钥都用不上。
 
-另外有 24 套分析组合可以搭配。[所有版面与面板](docs/TEMPLATES.md) · [修改前端](docs/FRONTEND.md)
+| | |
+| --- | --- |
+| **不用登录** | YouTube 频道、任意网站、GitHub、npm、PyPI、Docker Hub、Hugging Face、App Store、Steam、维基百科、Bluesky、Hacker News、天气、汇率、加密货币 |
+| **本来就在你电脑里** | Excel、CSV、Google 表格、你的 GitHub 项目访客、你的 Claude Code 与 Codex 用量 |
+| **一把只读密钥** | Stripe、Gumroad、Plausible、Cloudflare、YouTube 订阅数 |
+| **Google** | Search Console、Analytics |
+| **你的 AI 已有的连接器** | Shopify、Notion、Etsy，以及它读得到的任何服务 |
+| **有 API 的服务** | AI 会去读文档，[自己写出来源](skills/dashboard/references/new-source.md) |
 
-## 找 Agent 一起做
+表格照你平时的写法就能读：`12月28日`、`2026年12月28日`、`12/28（周一）`、`¥1,150`、`3万`、合并单元格，上面再写几行备注也没关系。
 
-> 每天早上八点由 Muse 看 IG 浏览量，Grok Bot 看 X 浏览量，Dots 看 Threads 浏览量，周比下降 20% 才通知我。
+## 数字留在你手里
 
-| 来源 | 如何更新 | 你需要同意 |
-| --- | --- | --- |
-| 维基百科、npm、PyPI、公开 GitHub | 本机服务直接读取 | 不需要 |
-| Search Console、Google Analytics | 本机服务直接读取 | Google 只读权限与资源 |
-| Muse、Dots | 本机服务寄出任务，再核对回信 | 本人 Gmail，包含读取整个邮箱 |
-| Grok Bot | 由你在 Grok App 发送准备好的请求 | 私人 Drive 文件夹或 GitHub 仓库 |
-| 自己的本机 Agent | 简单的 [HTTP 规格](docs/AGENTS-AND-DATA.md) | 配对密钥 |
+- **一个文件，在你的电脑里。** 没有账号、服务器和追踪。
+- **只读不写。** Stripe 的全权限密钥会直接被挡下。
+- **AI 看不到密钥。** 它只知道连没连上。
+- **每把密钥只有一个去处。** 属于哪个服务，就只发到哪里。
 
-公开来源已用真实数据测过。Google、Muse、Dots 和 Grok Bot 只用模拟回复测过，实际能读到什么取决于你的账号。Grok Bot 的计划还要到 Grok App 停用。[Agent 接入说明](docs/PERSONAL-AGENTS.md) · [Google 设置](docs/GOOGLE.md)
+大约 2,900 行纯 Python，零依赖。[每一行都摊开给你看](skills/dashboard/scripts)。
 
-## 给开发者
+## 改成你想要的样子
 
-同一套核心也提供 CLI 和 MCP 服务器。
+接着跟它说就行：“加上我的邮件订阅”“每天早上更新”“业绩掉两成就提醒我”“放大给墙上的电视看”“做一份能打印的报告”。同一组数字也能换上不同的外观。
 
-```sh
-uv run --frozen open_agent_dashboard.py automate "react 的 npm 下载量"
-uv run --frozen open_agent_dashboard.py config
+![同一组数字的九种外观](screenshots/views.png)
+
+## 晒给朋友看
+
+分享按钮会画一张图，看得到这周的起伏，看不到实际金额。图片附带一段文字，朋友贴给自己的 AI，就能用他的数字做出同样的一页。
+
+![只有百分比的分享图](screenshots/share-zh-CN.png)
+
+## 安装成 skill
+
+想在每个对话里都能用，就装上：
+
+**Claude Code**
+
+```
+/plugin marketplace add lslabs-studio/open-agent-dashboard
+/plugin install open-agent-dashboard@lslabs
 ```
 
-第一行会创建看板并输出私人链接。第二行会输出 MCP 配置片段，加进你的助手后就能使用 `dashboard_propose`、`dashboard_automate` 和 `dashboard_read_board`。请另外启动服务，对话关闭后计划才会继续。
+**Codex、Cursor 和其他 agent**
 
-使用 Python 标准库，加上 `cryptography`、`httpx`、`mcp` 和 `tzdata`。没有构建步骤、前端框架或数据库服务器。
+```
+npx skills add lslabs-studio/open-agent-dashboard
+```
 
-[CLI 与指标计算方式](docs/OPERATIONS.md) · [Agent 操作指南](skills/open-agent-dashboard/SKILL.md) · [测过哪些项目](docs/VALIDATION.md) · [安装与升级](START-HERE.md)
+## 常见问题
 
-## 一起改进
+**要钱吗？** 免费，MIT 许可。它跑在你本来就在用的 Claude 或 ChatGPT 应用里。Codex 在 ChatGPT 免费版就有，Claude Code 从 Pro 版开始提供。
 
-告诉我们[哪一句话它没听懂](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)，或[哪里出了问题](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml)。新增公开来源或语言很适合当第一个贡献。[如何参与](CONTRIBUTING.md)
+**会自己更新吗？** 说一声“每天早上 8 点更新”，电脑开着就会更新。
 
-由 **LS-Labs** 开发。详细文档以繁体中文为主。代码采用 [MIT 许可证](LICENSE)，可以自由使用、修改和分发，只需保留许可声明。内附字体遵循[各自的许可](docs/FONTS.txt)。
+**支持哪些语言？** 用什么语言跟它聊都行。页面自带英文、繁体中文、简体中文和日文，其他语言由你的 AI 现场写好。
+
+**Instagram、TikTok、X 呢？** 导出文件，或者让已经登录这些账号的 AI 助手帮你记成表格。[做法在这里](skills/dashboard/references/other-ways.md)。
+
+**怎么移除？** 跟 AI 说“移除我的 dashboard”，你原来的文件都还在。
+
+**能跑在服务器上吗？** 有[常驻版](docs/SERVER.zh-CN.md)，带设置页面，也能把活儿交给 Muse、Dots 和 Grok Bot。
+
+## 一起来做
+
+一个新来源就是一个小小的 JSON 文件。[写一个](skills/dashboard/references/new-source.md)，或者[告诉我们你缺哪个](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)。其他说明在 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+[MIT](LICENSE) · 由 [LS-Labs](https://lslabs.tw/en/tools/#open-title) 制作 · AI agent 请从 [AGENTS.md](AGENTS.md) 开始 · [字体许可](docs/FONTS.txt)

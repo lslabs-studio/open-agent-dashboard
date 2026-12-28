@@ -10,7 +10,7 @@
 
 ## 從對話或終端機操作
 
-雙擊 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd) 可建立看板。如果偏好只用對話，先按[安裝說明](../START-HERE.md)接入選定的宿主。以下 PowerShell 指令從專案目錄執行，供 Agent 或管理者使用。macOS 與 Linux 把 `.\.venv\Scripts\python.exe` 換成 `uv run --frozen`。將 BOARD_ID 替換成實際看板 ID。
+雙擊 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd) 可建立看板。如果偏好只用對話，先按[安裝說明](SERVER-START.md)接入選定的宿主。以下 PowerShell 指令從專案目錄執行，供 Agent 或管理者使用。macOS 與 Linux 把 `.\.venv\Scripts\python.exe` 換成 `uv run --frozen`。將 BOARD_ID 替換成實際看板 ID。
 
 ```powershell
 .\.venv\Scripts\python.exe launch.py --background

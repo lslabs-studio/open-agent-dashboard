@@ -1,7 +1,7 @@
 """Translate server pages and messages. Traditional Chinese is the source language.
 
 Each file in locales/ maps a source message to one language. {0} marks a value.
-Add a language by adding a file and listing it in LANGUAGES and static/locale.js.
+Add a language by adding a file and listing it in LANGUAGES and the studio locale.js.
 """
 
 import html

@@ -1,0 +1,97 @@
+{
+ "id": "stripe",
+ "name": "Stripe",
+ "about": "Money coming in, day by day, after refunds, and the number of payments",
+ "words": [
+  "stripe",
+  "revenue",
+  "sales",
+  "income",
+  "payments",
+  "money",
+  "mrr",
+  "shop",
+  "saas",
+  "營收",
+  "收入",
+  "付款",
+  "金流",
+  "销售",
+  "收款",
+  "売上",
+  "決済"
+ ],
+ "effort": "key",
+ "minutes": 3,
+ "hosts": [
+  "api.stripe.com"
+ ],
+ "auth": {
+  "type": "key",
+  "header": "Authorization: Bearer {key}",
+  "pattern": "rk_(?:live|test)_[A-Za-z0-9_]{10,}",
+  "looks_like": "rk_live_ followed by many letters",
+  "refuse": {
+   "^sk_": "That key starts with sk_, which can move money. Do not use it. Go back and create one with custom permissions, which starts with rk_. If they copied the sk_ key by accident nothing was sent or saved.",
+   "^pk_": "That is the publishable key (pk_), which cannot read payments. The one needed starts with rk_."
+  },
+  "open": "https://dashboard.stripe.com/apikeys",
+  "steps": [
+   "Sign in to Stripe if asked. The page is called API keys.",
+   "Press the button to create a key, and choose custom or restricted permissions rather than full access.",
+   "Name it Dashboard. In the list of permissions find Charges and set it to Read. Leave everything else on None.",
+   "Press Create key at the bottom, then the copy button. The key starts with rk_live_ and is shown once."
+  ],
+  "scope": "Charges: Read. Everything else: None",
+  "can": "see payments. The dashboard reads only their date, amount and status, but the permission also covers what Stripe keeps with a payment, such as a customer's name or the last four digits of the card",
+  "cannot": "charge, refund, pay out, or change anything",
+  "revoke": "https://dashboard.stripe.com/apikeys, then delete the key called Dashboard"
+ },
+ "metrics": {
+  "revenue": {
+   "label": "Revenue",
+   "kind": "sum",
+   "good": "up"
+  },
+  "payments": {
+   "label": "Payments",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "test": "https://api.stripe.com/v1/charges?limit=1",
+ "requests": [
+  {
+   "url": "https://api.stripe.com/v1/charges?limit=100&created%5Bgte%5D={start_ts}",
+   "rows": "data",
+   "day": "created",
+   "day_format": "unix",
+   "events": true,
+   "where": {
+    "status": "succeeded",
+    "captured": true
+   },
+   "currency": "currency",
+   "values": {
+    "revenue": {
+     "path": "amount_captured",
+     "minus": "amount_refunded",
+     "op": "sum",
+     "money": "currency"
+    },
+    "payments": {
+     "op": "count"
+    }
+   },
+   "next": {
+    "style": "cursor",
+    "param": "starting_after",
+    "last": "id",
+    "while": "has_more",
+    "max": 100
+   }
+  }
+ ],
+ "note": "Before Stripe's fees, and not MRR. Refunds are taken off the day of the original payment. Days follow this computer's time zone. If they also keep a sales sheet, card payments are probably already in it: show the two side by side and say that they overlap.",
+ "docs": "https://docs.stripe.com/api/charges/list"
+}

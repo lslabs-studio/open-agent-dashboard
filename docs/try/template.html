@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<title>See your own numbers on one page</title>
+<meta name="description" content="Paste a spreadsheet and get a page with your own numbers. Nothing is uploaded.">
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--ink:#14181f;--soft:#5a6472;--line:#d5dbe3;--mark:#1f5fe0;--bad:#b3261e;--button:#14181f;--button-ink:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101318;--surface:#181c23;--ink:#eef1f5;--soft:#a0aab8;--line:#343c48;--mark:#6a9bff;--bad:#ff9d94;--button:#eef1f5;--button-ink:#14181f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Hiragino Sans","Noto Sans CJK TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 20px 64px}
+nav{display:flex;justify-content:flex-end}select{font:inherit;font-size:15px;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.18;letter-spacing:-.02em;margin:24px 0 12px;text-wrap:balance}h2{font-size:21px;line-height:1.35;margin:0 0 8px}
+p{margin:0 0 16px}.soft{color:var(--soft)}
+textarea{width:100%;height:172px;font:15px/1.5 ui-monospace,Consolas,monospace;color:inherit;background:var(--surface);border:2px dashed var(--line);border-radius:14px;padding:16px;resize:vertical}
+textarea:focus,.over textarea{outline:0;border:2px solid var(--mark)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+button,.pick{font:inherit;font-weight:600;border:0;border-radius:10px;background:var(--button);color:var(--button-ink);padding:10px 18px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center}
+.plain{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+:focus-visible,.pick:focus-within{outline:3px solid var(--mark);outline-offset:2px}.pick input{position:absolute;opacity:0;width:1px}
+#problem{color:var(--bad);font-weight:600}
+.next{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--line);padding:22px 24px;margin:20px 0}
+pre{font:inherit;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+#result:focus{outline:0}#result{max-width:1120px;margin:0 auto;padding:16px 20px 64px}iframe{width:100%;border:0;border-radius:16px;box-shadow:0 0 0 1px var(--line);height:80vh;display:block}
+ul{padding-left:1.2em;margin:0}a{color:inherit}
+</style>
+</head>
+<body>
+<main id="start">
+<nav><select id="lang" aria-label="Language"><option value="en">English</option><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option></select></nav>
+<h1 data-t="title"></h1><p data-t="lead"></p>
+<label for="cells"><h2 data-t="paste"></h2></label><p class="soft" data-t="need"></p>
+<textarea id="cells" spellcheck="false"></textarea>
+<div id="problem" role="alert"></div><div class="acts" id="order" hidden><button class="plain" data-order="dmy" data-t="dmy"></button><button class="plain" data-order="mdy" data-t="mdy"></button></div>
+<div class="acts"><button id="go" data-t="go"></button><label class="plain pick"><span data-t="file"></span><input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx"></label><button class="plain" id="sample" data-t="sample"></button></div>
+<p class="soft" data-t="private"></p>
+</main>
+<div id="result" tabindex="-1" hidden>
+<div class="acts"><button class="plain" id="back" data-t="back"></button><button class="plain" id="save" data-t="save"></button></div>
+<p id="lost" class="soft"></p>
+<iframe id="page" title="Dashboard"></iframe>
+<section class="next"><h2 data-t="more"></h2><p data-t="why"></p><pre id="line"></pre><div class="acts"><button id="copy" data-t="copy"></button></div><p data-t="where"></p><ul class="soft"><li data-t="claude"></li><li data-t="chatgpt"></li></ul></section>
+</div>
+<script>
+const WORDS=/*WORDS*/null,PAGE=/*PAGE*/null,REPO=/*REPO*/null;
+/*SHEET*/
+const T={
+en:{title:'See your own numbers on one page',lead:'Paste something you already keep: sales, spending, weight, bookings. It takes ten seconds, and you need no account.',paste:'Copy the cells and paste them here',need:'From Excel or Google Sheets. Include the titles in the top row, a column with dates, and at least one column with numbers.',go:'Show my page',file:'Choose a file',sample:'Try with an example',
+ private:'Nothing is uploaded. This page works in your browser and is not able to send anything.',back:'Use other numbers',save:'Save this page',more:'Want it to update by itself?',why:'An AI on your computer can keep this page current and add your shop, your videos or your website. Give it this line:',copy:'Copy',copied:'Copied',where:'Where to paste it:',claude:'Claude: open the Claude app on your computer and choose Code. Needs a paid plan.',chatgpt:'ChatGPT: open the ChatGPT app on your computer and choose Codex. Also in the free plan.',
+ card:'Made from my spreadsheet in ten seconds.',friend:'Friends can make their own, without an account:',invite:'Paste a spreadsheet, get a page like this:',name:'My numbers',from:'Spreadsheet',dmy:'Day first',mdy:'Month first',e_empty:'Paste some cells first, or try the example.',e_date:'I could not find a column with dates. Dates like 2026-12-29 or 12/29 work.',e_year:'These dates have no year and seem to cover more than one. Please add the year.',lost:(n,c)=>`${n} cell${n===1?'':'s'} in “${c}” could not be read as numbers and were left out.`,n_undated:n=>`${n} row${n===1?'':'s'} had no readable date and ${n===1?'was':'were'} left out.`,n_failed:n=>`${n} row${n===1?'':'s'} marked as failed or cancelled ${n===1?'was':'were'} left out.`,n_more:n=>`${n} more column${n===1?'':'s'} not shown.`,n_dots:c=>`In “${c}”, a dot was read as a thousands mark: 1.150 is one thousand one hundred and fifty.`,n_tables:()=>'There is more than one table here. Only the first was read.',n_column:c=>`“${c}” was left out, because its values could not be read as numbers.`,e_items:'This looks like a list of things by the day they came out, not numbers by day. Export the daily totals instead.',e_header:'The top row with the titles is missing. Copy the cells again, including that row.',e_number:'I could not find a column with numbers.',e_order:d=>`Is ${d} day first or month first?`,e_file:'That file could not be read. Open it, copy the cells and paste them here.',sales:'Sales',visitors:'Customers',date:'Date'},
+'zh-TW':{title:'把你的數字，變成一眼看懂的一頁',lead:'貼上你本來就在記的東西：營業額、花費、體重、訂位都可以。十秒鐘，不用註冊。',paste:'把儲存格複製起來，貼在這裡',need:'從 Excel 或 Google 試算表複製。要包含最上面的標題列、一欄日期，還有至少一欄數字。',go:'做成一頁',file:'選擇檔案',sample:'先用範例試試',
+ private:'資料不會上傳。這個頁面只在你的瀏覽器裡運作，也沒有能力把東西送出去。',back:'換一份數字',save:'儲存這一頁',more:'想讓它自己更新？',why:'讓電腦上的 AI 幫你每天更新，還能加上你的店、影片或網站。把這句話給它：',copy:'複製',copied:'已複製',where:'貼在哪裡：',claude:'Claude：打開電腦上的 Claude App，選「Code」。需要付費方案。',chatgpt:'ChatGPT：打開電腦上的 ChatGPT App，選「Codex」。免費方案也有。',
+ card:'用我的試算表做的，十秒鐘。',friend:'朋友也能做一個自己的，不用註冊：',invite:'貼上試算表，就有這樣一頁：',name:'我的數字',from:'試算表',dmy:'日在前',mdy:'月在前',e_empty:'先貼上一些儲存格，或用範例試試。',e_date:'找不到日期欄。2026-12-29 或 12/29 這樣的寫法都可以。',e_year:'這些日期沒有年份，看起來又超過一年。請補上年份。',lost:(n,c)=>`「${c}」有 ${n} 格讀不出數字，沒有算進去。`,n_undated:n=>`有 ${n} 列讀不出日期，沒有算進去。`,n_failed:n=>`有 ${n} 列標為失敗或取消，沒有算進去。`,n_more:n=>`還有 ${n} 欄沒有顯示。`,n_dots:c=>`「${c}」裡的點當成千分位來讀，1.150 是一千一百五十。`,n_tables:()=>'這裡有不只一張表，只讀了第一張。',n_column:c=>`「${c}」這欄讀不出數字，沒有放進來。`,e_items:'這看起來是依發布日排列的清單，不是每天的數字。請改匯出每日合計。',e_header:'少了最上面的標題列，請連那一列一起複製。',e_number:'找不到數字欄。',e_order:d=>`${d} 是日在前，還是月在前？`,e_file:'這個檔案讀不出來。請打開它，把儲存格複製貼到這裡。',sales:'營業額',visitors:'來客數',date:'日期'},
+'zh-CN':{title:'把你的数字，变成一眼看懂的一页',lead:'贴上你本来就在记的东西：营业额、花费、体重、预订都可以。十秒钟，不用注册。',paste:'把单元格复制起来，贴在这里',need:'从 Excel 或 Google 表格复制。要包含最上面的标题行、一列日期，还有至少一列数字。',go:'做成一页',file:'选择文件',sample:'先用示例试试',
+ private:'数据不会上传。这个页面只在你的浏览器里运行，也没有能力把东西发出去。',back:'换一份数字',save:'保存这一页',more:'想让它自己更新？',why:'让电脑上的 AI 帮你每天更新，还能加上你的店、视频或网站。把这句话给它：',copy:'复制',copied:'已复制',where:'贴在哪里：',claude:'Claude：打开电脑上的 Claude App，选“Code”。需要付费方案。',chatgpt:'ChatGPT：打开电脑上的 ChatGPT App，选“Codex”。免费方案也有。',
+ card:'用我的表格做的，十秒钟。',friend:'朋友也能做一个自己的，不用注册：',invite:'贴上表格，就有这样一页：',name:'我的数字',from:'表格',dmy:'日在前',mdy:'月在前',e_empty:'先贴上一些单元格，或用示例试试。',e_date:'找不到日期列。2026-12-29 或 12/29 这样的写法都可以。',e_year:'这些日期没有年份，看起来又超过一年。请补上年份。',lost:(n,c)=>`“${c}”有 ${n} 格读不出数字，没有算进去。`,n_undated:n=>`有 ${n} 行读不出日期，没有算进去。`,n_failed:n=>`有 ${n} 行标为失败或取消，没有算进去。`,n_more:n=>`还有 ${n} 列没有显示。`,n_dots:c=>`“${c}”里的点当成千分位来读，1.150 是一千一百五十。`,n_tables:()=>'这里有不止一张表，只读了第一张。',n_column:c=>`“${c}”这列读不出数字，没有放进来。`,e_items:'这看起来是按发布日排列的清单，不是每天的数字。请改导出每日合计。',e_header:'少了最上面的标题行，请连那一行一起复制。',e_number:'找不到数字列。',e_order:d=>`${d} 是日在前，还是月在前？`,e_file:'这个文件读不出来。请打开它，把单元格复制贴到这里。',sales:'营业额',visitors:'来客数',date:'日期'},
+ja:{title:'自分の数字を、ひと目でわかる1ページに',lead:'売上、支出、体重、予約など、いつも付けている表を貼り付けてください。10秒でできます。登録はいりません。',paste:'セルをコピーして、ここに貼り付け',need:'ExcelかGoogleスプレッドシートから。一番上の見出しの行、日付の列、数字の列を1つ以上含めてください。',go:'ページを作る',file:'ファイルを選ぶ',sample:'見本で試す',
+ private:'データは送信されません。このページはブラウザの中だけで動き、外に送る機能がありません。',back:'別の数字にする',save:'このページを保存',more:'自動で更新したいときは',why:'パソコンのAIに頼むと、毎日更新したり、お店や動画、サイトの数字を足したりできます。これを渡してください。',copy:'コピー',copied:'コピーしました',where:'貼り付ける場所：',claude:'Claude：パソコンのClaudeアプリで「Code」を選びます。有料プランが必要です。',chatgpt:'ChatGPT：パソコンのChatGPTアプリで「Codex」を選びます。無料プランでも使えます。',
+ card:'自分の表から10秒で作りました。',friend:'友だちも登録なしで作れます：',invite:'表を貼り付けると、こんなページになります：',name:'わたしの数字',from:'スプレッドシート',dmy:'日が先',mdy:'月が先',e_empty:'先にセルを貼り付けるか、見本を試してください。',e_date:'日付の列が見つかりません。2026-12-29 や 12/29 のように書いてください。',e_year:'日付に年がなく、1年を超えているようです。年を付けてください。',lost:(n,c)=>`「${c}」の${n}個のセルは数字として読めなかったため、含めていません。`,n_undated:n=>`日付が読めない${n}行は含めていません。`,n_failed:n=>`失敗または取り消しの${n}行は含めていません。`,n_more:n=>`ほかに${n}列あります。`,n_dots:c=>`「${c}」の点は桁区切りとして読みました。1.150 は千百五十です。`,n_tables:()=>'表が2つ以上あります。最初の表だけを読みました。',n_column:c=>`「${c}」は数字として読めなかったため、含めていません。`,e_items:'公開日ごとの一覧のようです。日ごとの合計を書き出してください。',e_header:'一番上の見出しの行がありません。その行も含めてコピーしてください。',e_number:'数字の列が見つかりません。',e_order:d=>`${d} は日が先ですか、月が先ですか？`,e_file:'このファイルは読めませんでした。開いてセルをコピーし、ここに貼り付けてください。',sales:'売上',visitors:'来客数',date:'日付'}};
+const SITE='https://lslabs-studio.github.io/open-agent-dashboard/try/';
+const LINE={en:`Read ${REPO} and set it up for me.`,'zh-TW':`讀 ${REPO} 並幫我設定好。`,'zh-CN':`读 ${REPO} 并帮我设置好。`,ja:`${REPO} を読んで、セットアップしてください。`};
+const $=id=>document.getElementById(id);let L,lang,last,html='';
+const now=new Date(),pad=n=>String(n).padStart(2,'0'),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+function speak(to){lang=to;L=T[to];document.documentElement.lang=to;document.title=L.title;$('lang').value=to;$('line').textContent=LINE[to];for(const e of document.querySelectorAll('[data-t]'))e.textContent=L[e.dataset.t]}
+const guess=(navigator.languages||[navigator.language]).map(l=>/^zh.*(TW|HK|MO|Hant)/i.test(l)?'zh-TW':/^zh/i.test(l)?'zh-CN':/^ja/i.test(l)?'ja':/^en/i.test(l)?'en':null).find(Boolean);
+speak(T[location.hash.slice(1)]?location.hash.slice(1):guess||'en');
+$('lang').onchange=e=>speak(e.target.value);
+function show(rows,order,example=false){
+  last=rows;$('problem').textContent='';$('order').hidden=true;
+  try{
+    const fields=read(rows,today,order),found=cards(fields,today,L.from);$('lost').textContent=[...fields.filter(f=>f.lost).map(f=>L.lost(f.lost,f.label)),...fields.notes.map(([code,x])=>L['n_'+code](x))].join(' ');
+    if(!found.length)throw{code:'number'};
+    const data={title:L.name,slug:'my-numbers',question:'',lang,look:'today',window:7,alert:null,cards:found,lists:[],example,once:true,updated:new Date(Date.now()-now.getTimezoneOffset()*6e4).toISOString().slice(0,19),invitation:L.invite+' '+SITE,repo:REPO,site:SITE,card:L.card,why:L.friend};
+    html=PAGE.replace('/*DATA*/null',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
+    $('page').srcdoc=html;$('start').hidden=true;$('result').hidden=false;scrollTo(0,0);$('result').focus({preventScroll:true})
+  }catch(e){
+    const text=L['e_'+e.code]||L.e_file;$('problem').textContent=typeof text==='function'?text(e.detail):text;$('order').hidden=e.code!=='order'
+  }
+}
+$('page').onload=()=>{const d=$('page').contentDocument;if(d?.body)new ResizeObserver(()=>$('page').style.height=d.documentElement.querySelector('main').offsetHeight+'px').observe(d.body)};
+$('go').onclick=()=>$('cells').value.trim()?show(table($('cells').value)):$('problem').textContent=L.e_empty;
+$('cells').addEventListener('paste',()=>setTimeout(()=>{if($('cells').value.includes('\n'))$('go').click()}));
+for(const b of document.querySelectorAll('[data-order]'))b.onclick=()=>show(last,b.dataset.order);
+async function open(file){
+  if(!file)return;
+  try{
+    const raw=await file.arrayBuffer(),head=new Uint8Array(raw.slice(0,4));
+    if(head[0]===80&&head[1]===75)return show(await excel(raw));
+    for(const how of head[0]===255&&head[1]===254?['utf-16le']:['utf-8','big5','gb18030','shift_jis','windows-1252'])try{return show(table(new TextDecoder(how,{fatal:true}).decode(raw)))}catch(e){if(!(e instanceof TypeError))throw e}
+  }catch{$('problem').textContent=L.e_file}
+}
+$('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');open(e.dataTransfer.files[0])});
+$('sample').onclick=()=>show([[L.date,`${L.sales}`,L.visitors],...Array.from({length:42},(_,i)=>{const w=Math.sin(i*.9)+Math.cos(i*2.1)/2;return[shift(today,i-42),String(Math.round((8200+900*w)*(i>34?1.14:1))),String(Math.round((64+9*w)*(i>34?.93:1)))]})],null,true);
+$('back').onclick=()=>{$('result').hidden=true;$('start').hidden=false;$('cells').focus()};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='my-numbers.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(LINE[lang])}catch{getSelection().selectAllChildren($('line'));document.execCommand('copy')}$('copy').textContent=L.copied;setTimeout(()=>$('copy').textContent=L.copy,1600)};
+</script>
+</body>
+</html>

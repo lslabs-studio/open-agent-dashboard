@@ -1,0 +1,49 @@
+{
+ "id": "huggingface",
+ "name": "Hugging Face model",
+ "about": "Downloads in the last 30 days and likes of a model",
+ "called": "{model}",
+ "words": [
+  "hugging",
+  "face",
+  "model",
+  "ai",
+  "downloads",
+  "模型",
+  "モデル"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "huggingface.co"
+ ],
+ "params": {
+  "model": {
+   "ask": "Which model?",
+   "example": "Qwen/Qwen3-8B",
+   "pattern": "[\\w.-]+/[\\w.-]+"
+  }
+ },
+ "metrics": {
+  "downloads": {
+   "label": "Downloads, last 30 days",
+   "kind": "level",
+   "good": "up"
+  },
+  "likes": {
+   "label": "Likes",
+   "kind": "level",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://huggingface.co/api/models/{model|path}?expand[]=downloads&expand[]=likes",
+   "day": "now",
+   "values": {
+    "downloads": "downloads",
+    "likes": "likes"
+   }
+  }
+ ]
+}

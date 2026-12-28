@@ -4,8 +4,14 @@ version = "0.6.0"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-description = "Turn a tracking request into a local dashboard with scheduled agent tasks and alerts"
+description = "Give your AI one link and get a page with your own numbers, on your own computer"
 dependencies = ["cryptography>=44", "httpx>=0.28,<1", "mcp>=1.29.0,<2", "tzdata>=2025.1"]
 
 [tool.uv]
 package = false
+
+[tool.ruff.per-file-target-version]
+"skills/**/*.py" = "py39"
+
+[tool.ruff.lint.per-file-ignores]
+"skills/dashboard/scripts/oad.py" = ["UP036"]  # People may have an older Python; tell them so.
