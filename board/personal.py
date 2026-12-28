@@ -185,12 +185,14 @@ def options(relay, bid):
         available = {
             brand: [_label(r) for r in roles] for brand, roles in groups.items()
         }
+        brands = {role["source"]: brand for brand, roles in groups.items() for role in roles}
         stored = db.execute("SELECT * FROM owner_mail").fetchone()
         mailbox = _sender(relay, db, stored, available)
         return {
             "gmail_ready": gmail.ready(),
             "mailbox": mailbox,
             "available": available,
+            "brands": brands,
             "grok": _controls(relay, db, bid),
         }
 
@@ -267,9 +269,11 @@ def attach_grok(relay, bid, grant, form):
             "INSERT INTO grok_stops VALUES(?,?)", (role["source"], creds["routine_name"])
         )
     relay.wake.set()
+    return role["source"]
 
 
 def process_form(relay, bid, grant, form):
+    """Apply one approval. Returns the source when the owner still has to act on it."""
     action = form["action"]
     if action == "mail_agent":
         return attach_mail(relay, bid, grant, form)

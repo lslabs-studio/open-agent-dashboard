@@ -107,6 +107,7 @@ class PersonalSmoke(unittest.TestCase):
             url = headers["Location"]
         # Decode the prefilled setup instruction without ever opening the app.
         page = self.req(url)[0]
+        page = page[page.index('class="dock"'):]
         prompt = unquote(re.search(r'grokbot://app/v1/prompt\?text=([^"]+)', page)[1])
         self.rid = re.search(r"OpenAgent Dashboard-([a-f0-9]{32})", prompt)[1]
         self.assertIn(f"Asia/Taipei 每天 {self.due:%H:%M}", prompt)

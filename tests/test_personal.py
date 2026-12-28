@@ -110,9 +110,10 @@ class PersonalTest(unittest.TestCase):
         Relay(self.r.home, clock=self.r.clock).tick()
         self.assertEqual(self.r.read(bid)["automation"]["ready"], 2)
         self.assertEqual(self.send.call_count, 2)
-        _, _, more = self.plan("每週一看 Threads 的瀏覽量")
-        self.assertIn('value="agent@muse.ai"', self.req(more)[0])
-        self.assertNotIn("mydot@dotmail.com", self.req(more)[0])
+        _, sid, more = self.plan("每週一看 Threads 的瀏覽量")
+        page = self.req(more + "?step=" + sid + "&via=agent")[0]
+        self.assertIn('value="agent@muse.ai"', page)
+        self.assertNotIn("mydot@dotmail.com", page)
         self.submit(self.url(bid), {"action": "forget_gmail", "confirm": "yes"})
         self.now += timedelta(days=1)
         self.r.tick()
@@ -271,7 +272,7 @@ class PersonalTest(unittest.TestCase):
             "address": "agenttest@gmail.com",
             "app_password": "abcdabcdabcdabcd",
         }
-        bid, _, url = self.plan("每天看 IG 瀏覽量")
+        bid, sid, url = self.plan("每天看 IG 瀏覽量")
         form = {
             "action": "gmail_app",
             "address": creds["address"],
@@ -280,7 +281,9 @@ class PersonalTest(unittest.TestCase):
         with patch("board.gmail_app.check", return_value=creds) as check:
             self.submit(url, form, 400)
             check.assert_not_called()
-            _, headers = self.submit(self.url(bid), dict(form, confirm="yes"))
+            _, headers = self.submit(
+                self.url(bid) + "?step=" + sid + "&via=agent", dict(form, confirm="yes")
+            )
             result = self.req(headers["Location"])[0]
             self.assertNotIn(form["app_password"], result)
             self.assertIn(form["address"], result)

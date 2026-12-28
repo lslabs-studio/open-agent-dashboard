@@ -286,7 +286,32 @@
     t.append(hd,body);list.append(t);panel.append(list);
   }
   function authHint(){
-    return board.automation?tx('請回到授權頁完成綁定。'):tx('請在對話中索取授權連結。');
+    if(board.setup)return tx('連結資料來源後，數字會顯示在這裡。');
+    return board.automation?tx('請從這台電腦開啟首頁，在「我的看板」選擇繼續設定。'):tx('請在對話中索取授權連結。');
+  }
+  // Only a browser allowed to manage this board receives board.setup from the service.
+  function setupLink(label,step){
+    const link=el('a',label,'tool main-action setup-link');
+    link.href=board.setup+(step?'?step='+encodeURIComponent(step):'');
+    return link;
+  }
+  function renderResume(){
+    const box=$('resume');
+    const roles=(board.automation?.roles||[]).filter(r=>r.kind!=='github');
+    const missing=roles.filter(r=>!r.bound);
+    const failed=roles.filter(r=>r.bound&&board.sources.some(s=>s.id===r.source_id&&s.status==='error'));
+    box.hidden=offline||board.demo||!(missing.length||failed.length);
+    box.classList.toggle('failed',failed.length>0);
+    if(box.hidden)return box.replaceChildren();
+    const text=el('div');
+    if(failed.length){
+      text.append(el('strong',tx`${failed.length} 個來源沒有更新成功`),
+        el('span',failed.map(r=>r.label).join('、')+tx(' 顯示的是上次收到的數字。')));
+      return box.replaceChildren(text,board.setup?setupLink(tx('檢查連線'),failed[0].source_id):el('span',authHint(),'hint'));
+    }
+    text.append(el('strong',tx`已連結 ${roles.length-missing.length} / ${roles.length} 個資料來源`),
+      el('span',missing.map(r=>r.label).join('、')+tx(' 還沒有數字。')));
+    box.replaceChildren(text,board.setup?setupLink(tx('繼續設定')):el('span',authHint(),'hint'));
   }
   function pendingSource(source,metric){
     const box=el('div',null,'empty waiting');
@@ -294,7 +319,9 @@
     const action=needsAuth?authHint():tx('收到每日數值後，這裡會顯示趨勢。');
     const title=metricState(metric)||tx('等候首次交件');
     box.append(views.icon(needsAuth?'locked':'clock',29),el('strong',title),el('span',action));
-    if(source){
+    if(source&&needsAuth&&board.setup){
+      box.append(setupLink(tx('連結資料'),source.id));
+    }else if(source){
       const inspect=el('button',tx('查看來源狀態'),'open-source');
       inspect.type='button';
       inspect.onclick=()=>selectMetric(source.id);
@@ -443,7 +470,7 @@
     $('updated').textContent=(offline?tx('快照更新時間　'):tx('看板更新時間　'))+time(board.updated_at,true);
     $('zone').textContent=board.timezone||'UTC';
     $('content').hidden=false;
-    renderBrief();renderMetrics();renderSources();renderLayout();renderChart();
+    renderResume();renderBrief();renderMetrics();renderSources();renderLayout();renderChart();
   }
   async function get(url){
     const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -465,6 +492,7 @@
     window.DashboardStudio?.clear();
     views.clear();
     board=null;
+    $('resume').hidden=true;
     $('content').hidden=true;
     $('picker').hidden=true;
     $('notice').hidden=false;

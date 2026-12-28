@@ -199,6 +199,8 @@ class Handler(BaseHTTPRequestHandler):
             return consent.form(self, *match.groups())
         if not self.post and path == "/home":
             return consent.home(self)
+        if not self.post and (match := re.fullmatch("/manage/([a-f0-9]{24})", path)):
+            return consent.manage(self, match[1])
         if not self.post and path == "/oauth/perplexity":
             return consent.callback(self, parse_form(url.query))
         if not self.post and path == "/oauth/gmail":
@@ -267,7 +269,8 @@ class Handler(BaseHTTPRequestHandler):
             item = r.read(match[1])
             if self.admin:
                 item["url"] = r.viewer_url(match[1])
-            return self.send(item)
+                return self.send(item)
+            return self.send(self.manageable(item))
         raise Problem("沒有此 API。", 404)
 
     def scoped_read(self, path):
@@ -279,7 +282,13 @@ class Handler(BaseHTTPRequestHandler):
             raise Problem("這個檢視連結只允許讀取指定看板。", 403)
         item = self.r.read(match[1])
         item.get("automation", {}).pop("reusable", None)
-        return self.send(item)
+        return self.send(self.manageable(item))
+
+    def manageable(self, item):
+        """Tell the page where setup continues, only for a browser allowed to open it."""
+        if "automation" in item and not item["demo"] and consent.may_manage(self, item["id"]):
+            item["setup"] = "/manage/" + item["id"]
+        return item
 
     def admin_post(self, path, body):
         r = self.r
@@ -368,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
             )
         if p == "inbox":
             key = r.bind_inbox(sid)
-            back = f'<p><a href="{esc(self.retry())}">返回看板設定</a></p>' if hasattr(self, "retry") else ""
+            back = f'<p><a href="{esc(self.forward())}">繼續設定</a></p>' if hasattr(self, "forward") else ""
             return self.send(
                 page(
                     "已開通回報",
@@ -421,8 +430,8 @@ class Handler(BaseHTTPRequestHandler):
         consent.native_return(self, r.source(sid)["board"])
         consent.check_epoch(r, sid, epoch)
         r.bind_google(sid, target, creds)
-        if hasattr(self, "retry"):
-            return self.redirect(self.retry())
+        if hasattr(self, "forward"):
+            return self.redirect(self.forward())
         link = r.viewer_url(r.source(sid)["board"])
         return self.send(
             page(
