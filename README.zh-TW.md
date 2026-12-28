@@ -31,7 +31,7 @@
 
 ## 用自己的資料建立看板
 
-Windows 使用者先安裝 [uv](https://docs.astral.sh/uv/)，再雙擊 **[OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)**。第一次啟動會連網準備執行環境。建立與授權頁使用繁體中文，可用中英文描述常見追蹤需求。
+Windows 使用者先安裝 [uv](https://docs.astral.sh/uv/)，再雙擊 **[OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)**。第一次啟動會連網準備執行環境。首頁與看板可從右上角的地球選單切換四種語言，授權頁使用繁體中文。在看板點左上角標誌或側欄的「新增看板」就能回到首頁。可用中英文描述常見追蹤需求。
 
 1. **說出想看的變化。** 寫下指標、時間和提醒條件。沒指定 Agent 時，系統會推薦分工。
 2. **確認資料權限。** 按畫面連結需要的帳號和收件方式。已有驗證過的來源可以沿用。

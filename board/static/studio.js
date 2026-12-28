@@ -556,6 +556,25 @@
       return valid(spec)?copy(spec):null;
     }catch{return null}
   }
+  // A language change reloads the start page. Keep the request and chosen layout.
+  const requestKey='open-agent-dashboard:start-request';
+  function rememberRequest(goal,examples){
+    const example=examples.findIndex(b=>b.dataset.goal===goal.value);
+    const data={goal:goal.value,example,layout:selection};
+    try{sessionStorage.setItem(requestKey,JSON.stringify(data))}catch{storageOK=false}
+  }
+  function recallRequest(goal,examples){
+    try{
+      const data=JSON.parse(sessionStorage.getItem(requestKey));
+      sessionStorage.removeItem(requestKey);
+      if(!data)return;
+      goal.value=examples[data.example]?.dataset.goal||data.goal;
+      if(valid(data.layout)){
+        selection=copy(data.layout);
+        $('chosen-layout').value=JSON.stringify(selection);
+      }
+    }catch{storageOK=false}
+  }
   function buildDialog(){
     dialog=n('dialog','st-modal');
     dialog.setAttribute('aria-labelledby','st-title');
@@ -609,7 +628,7 @@
       field.value=filter='';showLibrary();browse.scrollTop=0;
     },'st-link');
     section.append(n('h3','',tx('分析區塊')),result,backToViews);
-    if(tools)top.insertBefore(window.BoardLocale.chooser(rememberDraft),close);
+    if(tools)top.insertBefore(window.BoardLocale.chooser({id:'st-lang',hash:'templates',onChange:rememberDraft}),close);
     top.insertBefore(field,close);
     browse.append(overview,section,categories,library);
     body.append(browse,right);
@@ -662,9 +681,11 @@
     catalog=window.BoardLocale.catalog(catalog);
     thumbnails=new Map();
     if(home){
-      gallery();
       const goal=$('goal');
       const examples=[...document.querySelectorAll('.goal-example')];
+      recallRequest(goal,examples);
+      gallery();
+      window.addEventListener('languagechosen',()=>rememberRequest(goal,examples));
       for(const b of examples){
         b.hidden=false;
         b.onclick=()=>{goal.value=b.dataset.goal;goal.focus()};

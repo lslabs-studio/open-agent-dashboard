@@ -2,7 +2,7 @@
 
 [打開模板庫](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [試看看板](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html) · [開始建立](../START-HERE.md) · [40 個設計參考與取捨](DESIGN-REFERENCES.md)
 
-模板庫右上角可以切換繁體中文、简体中文、日本語與 English。模板的英文名稱可用在需求裡，原參考名稱也保留為別名。切換語言會重新載入畫面。封面縮圖固定使用繁中示範，進入試看後會套用所選語言。
+首頁、看板頂部的地球選單和模板庫右上角都可以切換繁體中文、简体中文、日本語與 English。模板的英文名稱可用在需求裡，原參考名稱也保留為別名。切換語言會重新載入畫面。封面縮圖固定使用繁中示範，進入試看後會套用所選語言。
 
 同一張看板可以有 **9 種整頁版面**。版面決定第一屏怎麼讀，下面還可以從 **24 套組合** 中選一到四套，使用 **18 種分析區塊**。不選也能直接說需求。系統會依來源、提醒條件和更新頻率安排版面。
 

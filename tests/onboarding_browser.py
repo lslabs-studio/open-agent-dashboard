@@ -147,6 +147,105 @@ class SetupFlow(unittest.TestCase):
         expect(view.locator("#layout-tools")).to_contain_text("搜尋洞察")
         expect(cards).to_have_count(3)
 
+    def test_home_and_board_round_trip_on_desktop_and_phone(self):
+        page = self.browser.new_page()
+        page.set_default_timeout(8000)
+        failures = []
+        page.on("response", lambda res: failures.append(res.url) if res.status >= 400 else None)
+        page.on("pageerror", lambda error: failures.append(str(error)))
+        page.goto(self.link)
+        for width in (1280, 390, 320):
+            page.set_viewport_size({"width": width, "height": 800})
+            page.get_by_role("button", name="先看示範").click()
+            page.wait_for_url("**/b/*")
+            expect(page.locator("#name")).to_have_text("搜尋與社群週報")
+            page.locator(".brand").click()
+            page.wait_for_url("**/welcome/*")
+            page.get_by_role("link", name="查看看板").click()
+            page.wait_for_url("**/b/*")
+            if width < 980:
+                page.locator("#open-rail").click()
+            page.get_by_role("link", name="新增看板").click()
+            page.wait_for_url("**/welcome/*")
+            expect(page.get_by_label("追蹤需求")).to_be_visible()
+        page.get_by_role("button", name="先看示範").click()
+        page.wait_for_url("**/b/*")
+        page.go_back()
+        expect(page.get_by_label("追蹤需求")).to_be_visible()
+        page.get_by_role("button", name="先看示範").click()
+        page.wait_for_url("**/b/*")
+        self.assertEqual(failures, [])
+
+    def test_language_follows_the_owner_and_keeps_the_request(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 820})
+        page.set_default_timeout(8000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(self.link)
+        expected = {
+            "en": ("What do you want to track?", "Create dashboard", "New dashboard", "Search and social"),
+            "ja": ("何を追跡しますか？", "ボードを作成", "新しいボード", "検索と SNS の週報"),
+            "zh-CN": ("想追踪什么？", "创建看板", "新建看板", "搜索与社交媒体周报"),
+            "zh-TW": ("想追蹤什麼？", "建立看板", "新增看板", "搜尋與社群週報"),
+        }
+        for lang, (heading, create, new, title) in expected.items():
+            page.locator("#goal").fill("每天看 X 的瀏覽量")
+            page.locator("#page-lang").select_option(lang)
+            expect(page.locator("h1")).to_have_text(heading)
+            self.assertTrue(page.title().startswith(heading))
+            self.assertEqual(page.locator("#goal").input_value(), "每天看 X 的瀏覽量")
+            expect(page.get_by_role("button", name=create)).to_be_visible()
+            page.locator("#goal").fill("")
+            page.locator(".goal-example").nth(2).click()
+            self.assertIn("supabase/supabase", page.locator("#goal").input_value())
+            page.locator(".compose form button").click()
+            page.wait_for_url("**/b/*")
+            expect(page.locator("#name")).to_have_text(title)
+            expect(page.locator("#new-board")).to_have_text(new)
+            self.assertEqual(page.locator("#page-lang").input_value(), lang)
+            page.locator(".brand").click()
+            page.wait_for_url("**/welcome/*")
+            expect(page.locator("h1")).to_have_text(heading)
+        # Example text follows the language. A board switch keeps the reader on the board.
+        page.locator(".goal-example").nth(2).click()
+        page.locator("#page-lang").select_option("en")
+        expect(page.locator("#goal")).to_have_value("Every day at 08:00, track GitHub supabase/supabase stars")
+        page.locator(".compose form button").click()
+        page.wait_for_url("**/b/*")
+        page.locator("#page-lang").select_option("ja")
+        expect(page.locator("#new-board")).to_have_text("新しいボード")
+        page.wait_for_timeout(400)
+        expect(page.locator("dialog[open]")).to_have_count(0)
+        self.assertFalse(errors)
+
+    def test_owner_titles_are_never_translated(self):
+        page = self.browser.new_page()
+        page.set_default_timeout(8000)
+        page.goto(self.link)
+        page.get_by_label("追蹤需求").fill("每天八點追蹤 IG 的瀏覽量")
+        page.get_by_role("button", name="建立看板").click()
+        page.wait_for_url("**/setup/*")
+        self.assertEqual(page.locator("script").count(), 0)
+        page.get_by_role("link", name="查看看板").click()
+        page.wait_for_url("**/b/*")
+        page.locator(".brand").click()
+        page.wait_for_url("**/welcome/*")
+        # Match a dictionary entry on purpose.
+        title = page.locator(".board-label [data-user]")
+        original = title.inner_text()
+        page.route("**/welcome/*", lambda route: route.fulfill(
+            response=(res := route.fetch()), body=res.text().replace(f"<span data-user>{original}", "<span data-user>搜尋點擊")
+        ))
+        page.locator("#page-lang").select_option("en")
+        expect(page.locator("h1")).to_have_text("What do you want to track?")
+        expect(title).to_have_text("搜尋點擊")
+        expect(page.get_by_role("link", name="Manage connections 搜尋點擊")).to_be_visible()
+        page.unroute("**/welcome/*")
+        page.get_by_role("button", name="View sample").click()
+        page.wait_for_url("**/b/*")
+        expect(page.locator("#boards option")).to_have_count(2)
+        self.assertCountEqual(page.locator("#boards option").all_inner_texts(), ["Search and social", original])
+
     def test_describe_personal_work_without_an_existing_schedule(self):
         page=self.browser.new_page()
         page.set_default_timeout(7000)

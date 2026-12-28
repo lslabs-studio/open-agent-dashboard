@@ -58,6 +58,12 @@ def schedule(spec, tz, now):
     return due.astimezone(UTC)
 
 
+REOPEN = (
+    "Windows 請再雙擊一次 OpenAgentDashboard.cmd。其他系統請在專案資料夾執行 "
+    "uv run --frozen open_agent_dashboard.py welcome，或請 Agent 重新取得連結。"
+)
+
+
 class Tickets:
     """Short-lived browser capabilities. Restarting invalidates unredeemed links."""
 
@@ -77,7 +83,7 @@ class Tickets:
         with self.lock:
             item = (self.store.pop if once else self.store.get)((kind, t), None)
         if not item or item[0] < time.monotonic():
-            raise Problem("此連結已使用或過期。請讓 Agent 重新取得連結。", 403)
+            raise Problem("此連結已使用或過期。" + REOPEN, 403)
         return item[1]
 
 

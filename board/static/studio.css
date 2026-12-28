@@ -431,6 +431,36 @@ body:has(#template-gallery) #template-gallery{margin:36px 0 12px;padding-top:24p
   .st-poster .st-poster-title span{display:block;white-space:normal;font-size:11px}
   .st-composer .st-line :is(.st-load-spec,.st-save-spec){min-height:44px}
 }
+/* One language menu for the start page and every dashboard header. */
+.lang-menu{position:relative;display:inline-flex;align-items:center;color:var(--ink)}
+.lang-menu svg{position:absolute;left:9px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.7}
+#page-lang{font:inherit;font-size:13px;line-height:1.4;width:auto;min-width:0;margin:0;padding:7px 6px 7px 32px;min-height:38px;
+  color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+#page-lang:hover{border-color:var(--blue)}
+@media(max-width:980px){
+  /* The whole globe stays a native select, so the system language list still opens. */
+  .appbar .lang-menu{width:44px;height:44px;justify-content:center}
+  .appbar .lang-menu svg{left:auto}
+  .appbar #page-lang{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;color:transparent;font-size:16px;appearance:none}
+  .appbar #page-lang option{color:var(--ink);background:var(--white)}
+}
+@media(max-width:560px){.local-label{display:none}}
+@media(max-width:480px){
+  .bar .lang-menu{width:44px;height:44px;justify-content:center}
+  .bar .lang-menu svg{left:auto}
+  .bar #page-lang{position:absolute;inset:0;width:100%;height:100%;padding:0;background:transparent;color:transparent;font-size:16px;appearance:none}
+  .bar #page-lang option{color:var(--ink);background:var(--white)}
+}
+/* The header actions stay on one line beside the product name. */
+@media(max-width:660px){
+  body[data-view]:not(.edition) .appbar nav :is(.square,.tool){min-width:36px;padding-inline:0}
+  .appbar .lang-menu{width:36px}
+}
+@media(max-width:600px){.edition .appbar .lang-menu{width:29px}}
+@media(max-width:375px){
+  body[data-view]:not(.edition) .appbar nav :is(.square,.tool){min-width:33px}
+  body:not(.edition) .appbar .lang-menu{width:33px}
+}
 #st-lang{font:inherit;font-size:13px;line-height:1.4;padding:7px 6px;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .st-top #st-lang{margin-left:auto}
 .st-top #st-lang+.st-search{margin-left:0;width:min(370px,30%)}

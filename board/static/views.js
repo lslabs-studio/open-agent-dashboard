@@ -17,6 +17,7 @@
     changes:'M12 3v18M4 7h8m0 5h8m-13 5h5',
     wall:'M3 4h18v13H3zM12 17v4M7 21h10M9 4v13M9 10h12',
     expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+    add:'M12 5v14M5 12h14',
     home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
     metrics:'M3 20h18M5 16V9m5 7V4m5 12v-5m5 5V6',
     agents:'M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM12 7V3h3M8 12v2m8-2v2m-6 3h4',
@@ -101,6 +102,21 @@
     node.title=dark?tx('切換淺色'):tx('切換深色');
     node.setAttribute('aria-label',node.title);
   }
+  // Offline copies have no local service, so they keep a plain logo.
+  function linkHome(jump){
+    if(window.OPEN_AGENT_DASHBOARD_PREVIEW||location.protocol==='file:')return;
+    const brand=document.querySelector('.brand');
+    const logo=n('a','brand');
+    logo.append(...brand.childNodes);
+    logo.title=tx('回首頁');
+    const create=n('a','nav-link');
+    create.id='new-board';
+    create.title=tx('新增看板');
+    create.append(icon('add'),n('span','',create.title));
+    logo.href=create.href='/home';
+    brand.replaceWith(logo);
+    jump.append(create);
+  }
   function menu(open=false){
     const mobile=compact.matches;
     const visible=mobile&&open;
@@ -173,6 +189,7 @@
       b.title=title;
       jump.append(b);
     }
+    linkHome(jump);
     const indicator=()=>{
       const list=Array.from(jump.querySelectorAll('button'));
       const visible=list.filter(b=>$(b.dataset.to).getClientRects().length);

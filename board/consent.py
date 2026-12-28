@@ -20,6 +20,17 @@ def welcome_url(relay):
     return relay.origin + "/welcome/" + relay.tickets.issue("welcome", True)
 
 
+def home(request):
+    """Issue another one-time start link to a browser that already redeemed one.
+
+    Board and setup links do not carry this right, so their holders see how to
+    open the start page from the computer instead.
+    """
+    if request.owner:
+        return request.redirect(welcome_url(request.r))
+    return request.send(onboarding.locked_home(), 401)
+
+
 def _boards(relay):
     boards = relay.boards()["boards"]
     with relay.db() as db:
@@ -35,7 +46,9 @@ def _boards(relay):
 def _welcome(request, endpoint):
     relay = request.r
     if not request.post:
-        return request.send(onboarding.welcome(endpoint, _boards(relay)))
+        return request.send(
+            onboarding.welcome(endpoint, _boards(relay)), Set_Cookie=request.owner_cookie()
+        )
     request.retry = partial(welcome_url, relay)
     form = request.data(True)
     if form.get("action") == "sample":
@@ -255,7 +268,14 @@ def _submit(request, board, form):
 
 def form(request, kind, ticket):
     """Redeem before parsing POST so concurrent submissions cannot share a grant."""
-    value = request.r.tickets.get(kind, ticket, once=request.post)
+    try:
+        value = request.r.tickets.get(kind, ticket, once=request.post)
+    except Problem:
+        if kind == "welcome" and request.owner:
+            if not request.post:
+                return home(request)  # The browser's Back button returns to a spent link.
+            request.retry, request.retry_label = lambda: "/home", "回首頁，重新填寫"
+        raise
     endpoint = "/" + kind + "/" + ticket
     if kind == "welcome":
         return _welcome(request, endpoint)
