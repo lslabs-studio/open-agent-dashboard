@@ -1,0 +1,15 @@
+name: Track something new
+description: 想追蹤新的來源 · Ask for a new data source
+labels: [enhancement]
+body:
+  - type: input
+    id: sentence
+    attributes:
+      label: The sentence you would type
+      placeholder: Every Monday, show downloads of my Docker image
+    validations: {required: true}
+  - type: textarea
+    id: where
+    attributes:
+      label: Where do you see this number today?
+      description: A public page or API that needs no sign-in is the easiest to add.
