@@ -481,7 +481,7 @@
     "工作總覽": ["工作总览","業務概要","Work overview"],
     "快速掃描多個來源的近況": ["快速扫描多个来源的近况","複数のソースの近況を一覧で確認","Scan recent activity across sources"],
     "網站流量": ["网站流量","サイト流入","Web traffic"],
-    "辨識網站流量節奏與缺值": ["辨识网站流量节奏与缺值","アクセスの傾向と欠測を確認","Find patterns and gaps in web traffic"],
+    "辨識網站流量節奏與缺值": ["识别网站流量节奏与缺值","アクセスの傾向と欠測を確認","Find patterns and gaps in web traffic"],
     "波動區間": ["波动区间","変動幅","Daily range"],
     "把單日極值放回時間序列": ["把单日极值放回时间序列","時系列で各日のピークを特定","See peaks and lows in context"],
     "到件紀錄": ["到件记录","受信履歴","Delivery log"],
@@ -599,6 +599,8 @@
     "社群追蹤": ["社交追踪","SNS","Social"],
     "追蹤需求": ["追踪需求","追跡したい内容","What to track"],
     "建立看板": ["创建看板","ボードを作成","Create dashboard"],
+    "品牌營運總覽": ["品牌运营总览","ブランドの概況","Brand overview"],
+    "追蹤自然搜尋與網站流量，觀察內容調整後的成效。": ["追踪自然搜索与网站流量，观察内容调整后的成效。","自然検索とサイトのアクセスを追跡し、コンテンツ変更後の効果を確認します。","Track organic search and website traffic to see how content changes perform."],
     "先看示範": ["先看演示","サンプルを見る","View sample"],
     "查看看板": ["查看看板","ボードを開く","Open dashboard"],
     "看板設定": ["看板设置","ボードの設定","Dashboard settings"],
@@ -654,6 +656,7 @@
     return data;
   }
   function sample(source){
+    if(column>=0&&source.demo&&source.title==='品牌營運總覽')return {...source,title:tx(source.title),goal:tx(source.goal)};
     if(column<0||!source.demo||!source.automation||!source.insights?.checks||source.title!=='搜尋與社群週報')return source;
     const data=structuredClone(source);
     data.title=tx(data.title);

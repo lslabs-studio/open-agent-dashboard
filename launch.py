@@ -38,17 +38,21 @@ def set_login(enabled):
             winreg.DeleteValue(key, name)
 
 
+def say(text):
+    return i18n.translate(text, i18n.system())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="OpenAgent Dashboard · LS-Labs")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--background", action="store_true", help="只啟動背景程序")
-    group.add_argument("--enable-login", action="store_true", help="Windows 登入時啟用背景程序")
-    group.add_argument("--disable-login", action="store_true", help="取消登入時啟用")
+    group.add_argument("--background", action="store_true", help=say("只啟動背景程序"))
+    group.add_argument("--enable-login", action="store_true", help=say("Windows 登入時啟用背景程序"))
+    group.add_argument("--disable-login", action="store_true", help=say("取消登入時啟用"))
     args = parser.parse_args(argv)
     if args.enable_login or args.disable_login:
         set_login(args.enable_login)
         if sys.stdout:
-            sys.stdout.write("已啟用登入自啟。\n" if args.enable_login else "已取消登入自啟。\n")
+            sys.stdout.write(say("已啟用登入自啟。" if args.enable_login else "已取消登入自啟。") + "\n")
         return
     ensure_running()
     if args.background:
@@ -64,7 +68,7 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, RuntimeError, ValueError) as error:
-        message = i18n.translate(str(error), i18n.system())
+        message = say(str(error))
         if os.name == "nt" and not sys.stderr:
             import ctypes
 

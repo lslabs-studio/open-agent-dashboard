@@ -1,3 +1,5 @@
+import ast
+import html
 import json
 import re
 import unittest
@@ -7,9 +9,77 @@ from board import i18n
 
 LOCALES = Path(i18n.__file__).with_name("locales")
 SLOT = re.compile(r"\{\d\}")
+ROOT = Path(i18n.__file__).parents[1]
+HAN = re.compile("[\u3400-\u9fff]")
+# Instructions written for an agent stay in one language.
+FOR_AGENTS = {
+    ("agent_mail.py", "compose"), ("agent_protocol.py", "_INSTRUCTIONS"), ("grok.py", "_destination"),
+    ("grok.py", "_setup"), ("grok.py", "link"), ("remote.py", "_INSTRUCTION"), ("runner.py", "_task"),
+    ("runner.py", "_dispatch"), ("core.py", "_NOTES"),
+}
+SHOWN = {"Problem", "ConnectorError", "NotAnswering", "RuntimeError", "ValueError", "page", "say"}
+SHOWN |= {"_input", "_form", "_drawer", "_consent", "link", "main"}
+
+
+def dashboard_messages():
+    """Keys that the pages with a language menu translate in the browser."""
+    source = (ROOT / "board/static/locale.js").read_text("utf-8")
+    return set(re.findall(r'^\s*"((?:[^"\\]|\\.)*)": \[', source, re.MULTILINE))
+
+
+def plain(node):
+    """Text of a literal, an f-string or a sum of them. Values become a digit."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else "7"
+    if isinstance(node, ast.JoinedStr):
+        return "".join(map(plain, node.values))
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return plain(node.left) + plain(node.right)
+    return "7"
+
+
+def values(node):
+    """The parts of a text that plain() cannot read."""
+    if isinstance(node, ast.JoinedStr):
+        return [part.value for part in node.values if isinstance(part, ast.FormattedValue)]
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return values(node.left) + values(node.right)
+    return [] if isinstance(node, ast.Constant) else [node]
+
+
+def visible(file):
+    """Every Chinese phrase in a module that a person can read, with its line."""
+    for top in ast.parse(file.read_text("utf-8")).body:
+        name = getattr(top, "name", None) or ast.unparse(getattr(top, "targets", [top])[0])
+        if (file.name, name) in FOR_AGENTS:
+            continue
+        queue = [(top, False)]
+        while queue:
+            node, shown = queue.pop()
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                continue  # A docstring.
+            if isinstance(node, ast.Call):
+                called = getattr(node.func, "attr", getattr(node.func, "id", ""))
+                if getattr(getattr(node.func, "value", None), "id", "") == "re":
+                    continue
+                shown = shown or called in SHOWN
+            if isinstance(node, (ast.Constant, ast.JoinedStr, ast.BinOp)):
+                text = plain(node)
+                if re.match("(SELECT|INSERT|UPDATE|DELETE) ", text):
+                    text = "</>".join(re.findall("'([^']*)'", text))
+                if HAN.search(text) and (shown or "。" in text or "</" in text):
+                    parts = re.split(r"<[^>]*>", text)
+                    parts += re.findall(r'(?:placeholder|aria-label|title|alt)="([^"]*)"', text)
+                    yield from ((node.lineno, html.unescape(part).strip()) for part in parts if HAN.search(part))
+                if values(node) != [node]:
+                    queue += [(child, shown) for child in values(node)]
+                    continue
+            queue += [(child, shown) for child in ast.iter_child_nodes(node)]
 
 
 class Translation(unittest.TestCase):
+    maxDiff = None
+
     def test_every_language_has_the_same_messages_and_values(self):
         files = {lang: json.loads((LOCALES / f"{lang}.json").read_text("utf-8")) for lang in i18n.LANGUAGES[1:]}
         keys = set(files["en"])
@@ -20,6 +90,27 @@ class Translation(unittest.TestCase):
                 self.assertCountEqual(SLOT.findall(source), SLOT.findall(target), source)
         for source, target in files["en"].items():
             self.assertNotRegex(target, "[\u3400-\u9fff]", source)
+
+    def test_no_visible_text_is_left_in_chinese(self):
+        in_browser, missing = dashboard_messages(), []
+        for file in [*sorted((ROOT / "board").glob("*.py")), ROOT / "launch.py"]:
+            for line, text in visible(file):
+                # A value beside the text can be its own element, so also try without it.
+                options = {text, text.strip("7")}
+                if not options & in_browser and all(HAN.search(i18n.translate(t, "en")) for t in options):
+                    missing.append(f"{file.name}:{line} {text}")
+        self.assertEqual(missing, [], "Add these to every file in board/locales/")
+
+    def test_dashboard_scripts_only_use_listed_messages(self):
+        listed, missing = dashboard_messages(), []
+        for file in sorted((ROOT / "board/static").glob("*.js")):
+            for literal in re.findall(r"\btx\('((?:[^'\\]|\\.)+)'", file.read_text("utf-8")):
+                if HAN.search(literal) and literal not in listed:
+                    missing.append(f"{file.name} {literal}")
+            for template in re.findall(r"\btx`([^`]+)`", file.read_text("utf-8")):
+                if re.sub(r"\$\{[^}]*\}", "{}", template) not in listed:
+                    missing.append(f"{file.name} {template}")
+        self.assertEqual(missing, [], "Add these to board/static/locale.js")
 
     def test_menu_wins_then_browser_then_source(self):
         self.assertEqual(i18n.choose("ja", "en-US"), "ja")

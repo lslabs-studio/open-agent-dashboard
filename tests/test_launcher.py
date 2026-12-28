@@ -63,6 +63,18 @@ class LauncherTest(unittest.TestCase):
         # Windows ignores CREATE_NO_WINDOW when the process is also detached.
         self.assertFalse(flags & subprocess.DETACHED_PROCESS)
 
+    def test_a_slow_start_is_waited_for(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, OPEN_AGENT_DASHBOARD_HOME=tmp),
+            patch.object(lifecycle, "healthy", side_effect=[False, lifecycle.NotAnswering("slow"), True]),
+            patch.object(lifecycle, "_check_version") as ready,
+            patch.object(lifecycle.subprocess, "Popen") as spawn,
+        ):
+            spawn.return_value.poll.return_value = None
+            lifecycle.ensure_running()
+        ready.assert_called_once()
+
     def test_immediate_start_failure_is_reported(self):
         with (
             tempfile.TemporaryDirectory() as tmp,
