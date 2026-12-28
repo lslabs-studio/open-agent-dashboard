@@ -6,7 +6,7 @@ import secrets
 from cryptography.fernet import InvalidToken
 
 from . import agent_mail, automation, gmail, gmail_app, grok, planner, workflow
-from .spec import BUILTIN, Problem, check_keys, dump
+from .spec import BUILTIN, PUBLIC, Problem, check_keys, dump
 
 
 def stamp(db, bid):
@@ -86,7 +86,7 @@ def _available(db, bid):
     for row in rows:
         role = workflow.role(db, row[0])
         need = json.loads(role["need"])
-        if need["kind"] == "github":
+        if need["kind"] in PUBLIC:
             continue
         favorite = need["preferred"]
         if favorite:

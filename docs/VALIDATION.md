@@ -1,5 +1,56 @@
 # OpenAgent Dashboard 本機驗收
 
+## 第一次使用的體驗（v0.6.0 之後，尚未發布）
+
+2026-12-28 在一台 Windows 11 電腦上測試。以下分成三類，請分開看待。
+
+### 模擬使用者：同一組腳本跑兩個版本
+
+[tests/journeys.py](../tests/journeys.py) 用 Chromium 扮演 11 位第一次使用的人，各有不同的語言、時區、螢幕大小和需求。每一位都從空的資料目錄啟動程式，輸入一句話，再看結果。數字來自真實的公開 API。這是腳本，不是真人。句子由開發者撰寫，部分句子也用來改進解析，所以達成率不代表一般使用者的成功率。
+
+| 模擬使用者 | 輸入 | v0.6.0 | 這一版 |
+| --- | --- | --- | --- |
+| Writer, US, phone | How popular is coffee on Wikipedia? | 未達成 | 1.7 秒看到數字，60 天歷史 |
+| Office worker, Japan | ウィキペディアの東京タワーの閲覧数を毎日見たい | 未達成 | 1.1 秒看到數字，60 天歷史 |
+| Retired teacher, Taiwan, keyboard only | 幫我看 GitHub octocat/Hello-World 有幾個星星 | 0.6 秒看到數字 | 0.7 秒看到數字 |
+| Package author, India | compare react and vue npm downloads every day | 未達成 | 0.8 秒看到數字，60 天歷史 |
+| Developer, China | 跟踪 facebook/react 的星星数量 | 未達成 | 1.5 秒看到數字 |
+| Maintainer, France | Show stars and forks of astral-sh/uv | 0.8 秒看到數字 | 1.1 秒看到數字 |
+| Data scientist, Brazil, phone | pypi downloads for pandas every Monday at 9am | 未達成 | 1.8 秒看到數字，60 天歷史 |
+| Shop owner, UK | how many people visit my website and my Instagram followers | 未達成 | 建立 2 個來源 |
+| Marketer, Japan, phone | 週次の検索クリック数とサイト訪問者数を見たい | 未達成 | 建立 2 個來源 |
+| Video creator, US | my YouTube subscribers | 未達成 | 說明原因並保留原句 |
+| Developer with a typo, Taiwan | 每天看 GitHub octocat/Hello-Wrold 的星數 | 未達成 | 說明原因並保留原句 |
+| **達成** | | **2／11** | **11／11** |
+
+「達成」依需求而定：公開資料要出現真實數字，需要帳號的要建立全部來源，做不到的要說明原因並保留原句。
+
+重跑方式，需要網路和 Playwright：
+
+```sh
+git worktree add ../oad-v0.6.0 v0.6.0
+(cd ../oad-v0.6.0 && uv sync --frozen)
+uv run --frozen --with playwright python tests/journeys.py --app ../oad-v0.6.0 --app . --out journeys.json --shots shots
+```
+
+GitHub 每小時只提供 60 次免登入讀取，短時間重跑多次會讀不到 GitHub 的數字。
+
+### 真實功能驗證
+
+- **公開資料。** 維基百科、npm、PyPI 和 GitHub 都用真實 API 讀取過，前三者建立後就有 60 天歷史。也測過改名後搬家的儲存庫、打錯的名稱，以及 GitHub 額度用完的情況。
+- **背景服務。** 使用者回報會一直跳出 cmd 視窗。原因是舊版啟動服務時不帶主控台，Windows 便替子程序另開一個。這一版啟動、查詢、停止一輪，並監看全部測試期間的桌面，沒有新增 cmd 視窗。
+- **畫面。** 四種語言各測 26 種寬度，共 1,040 組，未見橫向溢出或頂部按鈕重疊。這項在頁尾加入設定連結之前完成，之後九種版面用真實資料各在桌機和手機寬度再檢查一次。
+- **讀取失敗。** 看板第一次讀取失敗後，原本要等 30 秒才重試，期間畫面空白。現在 2 秒後重試。
+- **自動測試。** 單元測試、看板與設定流程的 Chromium 測試，以及兩項等待真實時鐘的排程測試通過。
+
+### 尚未驗證
+
+- Google、Gmail、Telegram、Muse、Dots 和 Grok Bot 的真實帳號。這些流程只用模擬回覆測過。
+- 真人使用者測試、實體手機、螢幕報讀軟體。
+- 真正隔日或重新開機後的更新。排程測試只等到當天的時間點，隔日以調整時鐘模擬。
+- macOS 與 Linux 由 GitHub Actions 檢查，沒有在實體電腦上操作過。
+- 提醒的內容目前只有繁體中文。
+
 ## v0.6.0 四語模板庫
 
 [九套看板](../screenshots/views.png) · [English](../screenshots/gallery-en.png) · [繁體中文](../screenshots/templates.png) · [简体中文](../screenshots/gallery-zh-CN.png) · [日本語](../screenshots/gallery-ja.png)
@@ -12,7 +63,7 @@
 
 ## v0.5.0 九套模板與純前端包
 
-[九套實拍](../screenshots/views.png) · [本次新增六套設計](../screenshots/six-designs.png) · [純前端包](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip) · [操作與設計對照](TEMPLATES.md)
+[九套實拍](../screenshots/views.png) · [本次新增六套設計](../screenshots/six-designs.png) · [純前端包](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip) · [操作與設計對照](TEMPLATES.md)
 
 - 243 項程式測試、24 項 Chromium 看板測試及 4 項建立與授權流程測試通過。Ruff 和 ESLint 檢查通過，jscpd 未檢出重複片段。
 - 九套各測明暗兩種模式與 21 種螢幕寬度，共 378 組。檢查所測容器的水平溢出、操作按鈕和日期標籤的位置。
@@ -22,7 +73,7 @@
 
 ## v0.4.1 三套獨立介面
 
-[三套實拍](../screenshots/editions.png) · [Plausible](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html) · [Sure](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html) · [SigNoz](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)
+[三套實拍](../screenshots/editions.png) · [Plausible](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html) · [Sure](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html) · [SigNoz](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)
 
 - 本機程式測試 241 項通過。Chromium 看板 19 項、首次建立與授權 4 項通過。涵蓋各來源日期不齊、圖表查值和切換、交件前狀態與版面還原。
 - 三版各測明暗兩種模式，從 320 到 1660 像素各測 21 種寬度，共 126 組。未發現所測容器水平溢出、頂部操作重疊或日期標籤碰撞。
@@ -73,7 +124,7 @@
 
 MCP 工具清單列出 13 個 `dashboard_*` 名稱。舊版呼叫仍可轉接，SDK 會提示公開清單沒有舊名稱，建議重新載入工具清單。若以前曾啟用 Windows 登入自啟，請先在舊目錄執行 `.\.venv\Scripts\python.exe launch.py --disable-login`，避免舊版先佔用連接埠。
 
-首頁的搜尋點擊週減 27.95%、Instagram 週增 12.05%、X 週減 4.95% 來自[內建離線看板](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html)。這是另一組固定示範，與上表的排程測試分開。
+首頁的搜尋點擊週減 27.95%、Instagram 週增 12.05%、X 週減 4.95% 來自[內建離線看板](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html)。這是另一組固定示範，與上表的排程測試分開。
 
 ## v0.2.1 歷史紀錄
 

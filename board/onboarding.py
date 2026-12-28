@@ -149,7 +149,7 @@ def _entry(index, board):
         settings = (
             f'<a class="button{" primary" if unfinished else ""}" href="{_url(board["setup_url"])}" '
             f'id="manage-{index}" aria-labelledby="manage-{index} board-{index}">'
-            f'{"繼續設定" if unfinished else "管理連線"}</a>'
+            f'{"繼續設定" if unfinished else "看板設定"}</a>'
         )
     return (
         f'<article class="row"><div class="board-label" id="board-{index}">{label}</div>'
@@ -159,7 +159,7 @@ def _entry(index, board):
     )
 
 
-def welcome(action: str, boards: list[dict]) -> str:
+def welcome(action: str, boards: list[dict], goal: str = "", problem: str = "") -> str:
     """No sign-in is necessary to describe a goal or view a local example."""
     existing = ""
     if boards:
@@ -168,18 +168,21 @@ def welcome(action: str, boards: list[dict]) -> str:
             + "".join(_entry(i, board) for i, board in enumerate(boards))
             + "</section>"
         )
+    alert = f'<p id="problem" class="problem" role="alert" data-user>{escape(problem)}</p>' if problem else ""
+    described = "problem hint" if problem else "hint"
     body = f"""<p class="intro-copy">寫下想看的數字和時間，看板會馬上建立，再一步一步帶你連結資料。</p>
 <div class="goal-examples" aria-label="填入範例">
-<button hidden type="button" class="goal-example" data-goal="每天八點看 GitHub supabase/supabase 的星數"><span>GitHub</span><small>免登入，馬上有數字</small></button>
+<button hidden type="button" class="goal-example" data-goal="每天早上八點看維基百科「人工智慧」和「機器學習」的瀏覽量"><span>話題熱度</span><small>免登入，馬上看到 60 天走勢</small></button>
+<button hidden type="button" class="goal-example" data-goal="每天早上八點看 npm react 和 vue 的下載量，還有 GitHub facebook/react 的星數"><span>開源專案</span><small>免登入，馬上有數字</small></button>
 <button hidden type="button" class="goal-example" data-goal="每天早上八點追蹤搜尋點擊，週比下降 20% 通知我，用數據週報版面"><span>搜尋週報</span><small>需要 Google 帳號或報表檔</small></button>
 <button hidden type="button" class="goal-example" data-goal="每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆"><span>社群追蹤</span><small>需要 AI 助理帳號或報表檔</small></button>
 </div>
 <section class="goal-box"><form id="create" method="post" autocomplete="off" action="{_url(action)}">
 <label for="goal">追蹤需求</label>
-<textarea id="goal" name="goal" rows="2" maxlength="300" required aria-describedby="hint"
-placeholder="每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比上週少兩成就提醒我。"></textarea>
-<p id="hint">支援 Google 搜尋、GA4、公開 GitHub 專案、Instagram、Facebook、Threads 和 X。請勿填入密碼或金鑰。</p>
-<input type="hidden" name="layout" id="chosen-layout" value="">
+<textarea id="goal" name="goal" rows="2" maxlength="300" required aria-describedby="{described}"
+placeholder="每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比上週少兩成就提醒我。">{escape(goal)}</textarea>
+{alert}<p id="hint">免登入：維基百科、npm、PyPI、公開 GitHub。需要連結：Google 搜尋、GA4、Instagram、Facebook、Threads、X。請勿填入密碼或金鑰。</p>
+<input type="hidden" name="layout" id="chosen-layout" value=""><input type="hidden" name="timezone" id="timezone" value="">
 </form><div class="row space compose"><button form="create" class="primary">建立看板</button>
 {_form(action, "先看示範", action="sample")}</div></section>
 {existing}<div id="template-gallery" hidden></div>

@@ -1,0 +1,19 @@
+name: Something does not work
+description: 回報問題 · Report a problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Write in any language. Never paste setup links, tokens, passwords or the data folder.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: I typed "npm downloads for react" and pressed Create dashboard. I saw …
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What did you expect?}
+  - type: input
+    id: system
+    attributes: {label: System and browser, placeholder: Windows 11, Chrome}

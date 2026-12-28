@@ -10,6 +10,8 @@ import time
 import traceback
 from pathlib import Path
 
+from . import i18n
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -64,7 +66,7 @@ def api(path, payload=None):
     try:
         if path == "/health" and os.name == "nt":
             _windows_connect(conn)
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept-Language": i18n.system()}
         if path != "/health":
             token = (
                 env("TOKEN", "").strip() or (home() / "admin.token").read_text().strip()
@@ -122,7 +124,8 @@ def ensure_running():
     flags = (
         {"start_new_session": True}
         if os.name != "nt"
-        else {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+        # A detached venv python has no console to share, so Windows opens a new window for its child.
+        else {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
     )
     proc = subprocess.Popen(
         [sys.executable, str(ROOT / "open_agent_dashboard.py"), "serve"],
@@ -134,7 +137,7 @@ def ensure_running():
         **flags,
     )
     threading.Thread(target=proc.wait, daemon=True).start()
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         time.sleep(0.05)
         if healthy():
@@ -151,13 +154,18 @@ def serve():
     try:
         _run_service()
     except Exception as exc:
-        # Never inherit a permanent log handle in the Windows venv launcher.
-        # Exception messages can include credentials; record only code locations.
-        frames = traceback.extract_tb(exc.__traceback__)
-        trace = " > ".join(f"{Path(f.filename).name}:{f.lineno}" for f in frames)
-        with (home() / "service.log").open("a", encoding="utf-8") as log:
-            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {type(exc).__name__} {trace}\n")
+        record(exc)
         raise
+
+
+def record(exc, folder=None):
+    """Note where an unexpected error happened, for a bug report."""
+    # Never inherit a permanent log handle in the Windows venv launcher.
+    # Exception messages can include credentials; record only code locations.
+    frames = traceback.extract_tb(exc.__traceback__)[-12:]
+    trace = " > ".join(f"{Path(f.filename).name}:{f.lineno}" for f in frames)
+    with ((folder or home()) / "service.log").open("a", encoding="utf-8") as log:
+        log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {type(exc).__name__} {trace}\n")
 
 
 def _run_service():

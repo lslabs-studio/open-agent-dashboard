@@ -2,62 +2,97 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · **简体中文** · [日本語](README.ja.md)
 
-**同一份数据，九种读法。** 用日历定位流量下滑的日期，查看两周的差额，再把结果打印成一页周报。下载一个 HTML 文件就能离线试用。想让指标每天自动更新，告诉 Agent 你要跟踪什么，再连接相应账号。
+**写一句话，就有一张会自己更新的看板。** 程序在你自己的电脑上运行，不必注册，也不用 API 密钥就能开始。
 
-**[下载交互式模板库](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)** · [纯前端包](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip) · [完整本地版](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-v0.6.0.zip) · [版本说明](https://github.com/Wenqing950519/open-agent-dashboard/releases/tag/v0.6.0)
+![输入一句话后，看板显示 28 天的维基百科浏览量](screenshots/first-dashboard-zh-CN.gif)
 
-| [![增长概览](screenshots/growth-zh-CN.png)](screenshots/growth-zh-CN.png)<br>**[Growth Pulse](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)** · 增长概览 | [![流量分析](screenshots/analytics-zh-CN.png)](screenshots/analytics-zh-CN.png)<br>**[Traffic Lens](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)** · 流量分析 | [![监控中心](screenshots/signal-zh-CN.png)](screenshots/signal-zh-CN.png)<br>**[Signal Desk](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)** · 监控中心 |
-| --- | --- | --- |
-| [![协作流程](screenshots/flow-zh-CN.png)](screenshots/flow-zh-CN.png)<br>**[Agent Flow](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)** · 协作流程 | [![数据周报](screenshots/journal-zh-CN.png)](screenshots/journal-zh-CN.png)<br>**[Weekly Brief](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)** · 数据周报 | [![每日分布](screenshots/calendar-zh-CN.png)](screenshots/calendar-zh-CN.png)<br>**[Activity Grid](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)** · 每日分布 |
-| [![指标排行](screenshots/rank-zh-CN.png)](screenshots/rank-zh-CN.png)<br>**[Rank Board](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)** · 指标排行 | [![涨跌拆解](screenshots/changes-zh-CN.png)](screenshots/changes-zh-CN.png)<br>**[Delta Explorer](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)** · 涨跌拆解 | [![全景指标墙](screenshots/wall-zh-CN.png)](screenshots/wall-zh-CN.png)<br>**[Metric Wall](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)** · 全景指标墙 |
+*实际操作录屏，使用维基百科的公开数据。*
 
-点击图片查看完整截图，点击英文名称下载对应的交互式 HTML。首次打开模板库时，右上角选择 **简体中文**。九套模板使用同一份模拟数据。[桌面预览](screenshots/gallery-zh-CN.png) · [手机预览](screenshots/gallery-zh-CN-mobile.png) · [设计来源](docs/TEMPLATES.md)
+## 开始使用
 
-## 离线试用
+**Windows**
 
-**切换模板。** 在浏览器中打开[模板库](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)，选一个模板，点击「用当前数据预览」。手机上先点「预览与排序」。点「下一套」就能保留数据和面板，比较不同布局。按 Esc 返回编辑器。
+1. [下载 ZIP](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip)，在文件上点右键，选择“全部解压缩”。
+2. 打开解压后的文件夹，双击 **OpenAgentDashboard.cmd**。如果 Windows 弹出警告，点“更多信息”，再点“仍要运行”。
+3. 首次启动会用 [uv](https://docs.astral.sh/uv/) 准备 Python。电脑里没有 uv 时，会先问你再安装。完成后浏览器会打开首页。
 
-**搭配和分享。** 共有 **24 套组合、18 种分析面板**。每次可以选一到四套，自由排序、隐藏或设为全宽。「导出布局」生成的 JSON 只包含布局和面板设置，不含指标数值、授权信息或调度规则。其他人可以在自己的看板上点「导入布局」预览。
+**macOS 与 Linux**
 
-**查看前端。** 解压[纯前端包](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip)，打开 `index.html`。包内有 HTML、CSS、JavaScript、本地字体、模拟数据和九份 JSON。也可以在源码目录运行 `uv run --frozen preview.py` 重新生成离线文件。[前端指南](docs/FRONTEND.md)
-
-## 交给 Agent 选择
-
-> 每天早上八点比较搜索点击量、Instagram 和 X 的浏览量，环比上周下降 20% 才提醒我。
-
-[示例看板](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html)中的搜索点击量从 9,263 降至 6,674，**周环比下降 27.95%**。可以打开 [Delta Explorer](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html) 查哪一天的差额最大，切到 [Signal Desk](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html) 检查缺失数据，再用 [Weekly Brief](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html) 打印周报。Agent Flow 的问答使用本地规则查询。
-
-不指定模板时，系统自动选择。也可以说「每天八点看 IG 浏览量，用 Weekly Brief 版面」。切换模板无需额外授权，查看者的偏好仅保存在当前浏览器。所有者可以修改共享布局。
-
-## 使用自己的数据
-
-Windows 用户先安装 [uv](https://docs.astral.sh/uv/)，再双击 [OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)。首次启动需要联网下载依赖。首页和看板可通过右上角的地球菜单切换四种语言，授权页面使用繁体中文。在看板点击左上角标志或侧栏的「新建看板」即可返回首页。本地解析器支持常见的中文和英文需求。
-
-1. **描述需求。** 写下指标、频率和提醒条件。系统会建议 Agent 分工。
-2. **连接账号。** 确认分工，授权所需的数据来源和通知渠道。
-3. **关闭网页。** 电脑保持唤醒、本地服务持续运行时，任务按计划执行。提醒可以通过 Telegram 发送，也可以只保存到本地。
-
-想先用真实数据试一下，可以在项目目录运行以下命令。公开 GitHub 仓库无需密钥，历史记录从第一次采集开始。请保管好返回的私人链接。
+先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再运行：
 
 ```sh
-uv run --frozen open_agent_dashboard.py automate "Every day at 08:00, track GitHub octocat/Hello-World stars and forks."
+git clone https://github.com/lslabs-studio/open-agent-dashboard.git
+cd open-agent-dashboard
+sh start.sh
 ```
 
-## 支持的连接方式
+**只想先看看？** [下载示例模板库](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)后直接打开。只有一个 HTML 文件，内容是模拟数据，不用安装。
 
-| 来源 | 运行方式 | 需要确认的权限 |
+## 可以怎么写
+
+下面这些不用登录，马上就有数字。中文、英文、日文都可以。
+
+| 想知道 | 可以这样写 |
+| --- | --- |
+| 某个话题有多少人在看 | `看维基百科「咖啡」和「茶」的浏览量` |
+| 软件包有没有增长 | `每周一早上九点比较 react 和 vue 的 npm 下载量` |
+| Python 软件包的情况 | `pandas 的 PyPI 下载量` |
+| 开源项目的情况 | `astral-sh/uv 的星数和 fork 数` |
+
+维基百科、npm 和 PyPI 一创建就有最多 60 天的历史。GitHub 只提供当前总数，走势从创建看板那天开始积累。
+
+之后可以再连接 Google 搜索、Google Analytics、Instagram、Facebook、Threads 和 X。每个来源各有一页设置，会先列出需要准备什么。不想连接账号，也可以用导出的 CSV。
+
+## 使用前先了解
+
+- **数据留在你手上。** 看板、数字和加密后的密钥都存放在电脑里的一个文件夹。程序只会连接你要求的来源，没有使用跟踪，也不需要 OpenAgent 账号。
+- **更新需要电脑开着。** 网页可以关掉。电脑睡眠时会暂停，唤醒后会补上。
+- **缺就是缺。** 程序不会用估计值补洞。看不到的项目会直接告诉你，并列出可以看的。
+- **随时可以改。** 在看板设置里可以暂停、改名、改时间或删除。没有你同意，不会连接任何账号。
+- **分享。** 看板链接只能在你的电脑上打开。想给别人看数字，请导出 CSV，或把 Weekly Brief 打印成 PDF。只想分享设计，可以把版面导出成 JSON。
+
+## 同一份数字，九种版面
+
+随时可以换，不会影响数据。点图片可以下载该版面的示例页。
+
+| [![Growth Pulse](screenshots/growth-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)<br>**Growth Pulse** · 成长总览 | [![Traffic Lens](screenshots/analytics-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)<br>**Traffic Lens** · 流量分析 | [![Signal Desk](screenshots/signal-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)<br>**Signal Desk** · 监控中心 |
 | --- | --- | --- |
-| Muse、Dots | 本地服务定时发出任务并核对回复 | Gmail、指定收件地址和允许的用途 |
-| Grok Bot | 在原应用中发送预填的试运行与调度请求 | 私人 Drive 文件夹或 GitHub 仓库 |
-| Search Console、GA4 | 本地服务定时读取指定资源 | Google 只读权限及资源选择 |
-| 公开 GitHub | 每天记录快照 | 仓库名称 |
+| [![Agent Flow](screenshots/flow-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)<br>**Agent Flow** · 协作流程 | [![Weekly Brief](screenshots/journal-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)<br>**Weekly Brief** · 可打印的周报 | [![Activity Grid](screenshots/calendar-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)<br>**Activity Grid** · 每日分布 |
+| [![Rank Board](screenshots/rank-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)<br>**Rank Board** · 指标排行 | [![Delta Explorer](screenshots/changes-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)<br>**Delta Explorer** · 涨跌拆解 | [![Metric Wall](screenshots/wall-zh-CN.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)<br>**Metric Wall** · 全屏 |
 
-**v0.6.0** 用模拟交付验证了三方协作。真实服务的权限取决于各平台和账号。Gmail 授权包括发信和读取整个邮箱，Grok Bot 的远程任务需要在原应用中停止。[接入说明](docs/PERSONAL-AGENTS.md) · [Google 设置](docs/GOOGLE.md)
+另外有 24 套分析组合可以搭配。[所有版面与面板](docs/TEMPLATES.md) · [修改前端](docs/FRONTEND.md)
 
-## 通过 CLI 或 MCP 使用
+## 找 Agent 一起做
 
-使用 `dashboard_propose` 预览分工，`dashboard_automate` 创建任务，`dashboard_read_board` 读取结果。运行 `uv run --frozen open_agent_dashboard.py config` 查看 MCP 配置，将其加入可信任的本地客户端。不要分享私有链接、令牌或数据目录。
+> 每天早上八点由 Muse 看 IG 浏览量，Grok Bot 看 X 浏览量，Dots 看 Threads 浏览量，周比下降 20% 才通知我。
 
-[安装与升级](START-HERE.md) · [Agent 使用指南](skills/open-agent-dashboard/SKILL.md) · [自定义来源](docs/AGENTS-AND-DATA.md) · [测试记录](docs/VALIDATION.md)
+| 来源 | 如何更新 | 你需要同意 |
+| --- | --- | --- |
+| 维基百科、npm、PyPI、公开 GitHub | 本机服务直接读取 | 不需要 |
+| Search Console、Google Analytics | 本机服务直接读取 | Google 只读权限与资源 |
+| Muse、Dots | 本机服务寄出任务，再核对回信 | 本人 Gmail，包含读取整个邮箱 |
+| Grok Bot | 由你在 Grok App 发送准备好的请求 | 私人 Drive 文件夹或 GitHub 仓库 |
+| 自己的本机 Agent | 简单的 [HTTP 规格](docs/AGENTS-AND-DATA.md) | 配对密钥 |
 
-由 **LS-Labs** 开发。详细技术文档以繁体中文为主。项目暂未指定开源许可证。[字体授权](docs/FONTS.txt) · [分享素材](docs/SHARING.md)
+公开来源已用真实数据测过。Google、Muse、Dots 和 Grok Bot 只用模拟回复测过，实际能读到什么取决于你的账号。Grok Bot 的计划还要到 Grok App 停用。[Agent 接入说明](docs/PERSONAL-AGENTS.md) · [Google 设置](docs/GOOGLE.md)
+
+## 给开发者
+
+同一套核心也提供 CLI 和 MCP 服务器。
+
+```sh
+uv run --frozen open_agent_dashboard.py automate "react 的 npm 下载量"
+uv run --frozen open_agent_dashboard.py config
+```
+
+第一行会创建看板并输出私人链接。第二行会输出 MCP 配置片段，加进你的助手后就能使用 `dashboard_propose`、`dashboard_automate` 和 `dashboard_read_board`。请另外启动服务，对话关闭后计划才会继续。
+
+使用 Python 标准库，加上 `cryptography`、`httpx`、`mcp` 和 `tzdata`。没有构建步骤、前端框架或数据库服务器。
+
+[CLI 与指标计算方式](docs/OPERATIONS.md) · [Agent 操作指南](skills/open-agent-dashboard/SKILL.md) · [测过哪些项目](docs/VALIDATION.md) · [安装与升级](START-HERE.md)
+
+## 一起改进
+
+告诉我们[哪一句话它没听懂](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)，或[哪里出了问题](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml)。新增公开来源或语言很适合当第一个贡献。[如何参与](CONTRIBUTING.md)
+
+由 **LS-Labs** 开发。详细文档以繁体中文为主。项目尚未选定开源许可证，想重复使用代码请先询问。[字体许可](docs/FONTS.txt)

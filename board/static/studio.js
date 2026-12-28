@@ -92,7 +92,8 @@
   const viewOf=spec=>spec?.view||catalog.presets[spec?.templates[0]]?.view;
   function screen(view){
     const cover=n('div','st-screen');
-    const url=offline?offline.covers?.[view]:'/static/cover-'+view+'.jpg';
+    const file=view+'-'+window.BoardLocale.lang;
+    const url=offline?offline.covers?.[file]:'/static/cover-'+file+'.webp';
     if(url)cover.style.backgroundImage='url("'+url+'")';
     else cover.textContent=catalog.views[view].en;
     return cover;
@@ -683,6 +684,7 @@
     if(home){
       const goal=$('goal');
       const examples=[...document.querySelectorAll('.goal-example')];
+      $('timezone').value=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
       recallRequest(goal,examples);
       gallery();
       window.addEventListener('languagechosen',()=>rememberRequest(goal,examples));

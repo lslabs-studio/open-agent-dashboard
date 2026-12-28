@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run --frozen preview.py
+      - name: Unit tests
+        run: uv run --frozen python -m unittest discover -s tests -t .
+      - name: Start the app the way a new user does
+        shell: bash
+        env:
+          OPEN_AGENT_DASHBOARD_HOME: ${{ runner.temp }}/oad
+          OPEN_AGENT_DASHBOARD_PORT: "8799"
+        run: |
+          sh start.sh --no-browser | grep -q "http://127.0.0.1:8799/welcome/"
+          uv run --frozen open_agent_dashboard.py status
+          uv run --frozen open_agent_dashboard.py automate "npm downloads for react"
+          uv run --frozen open_agent_dashboard.py stop
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run --frozen preview.py
+      - run: uvx ruff check .
+      - run: uv run --frozen --with playwright playwright install --with-deps chromium
+      - run: uv run --frozen --with playwright python -m unittest tests.dashboard_browser tests.onboarding_browser

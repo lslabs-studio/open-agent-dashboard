@@ -53,7 +53,7 @@ _STYLE_NAMES = "|".join(map(re.escape, _VIEW_NAMES))
 _OMIT = r"(?P<omit>不要|不必|不用|不想|無需|別|勿|不|don't\b|do not\b|without\b)"
 _VERB = r"(?:使用|採用|參考|套用|改用|用|做成|換成|use\s+)"
 _STYLE = re.compile(
-    rf"(?:{_OMIT}\s*{_VERB}?|(?:^|[\s，,。；;])(?:use\s+)?|{_VERB})\s*"
+    rf"(?:{_OMIT}\s*{_VERB}?|(?:^|[\s，,、。；;])(?:use\s+)?|{_VERB})\s*"
     rf"[「『“\"]?(?P<name>{_STYLE_NAMES})[」』”\"]?\s*(?:的)?(?:風格|风格|版面|樣式|样式|スタイル|レイアウト|style\b|layout\b)",
     re.IGNORECASE,
 )

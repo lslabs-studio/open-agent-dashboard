@@ -81,12 +81,18 @@
   function checkFor(metric) {
     return board.insights?.checks?.find(check=>check.metric_id===metric.id);
   }
+  // Sources read by this service answer within seconds. Agents may take hours.
+  function reading(source){
+    return board.automation?.roles?.find(r=>r.source_id===source.id)?.driver==='native';
+  }
   function metricState(m) {
     const source=board.sources.find(s=>s.id===m.source_id);
     const check=checkFor(m);
     if(source?.status==='auth_required')return tx('待授權');
     if(source?.status==='error')return tx('同步失敗');
     if(source?.status==='paused')return tx('已暫停');
+    if(source?.status==='pending'&&!source.last_success)return reading(source)?tx('正在讀取'):tx('等候首次交件');
+    if(check?.status==='no_baseline'&&check.previous===null)return tx('記錄中');
     if(check&&check.status!=='ok')return verdicts.get(check.status);
     if(source?.status==='stale')return tx('資料過期');
     return '';
@@ -192,7 +198,7 @@
       if(inspect)block.append(inspect);
     }
     if(check.reason&&!Number.isFinite(check.change_pct))block.append(el('p',check.reason,'reason'));
-    if(check.missing_days?.length){
+    if(check.missing_days?.length&&check.status!=='no_baseline'){
       const dates=check.missing_days.slice(0,5).join('、');
       block.append(el('p',tx('缺少 ')+dates+(check.missing_days.length>5?tx(' 等日期'):''),'reason'));
     }
@@ -295,18 +301,42 @@
     link.href=board.setup+(step?'?step='+encodeURIComponent(step):'');
     return link;
   }
+  // Only the owner's browser receives a setup address.
+  function renderSettings(){
+    document.querySelectorAll('.board-settings').forEach(link=>link.remove());
+    if(!board.setup)return;
+    const entry=(css,...content)=>{
+      const link=el('a',null,css+' board-settings');
+      link.href=board.setup;
+      link.append(...content,el('span',tx('看板設定')));
+      return link;
+    };
+    $('new-board')?.before(entry('nav-link',views.icon('settings')));
+    // Some layouts have no sidebar. Every layout has this footer.
+    $('zone').before(entry('foot-link'));
+  }
   function renderResume(){
+    renderSettings();
     const box=$('resume');
-    const roles=(board.automation?.roles||[]).filter(r=>r.kind!=='github');
+    const everyone=board.automation?.roles||[];
+    const isPublic=role=>['github','npm','pypi','wikipedia'].includes(role.kind);
+    const roles=everyone.filter(r=>!isPublic(r));
     const missing=roles.filter(r=>!r.bound);
-    const failed=roles.filter(r=>r.bound&&board.sources.some(s=>s.id===r.source_id&&s.status==='error'));
+    const failed=everyone.filter(r=>r.bound&&board.sources.some(s=>s.id===r.source_id&&s.status==='error'));
     box.hidden=offline||board.demo||!(missing.length||failed.length);
     box.classList.toggle('failed',failed.length>0);
     if(box.hidden)return box.replaceChildren();
     const text=el('div');
     if(failed.length){
-      text.append(el('strong',tx`${failed.length} 個來源沒有更新成功`),
-        el('span',failed.map(r=>r.label).join('、')+tx(' 顯示的是上次收到的數字。')));
+      const empty=failed.every(r=>!r.latest_day);
+      text.append(el('strong',failed.length===1?tx('來源沒有更新成功'):tx`${failed.length} 個來源沒有更新成功`),
+        el('span',failed.map(r=>r.label).join('、')+(empty?tx(' 還沒有數字。'):tx(' 顯示的是上次收到的數字。'))));
+      if(failed.every(isPublic)){
+        const why=new Set(failed.map(r=>board.sources.find(s=>s.id===r.source_id).last_error).filter(Boolean));
+        text.append(...[...why].map(reason=>el('span',reason)));
+        return box.replaceChildren(text,el('span',tx('稍後會自動再試。'),'hint'));
+      }
+      failed.sort((a,b)=>isPublic(a)-isPublic(b));
       return box.replaceChildren(text,board.setup?setupLink(tx('檢查連線'),failed[0].source_id):el('span',authHint(),'hint'));
     }
     text.append(el('strong',tx`已連結 ${roles.length-missing.length} / ${roles.length} 個資料來源`),
@@ -316,12 +346,13 @@
   function pendingSource(source,metric){
     const box=el('div',null,'empty waiting');
     const needsAuth=source?.status==='auth_required';
-    const action=needsAuth?authHint():tx('收到每日數值後，這裡會顯示趨勢。');
+    const first=source?.status==='pending'&&!source.last_success&&reading(source);
+    const action=needsAuth?authHint():first?tx('第一次讀取通常需要幾秒。'):tx('收到每日數值後，這裡會顯示趨勢。');
     const title=metricState(metric)||tx('等候首次交件');
     box.append(views.icon(needsAuth?'locked':'clock',29),el('strong',title),el('span',action));
     if(source&&needsAuth&&board.setup){
       box.append(setupLink(tx('連結資料'),source.id));
-    }else if(source){
+    }else if(source&&!first){
       const inspect=el('button',tx('查看來源狀態'),'open-source');
       inspect.type='button';
       inspect.onclick=()=>selectMetric(source.id);
@@ -452,9 +483,19 @@
   function renderLayout(){
     window.DashboardStudio?.update(board,active,days);
   }
+  // Two sources can report the same metric. Say which one each number belongs to.
+  function nameApart(metrics,sources){
+    const same=label=>metrics.filter(m=>m.label===label).length>1;
+    const shared=new Set(metrics.map(m=>m.label).filter(same));
+    for(const m of metrics.filter(m=>shared.has(m.label))){
+      const source=sources.find(s=>s.id===m.source_id)?.label;
+      if(source)m.label=source+' · '+m.label;
+    }
+  }
   function render(data) {
     const previous=board;
     board=window.BoardLocale.sample(data);
+    nameApart(board.metrics,board.sources);
     if(previous?.id!==data.id || !board.metrics.some(m=>m.id===active)){
       const visible=new Set(board.metrics.map(m=>m.id));
       const valid=(board.insights?.checks||[]).filter(c=>visible.has(c.metric_id)&&Number.isFinite(c.change_pct));
@@ -482,11 +523,13 @@
     try{route=decodeURIComponent(location.pathname.split('/')[2])}catch{route=null}
   }
   let refreshTimer;
-  function scheduleRead(){
+  function scheduleRead(failed){
     if(offline)return;
     clearTimeout(refreshTimer);
-    const starting=board?.sources.some(s=>s.status==='pending'&&!s.last_success);
-    refreshTimer=setTimeout(refresh,starting?2000:30000);
+    const waiting=board?.sources.filter(s=>!s.last_success)||[];
+    const pause=waiting.some(s=>s.status==='pending')?1000:waiting.some(s=>s.status==='error')?5000:30000;
+    // Nothing is on screen yet, so do not leave an empty page until the next regular read.
+    refreshTimer=setTimeout(refresh,failed&&!lastData?2000:pause);
   }
   function hideBoard(){
     window.DashboardStudio?.clear();
@@ -500,6 +543,7 @@
   }
   async function refresh(){
     if(loading)return;
+    let failed=false;
     loading=true;
     $('reload').disabled=true;
     try {
@@ -527,12 +571,13 @@
         $('notice').textContent=missing?tx('這個看板已不存在，請確認網址。'):tx('檢視授權已失效。請回首頁重新開啟看板。');
         return;
       }
+      failed=true;
       $('mode').className='';$('mode').textContent=tx('連線中斷');
       $('notice').hidden=false;
       $('notice').textContent=lastData?tx('無法重新讀取，以下保留上次成功的畫面。'):tx('無法讀取看板，請確認網址及服務狀態。');
     }finally{
       loading=false;$('reload').disabled=false;
-      scheduleRead();
+      scheduleRead(failed);
     }
   }
   $('boards').onchange=e=>{

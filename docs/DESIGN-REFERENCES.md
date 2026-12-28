@@ -1,6 +1,6 @@
 # 看板設計參考與取捨
 
-[九種版面實拍](../screenshots/views.png) · [離線模板庫](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [版面與區塊代號](TEMPLATES.md)
+[九種版面實拍](../screenshots/views.png) · [離線模板庫](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [版面與區塊代號](TEMPLATES.md)
 
 這一輪檢視了 41 個連結，Kiranism 重複一次，共 40 個不同的公開儲存庫。下表左欄連到實際閱讀的原始碼、文件或介面示意圖。中欄說明 OpenAgent Dashboard 的設計選擇，並非宣稱兩個產品具備相同功能。
 

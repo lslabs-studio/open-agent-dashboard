@@ -2,7 +2,7 @@
 
 一般使用者可直接從 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd) 開始。Muse、Grok Bot 與 Dots 走[內建的授權與交辦流程](PERSONAL-AGENTS.md)，不必另接 HTTP 端點或建立報表。以下規格供串接自訂助理或資料使用。
 
-**對話宿主呼叫 OpenAgent Dashboard。** 受信任的本機宿主使用 [stdio 工具](../skills/open-agent-dashboard/SKILL.md)，把使用者原句交給 `dashboard_propose` 預覽，再以相同輸入呼叫 `dashboard_automate`。只傳 `goal` 即可。會理解更複雜需求的宿主也能使用以下格式。每個 `kind` 在同張看板只出現一次，時間使用看板當地時區，週一是 0。透過 `dashboard_catalog` 的 `automation.kinds` 可讀目前支援的欄位。
+**對話宿主呼叫 OpenAgent Dashboard。** 受信任的本機宿主使用 [stdio 工具](../skills/open-agent-dashboard/SKILL.md)，把使用者原句交給 `dashboard_propose` 預覽，再以相同輸入呼叫 `dashboard_automate`。只傳 `goal` 即可。會理解更複雜需求的宿主也能使用以下格式。除了 `wikipedia`、`npm`、`pypi` 和 `github` 可以各放多個 `target`，每個 `kind` 在同張看板只出現一次。時間使用看板當地時區，沒有填 `timezone` 時採用這台電腦的時區，週一是 0。透過 `dashboard_catalog` 的 `automation.kinds` 可讀目前支援的欄位。
 
 ```json
 {
@@ -16,7 +16,7 @@
 }
 ```
 
-請求中不接受帳密。需要限制特定帳號或品牌時在每個角色加 `target`、`preferred`。原生 Google 需要實際資源的識別碼。GitHub 公開專案需填 `owner/repo`。手動傳入的建議不會取得授權。若使用底層 HTTP API，請將 `settings` 內欄位移至頂層。自動看板的 `dashboard_recipe` 亦以扁平格式傳回，複製時要補回必要目標。
+請求中不接受帳密。需要限制特定帳號或品牌時在每個角色加 `target`、`preferred`。原生 Google 需要實際資源的識別碼。GitHub 公開專案需填 `owner/repo`，npm 與 PyPI 填套件名稱，維基百科填語言加條目，例如 `zh:咖啡`。手動傳入的建議不會取得授權。若使用底層 HTTP API，請將 `settings` 內欄位移至頂層。自動看板的 `dashboard_recipe` 亦以扁平格式傳回，複製時要補回必要目標。
 
 **OpenAgent Dashboard 呼叫已授權的 Agent。** 每次只向負責該角色的端點交付一份工作。程式在本機比較每日數字，其他 Agent 不會自動收到彼此的報告。原有來源可供第二張看板沿用，需擁有者確認。沿用的是資料讀取權，原連線改綁時會失效。多個帳號無從區分時不自動選擇。
 

@@ -212,8 +212,8 @@ class OnboardingTest(unittest.TestCase):
         self.assertIn("稍後再做", html)
         (sample,) = Forms(html).matching(action="sample")
         self.assertEqual(set(sample), {"action"})
-        self.assertNotIn("改追蹤公開 GitHub", html)
-        self.assertIn("改追蹤公開 GitHub", setup(example(), options(owner=True)))
+        self.assertNotIn('href="/home">改看免登入的公開資料', html)
+        self.assertIn('href="/home">改看免登入的公開資料', setup(example(), options(owner=True)))
 
     def test_provider_fields_and_explicit_approval(self):
         expected = {

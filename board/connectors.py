@@ -12,6 +12,8 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .spec import PUBLIC
+
 _SCOPE = {
     "gsc": "https://www.googleapis.com/auth/webmasters.readonly",
     "ga4": "https://www.googleapis.com/auth/analytics.readonly",
@@ -23,6 +25,11 @@ _TOKEN = "https://oauth2.googleapis.com/token"
 
 class ConnectorError(Exception):
     """Safe to display. Never include upstream response bodies, tokens or URLs."""
+
+    def __init__(self, message, code=None, moved=None):
+        super().__init__(message)
+        self.code = code
+        self.moved = moved
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -56,17 +63,25 @@ def _request(url, *, token=None, payload=None, form=None, accept="application/js
             raise ConnectorError(_BAD_DATA)
         return result
     except HTTPError as err:
+        moved = err.headers.get("Location") if err.code in (301, 307, 308) else None
+        spent = err.code in (403, 429) and err.headers.get("X-RateLimit-Remaining") == "0"
         err.close()
+        if spent and not token:
+            raise ConnectorError(
+                "GitHub 每小時只提供 60 次免登入讀取，這個網路已經用完，要等下一個小時才會有數字。", 403
+            ) from None
         if err.code in (400, 401) and url == _TOKEN:
             raise ConnectorError("Google 授權未完成或已過期，請重新連接。") from None
         hints = {
             401: "請重新授權。",
-            403: "請確認已啟用 API、讀取權限及配額。",
+            403: "請確認讀取權限。",
             404: "請確認資料來源仍存在且可讀取。",
             429: "請稍後再試。",
         }
         raise ConnectorError(
-            f"資料來源回傳 HTTP {err.code}。{hints.get(err.code, '請稍後重試。')}"
+            f"資料來源回傳 HTTP {err.code}。{hints.get(err.code, '請稍後重試。')}",
+            err.code,
+            moved,
         ) from None
     except (OSError, HTTPException, ValueError, RecursionError):
         raise ConnectorError("無法連線至資料來源或讀取回應，請稍後再試。") from None
@@ -188,7 +203,14 @@ def _github(target, now):
         "..",
     ):
         raise ConnectorError("GitHub 來源請使用 owner/repo 格式。")
-    repo = _request("https://api.github.com/repos/" + target, token=os.environ.get("GITHUB_TOKEN"))
+    token = os.environ.get("GITHUB_TOKEN")
+    try:
+        repo = _request("https://api.github.com/repos/" + target, token=token)
+    except ConnectorError as exc:
+        # A renamed or transferred repository answers with its permanent numeric address.
+        if not re.fullmatch(r"https://api\.github\.com/repositories/[0-9]+", exc.moved or ""):
+            raise
+        repo = _request(exc.moved, token=token)
     if repo.get("private") is not False:
         raise ConnectorError("僅支援公開 GitHub 儲存庫。")
     values = {
@@ -296,14 +318,17 @@ def fetch(provider, target, credentials, now):
     try:
         if provider == "github_report":
             return _github_report(target, credentials, now)
-        if provider == "github":
-            daily = _github(target, now)
+        if provider in PUBLIC:
+            from . import public
+
+            daily = public.FETCH[provider](target, now)
         elif provider == "gsc":
             daily = _gsc(target, credentials, now)
         elif provider == "ga4":
             daily = _ga4(target, credentials)
         else:
             raise ConnectorError("不支援的資料來源。")
-        return [{"day": d.isoformat(), "values": daily[d]} for d in sorted(daily)[-14:]]
+        kept = 60 if provider in PUBLIC else 14
+        return [{"day": d.isoformat(), "values": daily[d]} for d in sorted(daily)[-kept:]]
     except (KeyError, AttributeError, TypeError, IndexError, OverflowError, ValueError):
         raise ConnectorError(_BAD_DATA) from None

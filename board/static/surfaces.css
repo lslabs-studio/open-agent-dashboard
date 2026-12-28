@@ -17,7 +17,7 @@
 .ds-bars{display:flex;position:relative;min-width:0}
 .ds-bars:before{position:absolute;bottom:var(--zero);left:0;right:0;content:'';border-bottom:1px solid var(--line)}
 .ds-bar{position:relative;flex:1;min-width:0}
-.ds-bar i{position:absolute;left:17%;width:66%;min-height:2px}
+.ds-bar i{position:absolute;left:17%;right:17%;width:66%;min-height:2px}
 .ds-bar:disabled i{display:none}
 @media screen{
   body:not(.edition) #feature{background:transparent;box-shadow:none;border:0;padding:0;min-width:0}
@@ -57,6 +57,8 @@
 .ta-bars h2,.ta-pane h2{font-size:17px}
 .ta-target{grid-area:meter;background:color-mix(in srgb,var(--line) 55%,var(--white));display:flex;flex-direction:column}
 .ta-pane{flex:1;display:flex;flex-direction:column;font-size:13px;gap:6px}
+.ds-bar i{max-width:72px;margin-inline:auto}
+.ta-begin{flex:1;display:grid;place-items:center}
 .ta-pane p:last-child{text-align:center;padding:0 10px 7px}
 .ta-meter{max-width:320px;width:92%;margin:auto;position:relative;padding:14px 0 10px;text-align:center}
 .ta-meter svg{display:block;width:100%}
@@ -102,7 +104,7 @@
 [data-view=journal] .channel,[data-view=journal] .spark{filter:grayscale(1)}
 [data-view=journal] #layout-widgets .wd-card{border-width:1px 0 0;padding-inline:4px}
 [data-view=journal] .comparison{grid-template-columns:auto;gap:6px}
-[data-view=journal] .comparison>div{display:grid;grid-template-columns:3em 1fr auto;align-items:baseline;border:0;padding:0;column-gap:6px}
+[data-view=journal] .comparison>div{display:grid;grid-template-columns:minmax(3em,max-content) 1fr auto;align-items:baseline;border:0;padding:0;column-gap:6px}
 [data-view=journal] .total-bar{grid-column:2/-1;margin:0;height:4px}
 @media screen{
   [data-view=journal] .appbar{border-bottom:0}
@@ -305,6 +307,7 @@
 .ss-reset{border:1px solid var(--line)}
 .ss-apply:hover,.ss-reset:hover,.ss-show:hover{filter:brightness(.9)}
 .narrow .ss-side{display:none}
+.ss-show{white-space:nowrap}
 .ss-tabs,.ss-show{display:flex;align-items:center;gap:9px;color:var(--blue)}
 .ss-tabs{background:var(--white);margin:0 0 16px;padding:0 14px}
 .ss-tabs span:first-of-type{padding:12px 6px 9px;border-bottom:3px solid currentColor}

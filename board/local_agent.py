@@ -21,7 +21,7 @@ from .spec import Problem
 
 _LIMIT = 4 * 1024 * 1024
 _HEADERS = {
-    "day": ("date", "日期", "時間", "时间", "統計日期", "统计日期", "資料日期", "数据日期"),
+    "day": ("date", "day", "日付", "日", "日期", "時間", "时间", "統計日期", "统计日期", "資料日期", "数据日期"),
     "views": (
         "瀏覽",
         "浏览",
@@ -33,17 +33,23 @@ _HEADERS = {
         "網頁瀏覽",
         "观看次数",
         "觀看次數",
+        "view count",
+        "page views",
+        "閲覧",
+        "閲覧数",
+        "表示回数",
+        "再生回数",
     ),
-    "likes": ("按讚", "按讚數", "讚數", "点赞", "点赞数", "喜歡次數"),
-    "replies": ("reply count", "回覆", "回覆數", "回复数", "留言", "留言數", "評論數", "评论数"),
-    "followers": ("追蹤人數", "追蹤者", "粉絲", "粉絲數", "粉丝数", "追蹤者人數", "粉絲總數"),
-    "reach": ("觸及", "觸及人數", "覆盖人数", "觸及帳號數", "accounts reached"),
-    "clicks": ("點擊", "點擊次數", "搜尋點擊", "点击次数", "總點擊次數"),
-    "impressions": ("曝光", "曝光次數", "搜尋曝光", "展示次数", "總曝光次數"),
-    "ctr": ("點閱率", "點擊率", "点击率", "平均點閱率"),
-    "position": ("平均排名", "avg position", "average position"),
-    "users": ("活躍使用者", "活跃用户", "active users"),
-    "sessions": ("工作階段", "工作階段數", "会话数"),
+    "likes": ("like count", "いいね", "いいね数", "按讚", "按讚數", "讚數", "点赞", "点赞数", "喜歡次數"),
+    "replies": ("comments", "comment count", "コメント", "コメント数", "返信数", "reply count", "回覆", "回覆數", "回复数", "留言", "留言數", "評論數", "评论数"),
+    "followers": ("follower count", "フォロワー", "フォロワー数", "追蹤人數", "追蹤者", "粉絲", "粉絲數", "粉丝数", "追蹤者人數", "粉絲總數"),
+    "reach": ("リーチ", "リーチ数", "觸及", "觸及人數", "覆盖人数", "觸及帳號數", "accounts reached"),
+    "clicks": ("search clicks", "total clicks", "クリック", "クリック数", "合計クリック数", "點擊", "點擊次數", "搜尋點擊", "点击次数", "總點擊次數"),
+    "impressions": ("total impressions", "表示回数", "合計表示回数", "インプレッション", "曝光", "曝光次數", "搜尋曝光", "展示次数", "總曝光次數"),
+    "ctr": ("click through rate", "average ctr", "クリック率", "平均ctr", "點閱率", "點擊率", "点击率", "平均點閱率"),
+    "position": ("掲載順位", "平均掲載順位", "平均排名", "avg position", "average position"),
+    "users": ("visitors", "total users", "訪客", "访客", "使用者", "網站訪客", "ユーザー", "ユーザー数", "訪問者", "訪問者数", "アクティブユーザー", "活躍使用者", "活跃用户", "active users"),
+    "sessions": ("visits", "セッション", "セッション数", "工作階段", "工作階段數", "会话数"),
     "stars": ("星標數", "星标数"),
     "forks": ("分支數",),
     "issues": ("未結案議題與PR", "open issues count"),
@@ -93,7 +99,8 @@ def _columns(header, kind):
         if key:
             columns[key] = i
     if "day" not in columns or not columns.keys() - {"day"}:
-        raise Problem("CSV 需要日期和此來源適用的數值欄位。")
+        names = "、".join(KINDS[kind])
+        raise Problem(f"CSV 第一列要有欄位名稱：date，以及至少一個數字欄位，例如 {names}。")
     return columns
 
 

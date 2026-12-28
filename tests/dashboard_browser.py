@@ -147,7 +147,7 @@ class DashboardBrowserTest(unittest.TestCase):
         runtime = sync_playwright().start()
         cls.addClassCleanup(runtime.stop)
         cls.browser = runtime.chromium.launch(
-            executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
+            args=["--lang=zh-TW"], executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
             headless=True,
         )
         cls.addClassCleanup(cls.browser.close)
@@ -201,7 +201,7 @@ class DashboardBrowserTest(unittest.TestCase):
         page.route(url + "*", lambda route: route.fulfill(content_type="text/html", body=preview([board])))
         page.goto(url + "?lang=en")
         self.assertEqual(page.locator('a[href^="/"]').count(), 0)
-        self.assertEqual(page.locator("#new-board").count(), 0)
+        self.assertEqual(page.locator("#new-board, .board-settings").count(), 0)
         for width in (1280, 390):
             page.set_viewport_size({"width": width, "height": 800})
             page.locator("#page-lang").select_option("ja")

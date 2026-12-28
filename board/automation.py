@@ -2,15 +2,15 @@
 
 import json
 
-from . import layouts, planner, workflow
-from .spec import Problem, check_keys, dump, source_spec
+from . import layouts, planner, public, workflow, zones
+from .spec import BUILTIN, NAMES, PUBLIC, Problem, check_keys, dump, source_spec
 
 _PICKS = {
     "instagram": ["Muse", "Grok Bot", "Dots"],
     "facebook": ["Muse", "Dots"],
     "threads": ["Muse", "Dots"],
     "x": ["Grok Bot", "Dots"],
-    "github": ["GitHub"],
+    **{kind: [NAMES[kind]] for kind in PUBLIC},
     "ga4": ["Google Analytics 4", "Dots"],
     "gsc": ["Google Search Console", "Dots"],
 }
@@ -30,16 +30,16 @@ def _proposal(need, choices, weekday):
     names = [need["preferred"]] if need["preferred"] else _PICKS[kind]
     primary = names[0]
     linked = workflow.pick(need, choices, weekday)
-    if linked and kind != "github":
+    if linked and kind not in PUBLIC:
         return {
             "name": linked["name"],
             "reason": "有符合欄位與排程的已驗證資料，允許沿用後即可更新，無需再次派工。",
             "alternatives": [name for name in names if name != linked["name"]],
         }
-    if kind == "github":
-        if primary != "GitHub":
+    if kind in PUBLIC:
+        if primary != NAMES[kind]:
             raise Problem(
-                "公開專案使用內建 GitHub 唯讀來源。若要指定其他代理，請改用它的日報。"
+                f"{NAMES[kind]} 的公開數字由看板直接讀取，不需要指定 Agent。"
             )
         reason = "公開資料直接讀取，無需登入或額外 Agent。"
     elif kind in ("gsc", "ga4") and not need["preferred"]:
@@ -70,7 +70,7 @@ def propose(relay, body, demo=False):
     else:
         check_keys(body, "goal timezone")
         goal, requested = layouts.presentation(body.get("goal"))
-        plan = planner.parse_goal(goal, body.get("timezone", "Asia/Taipei"))
+        plan = planner.parse_goal(goal, body.get("timezone") or zones.local())
         selected = selected or requested
     with relay.db() as db:
         choices = {} if demo else workflow.candidates(db, relay.clock())
@@ -94,8 +94,10 @@ def _create(relay, plan, demo=False, layout=None):
     return {**result, **_summary(relay, bid)}
 
 
-def create(relay, body):
+def create(relay, body, check=False):
     plan = propose(relay, body)
+    if check:
+        public.verify(plan["needs"], relay.clock())
     layout = body.get("layout") if plan["layout"].get("auto") else plan["layout"]
     return _create(relay, plan, layout=layout)
 
@@ -171,11 +173,15 @@ def bind(relay, sid, creds, multi=False):
             raise Problem("僅正式自動看板可對接 Agent。")
         need = json.loads(before["need"])
         need["target"] = before["target"] or need["target"]
-        if need["kind"] == "github":
-            raise Problem("公開 GitHub 專案不需綁定。")
+        if need["kind"] in PUBLIC:
+            raise Problem("公開資料不需綁定。")
     creds = dict(creds)
     profile = _discover(creds, need)
     driver = creds["provider"]
+    if driver == "csv" and (missing := set(need["metrics"]) - set(profile["metrics"])):
+        fields = BUILTIN.get(need["kind"], planner.SOCIAL_FIELDS)
+        names = "、".join(fields[key][0] for key in need["metrics"] if key in missing)
+        raise Problem(f"CSV 缺少這些欄位：{names}。請在第一列加上欄位名稱。")
     candidate = {
         **profile,
         "id": driver,
@@ -285,13 +291,13 @@ def reuse(relay, bid):
 
 def _extend(relay, db, bid, plan, goal):
     extra = planner.parse_goal(goal, plan["timezone"])
-    existing = {n["kind"]: n for n in plan["needs"]}
-    generated_title = plan["title"] == "、".join(planner.KINDS[k] for k in existing)
+    existing = {planner.identity(n): n for n in plan["needs"]}
+    generated_title = plan["title"] == planner.title(plan["needs"])
     now = relay.clock()
     choices = workflow.candidates(db, now, bid)
     due = workflow.calendar(plan, now)[1].isoformat()
     for need in extra["needs"]:
-        old = existing.get(need["kind"])
+        old = existing.get(planner.identity(need))
         if old:
             if not set(need["metrics"]) <= set(old["metrics"]) or any(
                 need[key] and need[key] != old[key] for key in ("target", "preferred")
@@ -306,7 +312,7 @@ def _extend(relay, db, bid, plan, goal):
             :12
         ]
         if generated_title:
-            plan["title"] = "、".join(planner.KINDS[n["kind"]] for n in plan["needs"])
+            plan["title"] = planner.title(plan["needs"])
         db.execute(
             "UPDATE boards SET title=?,updated=? WHERE id=?",
             (plan["title"], now.isoformat(), bid),
@@ -319,7 +325,7 @@ def _revise(relay, db, row, changes):
         layouts.save(db, row["board"], changes.pop("layout"))
         if not changes:
             return
-    check_keys(changes, "daily_at weekday drop_pct window_days notify add_goal")
+    check_keys(changes, "daily_at weekday timezone drop_pct window_days notify add_goal")
     if not changes:
         raise Problem("請指定要修改的時間、比較方式或提醒條件。")
     old = json.loads(row["body"])
@@ -332,7 +338,9 @@ def _revise(relay, db, row, changes):
         _extend(relay, db, row["board"], new, changes["add_goal"])
     if old == new:
         return
-    changed = any(old[k] != new[k] for k in ("daily_at", "weekday"))
+    changed = any(old[k] != new[k] for k in ("daily_at", "weekday", "timezone"))
+    if old["timezone"] != new["timezone"]:
+        db.execute("UPDATE boards SET timezone=? WHERE id=?", (new["timezone"], row["board"]))
     due = workflow.calendar(new, now)[1].isoformat()
     db.execute(
         "UPDATE plans SET version=version+1,body=?,first_due=? WHERE board=?",
@@ -375,7 +383,7 @@ def control(relay, bid, action, body=None):
     result = _summary(relay, bid)
     if any(r["driver"] == "grok" for r in result["automation"]["roles"]):
         result["remote_action"] = (
-            "Grok Bot 的原廠排程獨立運作。請從管理連線按對應動作並在 Grok Bot 送出確認。"
+            "Grok Bot 的原廠排程獨立運作。請從看板設定按對應動作並在 Grok Bot 送出確認。"
         )
         result["setup_url"] = setup_url(relay, bid)
     elif action == "revise" and "add_goal" in body:
