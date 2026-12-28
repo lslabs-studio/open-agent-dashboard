@@ -13,6 +13,8 @@ from urllib.parse import unquote
 
 from playwright.sync_api import expect, sync_playwright
 
+from tests import open_browser
+
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
@@ -60,10 +62,7 @@ class SetupFlow(unittest.TestCase):
             encoding="utf-8",
         )
         tools = self.enterContext(sync_playwright())
-        self.browser = tools.chromium.launch(
-            args=["--lang=zh-TW"], executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
-            headless=True,
-        )
+        self.browser = open_browser(tools)
         self.addCleanup(self.browser.close)
 
     def check_layout(self, page, stage):

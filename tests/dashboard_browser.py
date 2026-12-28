@@ -2,12 +2,13 @@
 
 import csv
 import json
-import os
 import runpy
 import unittest
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+
+from tests import open_browser
 
 ASSETS = Path(__file__).resolve().parents[1] / "board" / "static"
 
@@ -146,10 +147,7 @@ class DashboardBrowserTest(unittest.TestCase):
     def setUpClass(cls):
         runtime = sync_playwright().start()
         cls.addClassCleanup(runtime.stop)
-        cls.browser = runtime.chromium.launch(
-            args=["--lang=zh-TW"], executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
-            headless=True,
-        )
+        cls.browser = open_browser(runtime)
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):

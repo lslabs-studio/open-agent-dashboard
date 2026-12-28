@@ -98,13 +98,17 @@ def _windows_connect(conn):
     conn.sock.settimeout(1)
 
 
+class NotAnswering(RuntimeError):
+    """The port accepts nothing yet, or its service is stuck."""
+
+
 def healthy():
     try:
         result = api("/health")
     except (ConnectionRefusedError, ConnectionResetError, ConnectionAbortedError):
         return False
     except TimeoutError as exc:
-        raise RuntimeError("本機服務回應逾時，請檢查連接埠或服務狀態。") from exc
+        raise NotAnswering("本機服務回應逾時，請檢查連接埠或服務狀態。") from exc
     if result == {"service": "lslabs-relay", "protocol": 1}:
         raise RuntimeError("舊版仍在執行，請先從原版本停止服務。")
     if result != {"service": "open-agent-dashboard", "protocol": 1}:
@@ -140,8 +144,11 @@ def ensure_running():
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         time.sleep(0.05)
-        if healthy():
-            return _check_version()
+        try:
+            if healthy():
+                return _check_version()
+        except NotAnswering:
+            pass  # Still starting. The deadline decides when to give up.
         if proc.poll() is not None:
             break
     raise RuntimeError("啟動失敗，請檢查 OpenAgent Dashboard 資料目錄的 service.log。")

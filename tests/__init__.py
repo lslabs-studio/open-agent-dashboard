@@ -1,10 +1,22 @@
 """Keep every test offline and independent of this computer's language and time zone."""
 
 import os
+import tempfile
 from unittest import mock
 
 os.environ.update(TZ="Asia/Taipei", LC_ALL="zh_TW.UTF-8")
+# macOS reaches its temporary folder through a link, which file sources refuse on purpose.
+tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
 
 from board import connectors, public
 
 mock.patch.object(public, "_once", side_effect=connectors.ConnectorError("offline in tests")).start()
+
+
+def open_browser(tools):
+    """Chromium that reads Traditional Chinese. macOS ignores the --lang switch."""
+    path = os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH")
+    browser = tools.chromium.launch(args=["--lang=zh-TW"], executable_path=path, headless=True)
+    new_page = browser.new_page
+    browser.new_page = lambda **options: new_page(**{"locale": "zh-TW", **options})
+    return browser

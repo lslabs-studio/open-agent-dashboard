@@ -10,6 +10,7 @@ from html import escape as esc
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 
 from . import automation, connectors, consent, i18n, lifecycle
@@ -459,8 +460,16 @@ class Handler(BaseHTTPRequestHandler):
         )
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # The standard class looks up this computer's name between bind and listen.
+        # On macOS that can take seconds, and connections hang instead of being refused.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def create_server(relay, port):
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    srv = Server(("127.0.0.1", port), Handler)
     srv.view_key = secrets.token_bytes(32)
     srv.relay = relay
     return srv
