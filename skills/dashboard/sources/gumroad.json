@@ -1,0 +1,88 @@
+{
+ "id": "gumroad",
+ "name": "Gumroad",
+ "about": "Sales and income of your Gumroad products",
+ "words": [
+  "gumroad",
+  "digital",
+  "product",
+  "ebook",
+  "sales",
+  "數位商品",
+  "电子书",
+  "電子書"
+ ],
+ "effort": "key",
+ "minutes": 3,
+ "hosts": [
+  "api.gumroad.com"
+ ],
+ "auth": {
+  "type": "key",
+  "header": "Authorization: Bearer {key}",
+  "open": "https://gumroad.com/settings/advanced",
+  "steps": [
+   "Sign in to Gumroad if asked. Scroll to Applications.",
+   "Create an application: name it Dashboard and put http://127.0.0.1 as the redirect address.",
+   "Open it, choose read-only access if it asks, and press Generate access token.",
+   "Copy the access token."
+  ],
+  "can": "see your products and sales",
+  "cannot": "change products or refund, when read-only was chosen",
+  "revoke": "https://gumroad.com/settings/advanced, then delete the application"
+ },
+ "metrics": {
+  "revenue": {
+   "label": "Revenue",
+   "kind": "sum",
+   "good": "up",
+   "unit": "currency:USD"
+  },
+  "sales": {
+   "label": "Sales",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "test": "https://api.gumroad.com/v2/sales",
+ "requests": [
+  {
+   "url": "https://api.gumroad.com/v2/sales?after={start}",
+   "rows": "sales",
+   "day": "created_at",
+   "events": true,
+   "where": {
+    "refunded": [
+     false,
+     null
+    ]
+   },
+   "values": {
+    "revenue": {
+     "path": "price",
+     "op": "sum",
+     "times": 0.01
+    },
+    "sales": {
+     "op": "count"
+    }
+   },
+   "list": {
+    "title": "Best sellers",
+    "name": "product_name",
+    "metric": "revenue",
+    "value": {
+     "path": "price",
+     "times": 0.01
+    }
+   },
+   "next": {
+    "style": "cursor",
+    "param": "page_key",
+    "path": "next_page_key",
+    "max": 60
+   }
+  }
+ ],
+ "docs": "https://gumroad.com/api"
+}

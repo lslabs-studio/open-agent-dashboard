@@ -1,0 +1,58 @@
+{
+ "id": "exchange-rate",
+ "name": "Exchange rate",
+ "about": "How much one currency is worth in another, day by day",
+ "called": "{from} → {to}",
+ "words": [
+  "currency",
+  "exchange",
+  "rate",
+  "usd",
+  "eur",
+  "jpy",
+  "twd",
+  "travel",
+  "匯率",
+  "汇率",
+  "日圓",
+  "美金",
+  "外幣",
+  "為替",
+  "レート"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "api.frankfurter.dev"
+ ],
+ "params": {
+  "from": {
+   "ask": "From which currency?",
+   "example": "USD",
+   "pattern": "[A-Z]{3}"
+  },
+  "to": {
+   "ask": "To which currency?",
+   "example": "TWD",
+   "pattern": "[A-Z]{3}"
+  }
+ },
+ "metrics": {
+  "rate": {
+   "label": "1 {from}",
+   "kind": "level",
+   "good": "none",
+   "unit": "{to}"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.frankfurter.dev/v2/rates?base={from}&quotes={to}&from={start}",
+   "rows": "",
+   "day": "date",
+   "values": {
+    "rate": "rate"
+   }
+  }
+ ]
+}

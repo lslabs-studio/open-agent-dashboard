@@ -65,7 +65,7 @@ class IdentityTest(unittest.TestCase):
         self.assertEqual(list(json.loads(cfg)["mcpServers"]), ["open-agent-dashboard"])
 
     def test_launch_messages_use_current_name(self):
-        for path in ("OpenAgentDashboard.cmd", "board/static/index.html", "OpenAgentDashboard-Preview.html"):
+        for path in ("OpenAgentDashboard.cmd", "skills/dashboard/assets/studio/index.html", "OpenAgentDashboard-Preview.html"):
             text = (lifecycle.ROOT / path).read_text(encoding="utf-8")
             self.assertIn("OpenAgent Dashboard", text)
             self.assertNotIn("Relay", text)

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .spec import Problem, check_keys, dump
 
-CATALOG = json.loads((Path(__file__).parent / "static/templates.json").read_text(encoding="utf-8"))
+CATALOG = json.loads((Path(__file__).resolve().parents[1] / "skills/dashboard/assets/studio/templates.json").read_text(encoding="utf-8"))
 PRESETS = CATALOG["presets"]
 VIEWS = CATALOG["views"]
 

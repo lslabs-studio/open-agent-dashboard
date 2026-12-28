@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<title>See your own numbers on one page</title>
+<meta name="description" content="Paste a spreadsheet and get a page with your own numbers. Nothing is uploaded.">
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--ink:#14181f;--soft:#5a6472;--line:#d5dbe3;--mark:#1f5fe0;--bad:#b3261e;--button:#14181f;--button-ink:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101318;--surface:#181c23;--ink:#eef1f5;--soft:#a0aab8;--line:#343c48;--mark:#6a9bff;--bad:#ff9d94;--button:#eef1f5;--button-ink:#14181f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Hiragino Sans","Noto Sans CJK TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 20px 64px}
+nav{display:flex;justify-content:flex-end}select{font:inherit;font-size:15px;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.18;letter-spacing:-.02em;margin:24px 0 12px;text-wrap:balance}h2{font-size:21px;line-height:1.35;margin:0 0 8px}
+p{margin:0 0 16px}.soft{color:var(--soft)}
+textarea{width:100%;height:172px;font:15px/1.5 ui-monospace,Consolas,monospace;color:inherit;background:var(--surface);border:2px dashed var(--line);border-radius:14px;padding:16px;resize:vertical}
+textarea:focus,.over textarea{outline:0;border:2px solid var(--mark)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+button,.pick{font:inherit;font-weight:600;border:0;border-radius:10px;background:var(--button);color:var(--button-ink);padding:10px 18px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center}
+.plain{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+:focus-visible,.pick:focus-within{outline:3px solid var(--mark);outline-offset:2px}.pick input{position:absolute;opacity:0;width:1px}
+#problem{color:var(--bad);font-weight:600}
+.next{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--line);padding:22px 24px;margin:20px 0}
+pre{font:inherit;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+#result:focus{outline:0}#result{max-width:1120px;margin:0 auto;padding:16px 20px 64px}iframe{width:100%;border:0;border-radius:16px;box-shadow:0 0 0 1px var(--line);height:80vh;display:block}
+ul{padding-left:1.2em;margin:0}a{color:inherit}
+</style>
+</head>
+<body>
+<main id="start">
+<nav><select id="lang" aria-label="Language"><option value="en">English</option><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option></select></nav>
+<h1 data-t="title"></h1><p data-t="lead"></p>
+<label for="cells"><h2 data-t="paste"></h2></label><p class="soft" data-t="need"></p>
+<textarea id="cells" spellcheck="false"></textarea>
+<div id="problem" role="alert"></div><div class="acts" id="order" hidden><button class="plain" data-order="dmy" data-t="dmy"></button><button class="plain" data-order="mdy" data-t="mdy"></button></div>
+<div class="acts"><button id="go" data-t="go"></button><label class="plain pick"><span data-t="file"></span><input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx"></label><button class="plain" id="sample" data-t="sample"></button></div>
+<p class="soft" data-t="private"></p>
+</main>
+<div id="result" tabindex="-1" hidden>
+<div class="acts"><button class="plain" id="back" data-t="back"></button><button class="plain" id="save" data-t="save"></button></div>
+<p id="lost" class="soft"></p>
+<iframe id="page" title="Dashboard"></iframe>
+<section class="next"><h2 data-t="more"></h2><p data-t="why"></p><pre id="line"></pre><div class="acts"><button id="copy" data-t="copy"></button></div><p data-t="where"></p><ul class="soft"><li data-t="claude"></li><li data-t="chatgpt"></li></ul></section>
+</div>
+<script>
+const WORDS={"date": "date|day|time|日期|日付|時間|时间|fecha|datum|data|天|날짜|일자|дата|ngày|tanggal|tarih|วันที่|التاريخ", "not_added": "(?\u003c![a-z])(?:rates?|ratios?|avg|average|mean|prices?|ratings?|scores?|temp|temperature|weight)(?![a-z])|%|率|平均|單價|单价|評分|评分|體重|体重|溫度|温度|単価|가격|단가|평균|체중|몸무게|온도|평점|(?\u003c!\\w)(?:precio|preis|gewicht|durchschnitt|prix|poids|moyenne|peso|prezzo|preço|media|média|promedio|цена|вес|средн\\w*|giá|cân nặng|harga|berat|fiyat|kilo|cena|waga|prijs|ราคา|น้ำหนัก|سعر|وزن)(?!\\w)", "level": "(?\u003c![a-z])(?:balance|stock|cumulative|running total)(?![a-z])|餘額|余额|庫存|库存|残高|累計|累计|累積|累积|잔액|잔고|재고|누적|(?\u003c!\\w)(?:saldo|kontostand|bestand|solde|остаток|баланс|số dư|stok|bakiye|ยอดคงเหลือ|الرصيد)(?!\\w)", "crowd": "follower|subscriber|member|(?\u003c![a-z])(?:fans|stars)(?![a-z])|粉絲|粉丝|訂閱|订阅|會員|会员|フォロワー|登録者|팔로워|구독자|seguidores|abonnenten|abonnés|iscritti|подписчик|người theo dõi|pengikut|takipçi|ผู้ติดตาม|متابع", "names": "(?\u003c![a-z])(?:id|ids|zip|postal|postcode|phone|tel|mobile|sku|barcode|year|week|month)(?![a-z])|(?:order|invoice|receipt|transaction|account|customer)\\s*(?:no\\.?|number|#)(?![a-z])|(?\u003c!\\w)(?:nr|nº|n°|rechnungsnr|código postal|plz|teléfono|téléphone|telefon|jahr|woche|monat|año|semana|mes|ano|mês|année|semaine|mois)(?!\\w)|번호|전화|우편|編號|编号|單號|单号|電話|电话|手機|手机|郵遞|邮编|統編|番号|年份|週次|周次", "sign": "(?:NT|US|HK|AU|CA|S|R)?[$€£¥￥₩₹฿₫₺₪₽₴₱]|NTD|USD|EUR|TWD|JPY|CNY|GBP|RMB|KRW|VND|IDR|CHF|BRL|PLN|SEK|NOK|DKK|INR|THB|HKD|SGD|Rp|zł|Kč|kr|원|บาท|円", "tail": "kgs?|lbs?|km|cm|mm|ml|g|hrs?|hours?|mins?|minutes?|h|steps|公斤|公里|小時|小时|分鐘|分钟|步|杯|人|次|件|個|个|本|回", "fresh": "(?\u003c![a-z])(?:new|gained|net|daily)(?![a-z])|新增|增加|新規", "price": "(?\u003c![a-z])prices?(?![a-z])", "item": "(?\u003c![a-z])(?:items?|products?|description|category|store|shop|merchant|payee)(?![a-z])|品項|品项|項目|项目|商品|類別|类别|分類|分类|店家", "total": "(?\u003c![a-z])(?:total|subtotal|sum|average|avg)(?![a-z])|合計|合计|小計|小计|總計|总计|平均|합계|총계|소계|(?\u003c!\\w)(?:summe|gesamt|suma|soma|somme|totale|итого|всего|tổng|jumlah|toplam|razem|totaal|รวม|المجموع|الإجمالي)(?!\\w)", "status": "^(?:(?:payment|financial|order)?\\s*status|狀態|状态|付款狀態|付款状态|상태|결제 ?상태|ステータス|estado|statut|stato|статус|trạng thái|durum)$", "failed": "^(?:fail|cancel|void|declin|expired|失敗|失败|取消|已取消|キャンセル|실패|취소|fallid|cancelad|falha|storn|fehlgeschlagen|abgebrochen|échou|annul|annullat|fallit|отмен|неуда|hủy|thất bại|gagal|batal|iptal|başarısız)", "items": "publish|發佈|發布|发布|公開日", "signs": {"$": "USD", "US$": "USD", "NT$": "TWD", "HK$": "HKD", "AU$": "AUD", "CA$": "CAD", "S$": "SGD", "R$": "BRL", "€": "EUR", "£": "GBP", "¥": "JPY", "￥": "JPY", "₩": "KRW", "₹": "INR", "฿": "THB", "₫": "VND", "RP": "IDR", "ZŁ": "PLN", "₺": "TRY", "₪": "ILS", "₽": "RUB", "₴": "UAH", "₱": "PHP", "KČ": "CZK", "원": "KRW", "บาท": "THB", "NTD": "TWD", "RMB": "CNY", "円": "JPY", "USD": "USD", "EUR": "EUR", "TWD": "TWD", "JPY": "JPY", "CNY": "CNY", "GBP": "GBP", "KRW": "KRW", "VND": "VND", "IDR": "IDR", "CHF": "CHF", "BRL": "BRL", "PLN": "PLN", "SEK": "SEK", "NOK": "NOK", "DKK": "DKK", "INR": "INR", "THB": "THB", "HKD": "HKD", "SGD": "SGD"}, "mainland": "[营销业额单费访订类时间计进]", "months": ["january januar janvier januari enero gennaio janeiro styczeń stycznia ocak январь января січень січня มกราคม ม.ค. يناير", "february februar février februari febrero febbraio fevereiro luty lutego şubat февраль февраля лютий лютого กุมภาพันธ์ ก.พ. فبراير", "march märz maerz mars marzo março maart mrt maret marzec marca mart март марта березень березня มีนาคม มี.ค. مارس", "april avril abril aprile kwiecień kwietnia nisan апрель апреля квітень квітня เมษายน เม.ย. أبريل ابريل", "may mai mayo maggio maio mei maj maja mayıs май мая травень травня พฤษภาคม พ.ค. مايو", "june juni juin junio giugno junho czerwiec czerwca haziran июнь июня червень червня มิถุนายน มิ.ย. يونيو", "july juli juillet julio luglio julho lipiec lipca temmuz июль июля липень липня กรกฎาคม ก.ค. يوليو", "august août agosto augustus augusti agustus sierpień sierpnia ağustos август августа серпень серпня สิงหาคม ส.ค. أغسطس", "september septembre septiembre setiembre settembre setembro sept. wrzesień września eylül сентябрь сентября вересень вересня กันยายน ก.ย. سبتمبر", "october oktober octobre octubre ottobre outubro październik października ekim октябрь октября жовтень жовтня ตุลาคม ต.ค. أكتوبر", "november novembre noviembre novembro listopad listopada kasım ноябрь ноября พฤศจิกายน พ.ย. نوفمبر", "december dezember décembre diciembre dicembre dezembro desember grudzień grudnia aralık декабрь декабря грудень грудня ธันวาคม ธ.ค. ديسمبر"], "zeros": [1632, 1776, 2406, 3664, 65296], "weekdays": "mo|di|mi|do|fr|sa|so|lun|mar|mer|jeu|ven|sam|dim|mi[eé]|jue|vie|s[aá]b|dom|seg|ter|qua|qui|sex|gio|ma|wo|vr|za|zo|пн|вт|ср|чт|пт|сб|вс|пон|вто|сре|чет|пят|суб|вос|pon|wt|śr|czw|pt|sob|nie|pzt|sal|çar|per|cum|cmt|paz|sen|sel|rab|kam|jum|min|t[2-7]|cn", "less": "cost|expense|spen[dt]|spending|debt|complaint|refund|花費|花费|支出|成本|開銷|开销|費用|费用|退款|負債|経費|出費|비용|지출|환불|gasto|coste|kosten|ausgaben|dépense|coût|spes[ae]|despesa|custos?(?!m)|расход|затрат|chi phí|chi tiêu|biaya|pengeluaran|gider|harcama|koszt|wydatk|ค่าใช้จ่าย|المصروفات", "more": "sale|revenue|income|order|customer|visitor|booking|profit|view|follower|subscriber|download|signup|step|savings|業績|业绩|營收|营收|營業額|营业额|銷售|销售|收入|訂單|订单|客人|來客|訪客|访客|獲利|利润|粉絲|粉丝|步數|步数|売上|来客|存款|매출|판매|수입|주문|방문자|고객|(?\u003c!in)venta|ingreso|pedido|visita|umsatz|einnahme|bestellung|besucher|vente|chiffre d.affaires|recette|commande|visiteur|vendit|incass|ordini|venda|receita|faturamento|выручк|продаж|доход|заказ|doanh thu|đơn hàng|penjualan|pendapatan|pesanan|satış|gelir|ciro|sipariş|sprzedaż|przych|zamówie|omzet|verkoop|ยอดขาย|รายได้|المبيعات|الإيرادات", "codes": {"usd": "USD", "$": "USD", "us$": "USD", "eur": "EUR", "€": "EUR", "gbp": "GBP", "£": "GBP", "jpy": "JPY", "twd": "TWD", "ntd": "TWD", "nt$": "TWD", "新台幣": "TWD", "台幣": "TWD", "cny": "CNY", "rmb": "CNY", "人民币": "CNY", "日圓": "JPY", "円": "JPY"}},PAGE="\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n\u003cmeta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:\">\n\u003cmeta name=\"robots\" content=\"noindex\">\n\u003ctitle>Dashboard\u003c/title>\n\u003clink rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f5fe0'/%3E%3Cpath d='M7 21l6-7 5 4 7-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\">\n\u003cstyle>\n:root{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--ink:#14181f;--soft:#5a6472;--line:#e3e7ec;--mark:#1f5fe0;--past:#b9c4d2;--wash:#1f5fe014;\n--good:#0b6e3c;--good-bg:#e3f4ea;--bad:#b3261e;--bad-bg:#fdeae8;--flat-bg:#eceff3;--button:#14181f;--button-ink:#fff}\n@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101318;--surface:#181c23;--ink:#eef1f5;--soft:#a0aab8;--line:#2a303a;--mark:#6a9bff;--past:#4a5564;--wash:#6a9bff1f;\n--good:#6fd39b;--good-bg:#173325;--bad:#ff9d94;--bad-bg:#3d1f1d;--flat-bg:#262c36;--button:#eef1f5;--button-ink:#14181f}}\n:root:is([data-look=dark],[data-look=screen]){color-scheme:dark;--bg:#101318;--surface:#181c23;--ink:#eef1f5;--soft:#a0aab8;--line:#2a303a;--mark:#6a9bff;--past:#4a5564;--wash:#6a9bff1f;\n--good:#6fd39b;--good-bg:#173325;--bad:#ff9d94;--bad-bg:#3d1f1d;--flat-bg:#262c36;--button:#eef1f5;--button-ink:#14181f}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,\"Segoe UI\",\"PingFang TC\",\"Microsoft JhengHei\",\"Hiragino Sans\",\"Noto Sans CJK TC\",sans-serif;-webkit-font-smoothing:antialiased}\nbutton,summary{font:inherit;cursor:pointer}\n:focus-visible{outline:3px solid var(--mark);outline-offset:2px;border-radius:6px}\nmain{max-width:1040px;margin:0 auto;padding:24px 24px 56px}\nheader{display:flex;align-items:center;justify-content:space-between;gap:16px}\nheader p{margin:0;font-weight:600;overflow-wrap:anywhere}\n.button{border:0;border-radius:10px;background:var(--button);color:var(--button-ink);font-weight:600;padding:10px 18px;min-height:44px;white-space:nowrap}\n.button.plain{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}\nh1{font-size:clamp(28px,5.2vw,46px);line-height:1.18;letter-spacing:-.02em;font-weight:680;margin:44px 0 12px;max-width:21em;text-wrap:balance;overflow-wrap:anywhere}\n.under{color:var(--soft);margin:0 0 32px;max-width:60em}\n.flag{background:var(--flat-bg);border-radius:10px;padding:10px 14px;margin:20px 0 0;font-weight:600}\n.rows{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line)}\n.row{display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,1.9fr);gap:8px 36px;padding:24px 28px;border-top:1px solid var(--line)}\n.row:first-child{border-top:0}\n.row h2{font-size:16px;line-height:1.35;margin:0;font-weight:600;overflow-wrap:anywhere}\n.from{color:var(--soft);font-size:14px;overflow-wrap:anywhere}\n.value{font-size:36px;line-height:1.15;letter-spacing:-.02em;font-weight:680;margin:12px 0 6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}\n.value small{display:inline-block;font-size:16px;font-weight:500;color:var(--soft);letter-spacing:0;margin-inline-start:5px}\n.pill{display:inline-block;border-radius:7px;padding:2px 9px;font-weight:650;font-size:15px;background:var(--flat-bg);font-variant-numeric:tabular-nums}\n.pill.good{background:var(--good-bg);color:var(--good)}.pill.bad{background:var(--bad-bg);color:var(--bad)}\n.note{color:var(--soft);font-size:14px;margin:6px 0 0}.note.bad{color:var(--bad)}\n.plot{position:relative;min-width:0;align-self:center}\n.plot svg{direction:ltr;display:block;width:100%;height:150px;overflow:visible;touch-action:pan-y}\n.plot text{fill:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}\n.tip{position:absolute;top:-10px;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:5px 10px;font-size:14px;white-space:nowrap;transform:translateX(-50%);font-variant-numeric:tabular-nums}\n.first{border:1px dashed var(--past);border-radius:12px;color:var(--soft);padding:22px;font-size:15px}\ndetails{grid-column:1/-1;font-size:14px}summary{color:var(--soft);width:max-content;padding:4px 0}\n.table{max-height:260px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px}\ntable{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:6px 14px;border-top:1px solid var(--line);font-weight:400}td{text-align:right}tr:first-child>*{border-top:0}\n.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;margin-top:20px}\n.list{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:22px 28px}\n.list h2{font-size:16px;margin:0 0 14px}\n.list ol{list-style:none;margin:0;padding:0}.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:7px 0;font-size:15px}\n.list li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list li span:nth-child(2){font-variant-numeric:tabular-nums;font-weight:600}\n.bar{grid-column:1/-1;height:6px;border-radius:0 4px 4px 0;background:var(--mark);min-width:2px}\nfooter{color:var(--soft);font-size:14px;margin-top:32px;display:grid;gap:6px;max-width:62em}footer p{margin:0}footer a{color:inherit}\ndialog{border:0;border-radius:18px;background:var(--surface);color:var(--ink);padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}\ndialog::backdrop{background:#0a0d1299}\n.sheet{padding:24px;display:grid;gap:18px}.sheet h2{margin:0;font-size:22px}.sheet p{margin:0;color:var(--soft)}\n.sheet canvas{width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--line)}\n.picks{display:flex;flex-wrap:wrap;gap:4px 20px}.picks label{display:flex;align-items:center;gap:8px;min-height:36px}.picks input{width:18px;height:18px;accent-color:var(--mark)}\n.acts{display:flex;flex-wrap:wrap;gap:10px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center}\n.sheet pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:12px;padding:14px 16px;font:14px/1.55 inherit;font-family:inherit}\n@media (max-width:700px){main{padding:16px 16px 40px}h1{margin-top:32px}.row{grid-template-columns:minmax(0,1fr);padding:20px 18px}.list{padding:20px 18px}}\n[data-look=screen] :is(#share,details,footer,.lists){display:none}\n[data-look=screen] main{max-width:none;min-height:100vh;padding:3vh 3vw;display:flex;flex-direction:column}\n[data-look=screen] h1{font-size:clamp(32px,4vw,84px);margin:2vh 0 1vh;max-width:none}[data-look=screen] :is(header p,.under){font-size:clamp(16px,1.3vw,28px)}\n[data-look=screen] .rows{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30vw),1fr));gap:1.5vw;background:none;box-shadow:none}\n[data-look=screen] .row{background:var(--surface);border:0;border-radius:18px;grid-template-columns:minmax(0,1fr);align-content:space-between;padding:1.6vw}\n[data-look=screen] .row h2{font-size:clamp(18px,1.6vw,34px)}[data-look=screen] .value{font-size:clamp(40px,4.6vw,100px)}[data-look=screen] :is(.pill,.value small){font-size:clamp(16px,1.6vw,34px)}\n[data-look=screen] :is(.from,.note){font-size:clamp(14px,1vw,22px)}[data-look=screen] .value small{display:block;margin:0;line-height:1.4}\n[data-look=screen][data-tight] h1{font-size:clamp(28px,2.8vw,60px);margin:1vh 0 .5vh}[data-look=screen][data-tight] .under{margin-bottom:2vh}[data-look=screen][data-tight] .row{padding:1vw 1.4vw}\n[data-look=screen][data-tight] .value{font-size:clamp(30px,2.9vw,64px);margin:.6vh 0 .3vh}[data-look=screen][data-tight] :is(.pill,.value small){font-size:clamp(14px,1.05vw,24px)}[data-look=screen][data-tight] .plot svg{height:9.5vh}\n@media print{.button,details,dialog{display:none}body{background:#fff}.row,.list{break-inside:avoid}}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cmain>\n\u003cheader>\u003cp id=\"title\">\u003c/p>\u003cbutton class=\"button\" id=\"share\">\u003c/button>\u003c/header>\n\u003cdiv id=\"flag\">\u003c/div>\n\u003ch1 id=\"headline\">\u003c/h1>\n\u003cp class=\"under\" id=\"under\">\u003c/p>\n\u003csection class=\"rows\" id=\"rows\">\u003c/section>\n\u003csection class=\"lists\" id=\"lists\">\u003c/section>\n\u003cfooter id=\"foot\">\u003c/footer>\n\u003c/main>\n\u003cdialog id=\"sheet\">\u003cdiv class=\"sheet\">\n\u003cdiv class=\"top\">\u003ch2 id=\"s-title\">\u003c/h2>\u003cbutton class=\"button plain\" id=\"s-close\">\u003c/button>\u003c/div>\n\u003ccanvas id=\"card\" width=\"1200\" height=\"675\">\u003c/canvas>\n\u003cdiv class=\"picks\" id=\"s-picks\">\u003c/div>\n\u003cdiv class=\"acts\">\u003cbutton class=\"button\" id=\"s-save\">\u003c/button>\u003cbutton class=\"button plain\" id=\"s-image\">\u003c/button>\u003c/div>\n\u003cp id=\"s-why\">\u003c/p>\u003cpre id=\"s-text\">\u003c/pre>\n\u003cdiv class=\"acts\">\u003cbutton class=\"button plain\" id=\"s-copy\">\u003c/button>\u003c/div>\n\u003c/div>\u003c/dialog>\n\u003cscript>\nconst D=/*DATA*/null;\nconst T={\nen:{until:d=>`, up to ${d}`,share:'Share',close:'Close',up:(n,p)=>`${n} up ${p}`,down:(n,p)=>`${n} down ${p}`,join:'. ',end:'.',steady:w=>`A steady ${w} days. Nothing moved more than 1%.`,rest:'Everything else moved less',wasago:(v,n)=>`${n} days earlier: ${v}`,first:'Your first numbers are in.',now:(n,v)=>`${n}: ${v}`,\n under:(w,t)=>`Last ${w} days compared with the ${w} days before. Updated ${t}.`,under2:t=>`The newest entry compared with the one before. Updated ${t}.`,still:'Steady. Nothing moved more than 1%.',part:(n,a,b)=>`${n}: numbers on ${a} day${a===1?'':'s'}, against ${b} the period before.`,each:n=>`${n} per day`,wason:(v,d)=>`${d}: ${v}`,ask:' Ask your AI to check this source.',total:n=>`in ${n} day${n===1?'':'s'}`,perday:'per day',avg:n=>`${n}-day average`,level:d=>`on ${d}`,today:'so far today',\n was:v=>`Was ${v}`,wasday:v=>`Was ${v} per day. Compared per day, because the two periods have a different number of days.`,todayso:v=>`Today so far: ${v}`,\n new:'Not enough days to compare yet. That fills in by itself.',gap:'Not compared: some days are missing.',zero:'The period before was zero.',empty:'No numbers yet. The first ones come with the next refresh.',\n stale:d=>`Nothing newer than ${d}.`,error:'The last update did not work, so these are the numbers from before. Ask your AI to check this source.',\n start:'The line starts here. The next day adds the second point.',every:'See all numbers',flag:'Example. These numbers are made up.',\n local:'This page is a file on your computer. It only contacted the sources above. Your AI sees the numbers when it checks them or answers your questions.',tell:'To change anything, tell your AI. For example: “add my newsletter”, “make it dark” or “tell me if sales drop 20%”.',made:'Made with',\n stitle:'Share this',real:'Show the real numbers',save:'Save picture',image:'Copy picture',copied:'Copied',why:'Friends can have their own. They paste this into Claude (Code) or ChatGPT (Codex) on their computer:',copy:'Copy text',card:'I gave my AI one link. It built this.',just:'just started',alert:p=>`Got worse by ${p}% or more`},\n'zh-TW':{until:d=>`，到 ${d}`,share:'分享',close:'關閉',up:(n,p)=>`${n}多了 ${p}`,down:(n,p)=>`${n}少了 ${p}`,join:'，',end:'。',steady:w=>`這 ${w} 天很平穩，變動都在 1% 以內。`,rest:'其他變動更小',wasago:(v,n)=>`${n} 天前是 ${v}`,first:'第一批數字到了。',now:(n,v)=>`${n}：${v}`,\n under:(w,t)=>`最近 ${w} 天和前 ${w} 天相比。${t} 更新。`,under2:t=>`最新一筆和前一筆相比。${t} 更新。`,still:'很平穩，變動都在 1% 以內。',part:(n,a,b)=>`${n}這段期間有 ${a} 天的數字，前一段有 ${b} 天。`,each:n=>`${n}平均每天`,wason:(v,d)=>`${d} 是 ${v}`,ask:'請你的 AI 檢查這個來源。',total:n=>`${n} 天合計`,perday:'平均每天',avg:n=>`${n} 天平均`,level:d=>`${d} 的數字`,today:'今天到目前為止',\n was:v=>`之前是 ${v}`,wasday:v=>`之前平均每天 ${v}。兩段期間有資料的天數不同，所以用每天平均來比。`,todayso:v=>`今天到目前為止 ${v}`,\n new:'天數還不夠比較，累積後會自動出現。',gap:'中間缺了幾天，先不比較。',zero:'前一段期間是零。',empty:'還沒有數字，下次更新就會出現。',\n stale:d=>`${d} 之後就沒有新資料了。`,error:'上次更新沒有成功，這裡是之前的數字。請你的 AI 檢查這個來源。',\n start:'線從今天開始畫，下一天更新後就會連起來。',every:'看全部數字',flag:'這是範例，數字是虛構的。',\n local:'這個頁面是你電腦裡的一個檔案。程式只連過上面這些來源。你的 AI 在核對數字或回答你時，會看到這些數字。',tell:'想改什麼，直接跟你的 AI 說。例如「加上我的電子報」「換成深色」「業績掉兩成就通知我」。',made:'製作工具',\n stitle:'分享',real:'顯示真實數字',save:'儲存圖片',image:'複製圖片',copied:'已複製',why:'朋友也能做一個自己的。把這段貼給電腦上的 Claude（選 Code）或 ChatGPT（選 Codex）：',copy:'複製文字',card:'我給 AI 一個連結，它做了這個。',just:'剛開始記錄',alert:p=>`變差 ${p}% 以上`},\n'zh-CN':{until:d=>`，到 ${d}`,share:'分享',close:'关闭',up:(n,p)=>`${n}多了 ${p}`,down:(n,p)=>`${n}少了 ${p}`,join:'，',end:'。',steady:w=>`这 ${w} 天很平稳，变动都在 1% 以内。`,rest:'其他变动更小',wasago:(v,n)=>`${n} 天前是 ${v}`,first:'第一批数字到了。',now:(n,v)=>`${n}：${v}`,\n under:(w,t)=>`最近 ${w} 天和前 ${w} 天相比。${t} 更新。`,under2:t=>`最新一笔和前一笔相比。${t} 更新。`,still:'很平稳，变动都在 1% 以内。',part:(n,a,b)=>`${n}这段时间有 ${a} 天的数字，前一段有 ${b} 天。`,each:n=>`${n}平均每天`,wason:(v,d)=>`${d} 是 ${v}`,ask:'请你的 AI 检查这个来源。',total:n=>`${n} 天合计`,perday:'平均每天',avg:n=>`${n} 天平均`,level:d=>`${d} 的数字`,today:'今天到目前为止',\n was:v=>`之前是 ${v}`,wasday:v=>`之前平均每天 ${v}。两段时间有数据的天数不同，所以用每天平均来比。`,todayso:v=>`今天到目前为止 ${v}`,\n new:'天数还不够比较，积累后会自动出现。',gap:'中间缺了几天，先不比较。',zero:'前一段时间是零。',empty:'还没有数字，下次更新就会出现。',\n stale:d=>`${d} 之后就没有新数据了。`,error:'上次更新没有成功，这里是之前的数字。请你的 AI 检查这个来源。',\n start:'线从今天开始画，下一天更新后就会连起来。',every:'看全部数字',flag:'这是示例，数字是虚构的。',\n local:'这个页面是你电脑里的一个文件。程序只连过上面这些来源。你的 AI 在核对数字或回答你时，会看到这些数字。',tell:'想改什么，直接跟你的 AI 说。例如“加上我的邮件订阅”“换成深色”“业绩掉两成就通知我”。',made:'制作工具',\n stitle:'分享',real:'显示真实数字',save:'保存图片',image:'复制图片',copied:'已复制',why:'朋友也能做一个自己的。把这段贴给电脑上的 Claude（选 Code）或 ChatGPT（选 Codex）：',copy:'复制文字',card:'我给 AI 一个链接，它做了这个。',just:'刚开始记录',alert:p=>`变差 ${p}% 以上`},\nja:{until:d=>`、${d}まで`,share:'シェア',close:'閉じる',up:(n,p)=>`${n}は${p}増`,down:(n,p)=>`${n}は${p}減`,join:'、',end:'。',steady:w=>`この${w}日間は落ち着いています。1%を超える動きはありません。`,rest:'ほかの変化はさらに小さめ',wasago:(v,n)=>`${n}日前は ${v}`,first:'最初の数字が届きました。',now:(n,v)=>`${n}：${v}`,\n under:(w,t)=>`直近${w}日間とその前の${w}日間の比較。${t}更新。`,under2:t=>`最新の記録とその前の記録の比較。${t}更新。`,still:'落ち着いています。1%を超える動きはありません。',part:(n,a,b)=>`${n}の数字は今回${a}日分、前回${b}日分です。`,each:n=>`${n}の1日平均`,wason:(v,d)=>`${d}は ${v}`,ask:'AIに確認を頼んでください。',total:n=>`${n}日間の合計`,perday:'1日平均',avg:n=>`${n}日間の平均`,level:d=>`${d}時点`,today:'今日ここまで',\n was:v=>`前は ${v}`,wasday:v=>`前は1日平均 ${v}。データのある日数が違うため、1日平均で比べています。`,todayso:v=>`今日ここまで ${v}`,\n new:'比較できる日数がまだありません。たまると自動で表示されます。',gap:'抜けている日があるため比較していません。',zero:'前の期間はゼロでした。',empty:'まだ数字がありません。次の更新で表示されます。',\n stale:d=>`${d}より新しいデータがありません。`,error:'前回の更新に失敗したため、以前の数字を表示しています。AIに確認を頼んでください。',\n start:'今日から線が始まります。次の日の更新でつながります。',every:'すべての数字を見る',flag:'これは見本です。数字は架空のものです。',\n local:'このページはあなたのパソコンにあるファイルです。接続したのは上の取得元だけです。AIが数字を確認したり質問に答えたりするときは、AIにも数字が見えます。',tell:'変えたいことはAIに話してください。例：「メルマガも足して」「ダークにして」「売上が2割落ちたら教えて」',made:'作成ツール',\n stitle:'シェア',real:'実際の数字を表示',save:'画像を保存',image:'画像をコピー',copied:'コピーしました',why:'友だちも自分用を作れます。パソコンの Claude（Code）か ChatGPT（Codex）にこれを貼り付けます。',copy:'文章をコピー',card:'AIにリンクを1つ渡したら、これができた。',just:'記録開始',alert:p=>`${p}%以上悪化`}};\n// Any other language: the person's own AI wrote D.words, with {0} and {1} where the numbers and names go.\nconst fill=(t,a)=>t.replace(/\\{(\\d)\\}/g,(_,i)=>a[i]);\nconst L=D.words?Object.fromEntries(Object.entries(T.en).map(([k,v])=>[k,!D.words[k]?v:typeof v==='function'?(...a)=>fill(D.words[k],a):D.words[k]])):T[D.lang]||T.en,lang=D.lang,$=id=>document.getElementById(id);\nconst el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};\nconst day=(s,o={month:'short',day:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString(lang,o);\nfunction num(v,unit,short,rough){\n  if(v==null)return'–';\n  const o=short&&Math.abs(v)>=10000?{notation:'compact',maximumFractionDigits:1}:v&&Math.abs(v)\u003c1?{maximumSignificantDigits:rough?2:4}:{maximumFractionDigits:Math.abs(v)>=1000?0:Math.abs(v)>=100?1:2};\n  if(unit&&unit.startsWith('currency:'))try{return new Intl.NumberFormat(lang,{style:'currency',currency:unit.slice(9),currencyDisplay:'narrowSymbol',...(o.maximumSignificantDigits?{}:{minimumFractionDigits:0}),...o,...(!short&&Math.abs(v)>=1&&Math.abs(v)\u003c1000&&v%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{})}).format(v)}catch{}\n  return new Intl.NumberFormat(lang,o).format(v)\n}\nconst tail=u=>u&&!u.startsWith('currency:')?u:'';\nconst full=(c,v,short)=>num(v,c.unit,short,c.points?.every(p=>Number.isInteger(p[1])))+(tail(c.unit)?(/^[%★]/.test(c.unit)?'':' ')+tail(c.unit):'');\nconst pct=v=>new Intl.NumberFormat(lang,{maximumFractionDigits:Math.abs(v)\u003c10?1:0}).format(Math.abs(v))+'%';\nconst named=c=>c.shared_name?`${c.source} ${c.name}`:c.name;\nconst mood=c=>c.change==null||c.good==='none'||Math.abs(c.change)\u003c(c.kind==='level'?1:5)?'':(c.change>0)===(c.good!=='down')?'good':'bad';\n\nfunction headline(){\n  const moved=D.cards.filter(c=>c.change!=null&&!c.stale&&!c.error),big=moved.filter(c=>Math.abs(c.change)>=5).sort((a,b)=>(b.good!=='none')-(a.good!=='none')); // People add what matters most first.\n  if(!moved.length){const c=D.cards.find(c=>c.value&&!c.stale&&!c.error);return c?L.now(named(c),full(c,c.value)):L.first}\n  const say=c=>{const own=c.provider==='agent'&&!named(c).includes(c.source)?`${c.source} ${c.name}`:named(c),name=c.basis==='perday'?L.each(own):own;return(c.change>0?L.up:L.down)(/[\\w)]$/.test(name)?name+' ':name,pct(c.change)).replace('  ',' ')};\n  const main=moved[0];\n  if(!big.length){const most=moved.sort((a,b)=>Math.abs(b.change)-Math.abs(a.change))[0];const part=moved.find(c=>c.basis==='perday');if(Math.abs(most.change)\u003c1)return part?L.part(named(part),part.days,part.before):moved.some(c=>c.basis==='entry')?L.still:L.steady(D.window);if(main!==most&&main.good!=='none'&&Math.abs(main.change)>=1)return say(main)+L.join+say(most)+L.end;return say(most)+(moved.length>1?L.join+L.rest:'')+L.end}\n  // The first number they added is the one they care about, so it is always in the headline.\n  const lead=main.good!=='none'&&Math.abs(main.change)>=1?main:big[0],rest=big.filter(c=>c!==lead).sort((a,b)=>(b.good!=='none')-(a.good!=='none')||Math.abs(b.change)-Math.abs(a.change)),other=rest.find(c=>c.good!=='none'&&(c.change>0)!==(lead.change>0))||rest[0];\n  return[lead,other].filter(Boolean).map(say).join(L.join)+L.end\n}\n\nconst NS='http://www.w3.org/2000/svg';\nconst svg=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e};\nfunction runs(points,gap=1){ // A missing day breaks the line. It is never drawn as zero.\n  const out=[];let last=null;\n  for(const p of points){const t=Date.parse(p[0]+'T00:00:00Z');if(last==null||t-last>864e5*1.6*gap)out.push([]);out.at(-1).push(p);last=t}\n  return out\n}\nfunction plot(c){\n  const box=el('div','plot'),pts=c.points;\n  if(pts.length\u003c2){box.append(el('div','first',pts.length?L.start:L.empty));return box}\n  const big=D.look==='screen',W=600,H=big&&D.cards.length>3?Math.round(innerHeight*.095):150,left=4,right=8,top=12,bottom=24;\n  const t0=Date.parse(pts[0][0]),t1=Date.parse(pts.at(-1)[0]),vals=pts.map(p=>p[1]);\n  let hi=Math.max(...vals),lo=Math.min(...vals);\n  if(c.kind==='sum'){lo=Math.min(0,lo)}else{const pad=(hi-lo)*.15||Math.abs(hi)*.05||1;lo-=pad;hi+=pad}\n  if(hi===lo)hi=lo+1;\n  const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,preserveAspectRatio:'none',role:'img','aria-label':`${named(c)}. ${full(c,c.value)}`});\n  box.append(s);\n  let w=W;const x=d=>left+(w-left-right)*(Date.parse(d)-t0)/(t1-t0||1),y=v=>top+(H-top-bottom)*(1-(v-lo)/(hi-lo));\n  const cut=c.end&&c.kind!=='level'&&c.basis!=='entry'?new Date(Date.parse(c.end)-(D.window-1)*864e5).toISOString().slice(0,10):null;\n  function draw(){\n    w=Math.max(200,box.clientWidth||W);s.setAttribute('viewBox',`0 0 ${w} ${H}`);s.replaceChildren();\n    svg('line',{x1:0,x2:w,y1:H-bottom,y2:H-bottom,stroke:'var(--line)'},s);\n    if(cut)svg('rect',{x:x(cut)-3,y:2,width:Math.max(6,x(c.end)-x(cut)+6),height:H-bottom-2,fill:'var(--wash)',rx:4},s);\n    const line=(part,color)=>{for(const r of runs(part,c.gap)){if(r.length===1)svg('circle',{cx:x(r[0][0]),cy:y(r[0][1]),r:2.5,fill:color},s);else svg('path',{d:'M'+r.map(p=>x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('L'),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},s)}};\n    if(cut){const i=pts.findIndex(p=>p[0]>=cut);line(pts.slice(0,i+1),'var(--past)');line(pts.slice(i).filter(p=>p[0]\u003c=c.end),'var(--mark)')}else line(pts,'var(--mark)');\n    const last=cut?pts.filter(p=>p[0]\u003c=c.end).at(-1):pts.at(-1);\n    svg('circle',{cx:x(last[0]),cy:y(last[1]),r:4.5,fill:'var(--mark)',stroke:'var(--surface)','stroke-width':2},s);\n    const a=svg('text',{x:0,y:H-6},s);a.textContent=day(pts[0][0]);\n    const b=svg('text',{x:w,y:H-6,'text-anchor':'end'},s);b.textContent=day(pts.at(-1)[0]);\n  }\n  requestAnimationFrame(draw);new ResizeObserver(draw).observe(box);\n  const tip=el('div','tip');tip.hidden=true;box.append(tip);let dot;\n  const leave=()=>{tip.hidden=true;dot?.remove()};\n  s.addEventListener('pointermove',e=>{\n    const px=e.clientX-s.getBoundingClientRect().left;const p=pts.reduce((a,b)=>Math.abs(x(b[0])-px)\u003cMath.abs(x(a[0])-px)?b:a);\n    dot?.remove();dot=svg('circle',{cx:x(p[0]),cy:y(p[1]),r:5,fill:'var(--ink)',stroke:'var(--surface)','stroke-width':2},s);\n    tip.hidden=false;tip.textContent=`${day(p[0],{month:'short',day:'numeric',weekday:'short'})}  ${full(c,p[1])}`;\n    const half=tip.offsetWidth/2;tip.style.left=Math.min(w-half,Math.max(half,x(p[0])))+'px'});\n  s.addEventListener('pointerleave',leave);return box\n}\n\nfunction row(c){\n  const r=el('article','row'),a=el('div');\n  a.append(el('h2','',c.name),el('div','from',[c.source,c.about&&!c.source.includes(c.about)?c.about:''].filter(Boolean).join(' · ')));\n  const v=el('div','value',full(c,c.value,D.look==='screen'&&Math.abs(c.value)>=1e6));\n  const old=c.end&&c.kind!=='level'&&c.basis!=='entry'&&(Date.parse(D.updated.slice(0,10))-Date.parse(c.end))/864e5>1.5;\n  v.append(el('small','',(c.value==null?'':c.basis==='sum'?L.total(c.days):c.basis==='avg'?L.avg(c.days):c.basis==='level'||c.basis==='entry'?L.level(day(c.end)):L[c.basis])+(old?L.until(day(c.end)):'')));a.append(v);\n  if(c.change!=null){\n    const diff=c.value-c.previous,sign=diff>0?'↑ ':diff\u003c0?'↓ ':'';\n    const p=el('span','pill '+mood(c),sign+(c.kind==='level'&&Math.abs(c.change)\u003c5&&diff?full(c,Math.abs(diff)):pct(c.change)));a.append(p);\n    if(c.alert)a.append(el('p','note bad',L.alert(c.limit)));\n    a.append(el('p','note',c.basis==='entry'?L.wason(full(c,c.previous),day(c.before)):(c.basis==='perday'?L.wasday:c.basis==='level'?L.wasago:L.was)(full(c,c.previous),D.window)));\n  }else if(c.why&&!(c.points.length\u003c2))a.append(el('p','note',L[c.why]));\n  if(c.today!=null)a.append(el('p','note',L.todayso(full(c,c.today))));\n  if(c.error&&c.error!=='waiting')a.append(el('p','note bad',L.error));else if(c.stale)a.append(el('p','note bad',L.stale(day(c.end))+(D.once?'':L.ask)));\n  r.append(a,plot(c));\n  if(c.points.length>1){\n    const d=el('details'),box=el('div','table'),t=el('table'),b=el('tbody');d.append(el('summary','',L.every));\n    d.addEventListener('toggle',()=>{if(b.childElementCount)return;for(const p of [...c.points].reverse()){const tr=el('tr'),th=el('th','',day(p[0],{year:'numeric',month:'short',day:'numeric',weekday:'short'}));th.scope='row';tr.append(th,el('td','',full(c,p[1])));b.append(tr)}});\n    box.tabIndex=0;t.append(b);box.append(t);d.append(box);r.append(d)}\n  return r\n}\n\ndocument.documentElement.lang=lang;if(/^(ar|he|fa|ur)/.test(lang))document.documentElement.dir='rtl';document.documentElement.dataset.look=D.look||'today';if(D.cards.length>3)document.documentElement.dataset.tight='';document.title=D.title;\n$('title').textContent=D.title;$('share').textContent=L.share;$('headline').textContent=headline();\n$('under').textContent=(D.question?D.question+' ':'')+(when=>{const c=D.cards.filter(c=>c.change!=null);return c.length&&c.every(c=>c.basis==='entry')?L.under2(when):L.under(D.window,when)})(new Date(D.updated).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}));\nif(D.example)$('flag').append(el('p','flag',L.flag));\n$('rows').append(...D.cards.filter(c=>c.points.length||c.error).map(row));\nfor(const l of D.lists){if(!l.items.length)continue;const s=el('section','list'),o=el('ol'),m=Math.max(...l.items.map(i=>i[1]),1);s.append(el('h2','',l.title));\n  for(const[n,v]of l.items){const i=el('li'),name=el('span','',n),b=el('span','bar');name.title=n;b.style.width=Math.max(0,100*v/m)+'%';i.append(name,el('span','',num(v,l.unit)),b);o.append(i)}s.append(o);$('lists').append(s)}\nconst made=el('p','',L.made+' ');const a=el('a','','OpenAgent Dashboard');a.href=D.repo;made.append(a);\n$('foot').append(...(D.example||D.once?[]:[el('p','',L.local),el('p','',L.tell)]),made);\n\n// --- Share picture: shapes and percentages by default, never the real numbers -------------\nconst chosen=new Set(D.cards.filter(c=>c.points.length>1).slice(0,4).map(c=>c.id));let real=false;\nconst FONT='system-ui,-apple-system,\"Segoe UI\",\"PingFang TC\",\"Microsoft JhengHei\",\"Hiragino Sans\",sans-serif';\nfunction card(){\n  const k=$('card').getContext('2d'),W=1200,H=675,list=D.cards.filter(c=>chosen.has(c.id)).slice(0,4);\n  const text=(s,x,y,size,weight,color,max,align='left')=>{k.font=`${weight} ${size}px ${FONT}`;k.fillStyle=color;k.textAlign=align;if(max)while(k.measureText(s).width>max&&s.length>2)s=s.slice(0,-2).trimEnd()+'…';k.fillText(s,x,y)};\n  k.fillStyle='#0f1b3d';k.fillRect(0,0,W,H);\n  text(D.title,64,96,44,700,'#fff',W-128);\n  const n=Math.max(1,list.length),cols=n===1?1:2,rowsN=Math.ceil(n/cols),gap=24,top=136,bh=(H-top-104-gap*(rowsN-1))/rowsN,bw=(W-128-gap*(cols-1))/cols;\n  list.forEach((c,i)=>{\n    const wide=n===3&&i===0,x=wide?64:64+((n===3?i-1:i)%cols)*(bw+gap),r=n===3?(i?1:0):Math.floor(i/cols),y=top+r*(bh+gap),w=wide?W-128:bw;\n    k.fillStyle='#1a2a57';k.beginPath();k.roundRect(x,y,w,bh,18);k.fill();\n    text(named(c),x+26,y+42,24,500,'#c5d0ee',w-52);\n    const big=c.change!=null?(c.change>0?'+':c.change\u003c0?'−':'')+pct(c.change):L.just;\n    const bad=mood(c)==='bad';text(big,x+26,y+96,c.change!=null?46:28,700,c.change==null?'#c5d0ee':bad?'#ffb3a8':mood(c)==='good'?'#8ff0bd':'#fff',w-52);\n    if(real&&c.value!=null)text(full(c,c.value,true),x+w-26,y+96,32,600,'#fff',w/2,'right');\n    const p=c.points.slice(-45);if(p.length\u003c2)return;\n    const v=p.map(q=>q[1]),hi=Math.max(...v),lo=Math.min(...v),px=j=>x+26+(w-52)*(Date.parse(p[j][0])-Date.parse(p[0][0]))/(Date.parse(p.at(-1)[0])-Date.parse(p[0][0])),py=q=>y+118+(bh-144)*(1-(q-lo)/(hi-lo||1));\n    k.strokeStyle='#7fa6ff';k.lineWidth=4;k.lineJoin=k.lineCap='round';k.beginPath();\n    let last=null;p.forEach((q,j)=>{const t=Date.parse(q[0]);last!=null&&t-last\u003c1.3e8?k.lineTo(px(j),py(q[1])):k.moveTo(px(j),py(q[1]));last=t});k.stroke()\n  });\n  text(D.example?L.flag:D.card||L.card,64,H-44,24,600,'#fff',600);text((D.site||D.repo).replace(/^https:\\/\\/|\\/$/g,''),W-64,H-44,20,500,'#c5d0ee',560,'right')\n}\nfunction picks(){\n  const box=$('s-picks');box.replaceChildren();\n  const add=(label,on,fn)=>{const l=el('label'),i=el('input');i.type='checkbox';i.checked=on;i.onchange=()=>{fn(i.checked);card()};l.append(i,label);box.append(l)};\n  add(L.real,real,v=>real=v);for(const c of D.cards)if(c.points.length>1)add(named(c),chosen.has(c.id),v=>v?chosen.add(c.id):chosen.delete(c.id))\n}\nconst flash=(b,t)=>{const old=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=old,1600)};\nasync function copyText(text){try{await navigator.clipboard.writeText(text)}catch{const t=el('textarea');t.value=text;$('sheet').append(t);t.select();document.execCommand('copy');t.remove()}}\n$('s-title').textContent=L.stitle;$('s-close').textContent=L.close;$('s-save').textContent=L.save;$('s-image').textContent=L.image;$('s-why').textContent=D.why||L.why;$('s-copy').textContent=L.copy;$('s-text').textContent=D.invitation;\n$('share').onclick=()=>{picks();card();$('sheet').showModal()};$('s-close').onclick=()=>$('sheet').close();\n$('s-save').onclick=()=>$('card').toBlob(b=>{const a=el('a');a.href=URL.createObjectURL(b);a.download=D.slug+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});\n$('s-image').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>$('card').toBlob(r))})]);flash($('s-image'),L.copied)}catch{$('s-save').click()}};\n$('s-copy').onclick=async()=>{await copyText(D.invitation);flash($('s-copy'),L.copied)};\nif(!D.example&&!D.once)setInterval(()=>{if((document.hidden||D.look==='screen')&&!$('sheet').open)location.reload()},9e5);\n\u003c/script>\n\u003c/body>\n\u003c/html>\n",REPO="https://github.com/lslabs-studio/open-agent-dashboard";
+// The spreadsheet reader and the comparison of the skill (oadlib/sheets.py, oadlib/figures.py), for the browser.
+// WORDS comes from sheets.py at build time. tests/test_try.py checks that both give the same answers.
+const rx=p=>new RegExp(p.replaceAll('\\w','[\\p{L}\\p{N}_]'),'iu'); // Python's \w knows every alphabet.
+const iso=d=>d.toISOString().slice(0,10);
+const at=(y,m,d)=>{const t=new Date(Date.UTC(y,m-1,d));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d?iso(t):null};
+const shift=(day,n)=>iso(new Date(Date.parse(day+'T00:00:00Z')+n*864e5));
+
+function table(text){
+  text=text.replace(/^\ufeff/,'');
+  const head=text.split(/\r?\n/).slice(0,5).join('\n'),count=c=>head.split(c).length;
+  const lines=head.split('\n').filter(Boolean).slice(-3),mark=lines.every(l=>l.includes('\t'))?'\t':['\t',',',';'].reduce((a,b)=>count(b)>count(a)?b:a);
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else quoted=false}else cell+=c}
+    else if(c==='"'&&!cell)quoted=true;
+    else if(c===mark){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows
+}
+
+const SIGN=WORDS.sign,TAIL=WORDS.tail,LARGE={K:1e3,M:1e6,萬:1e4,万:1e4};
+// Arabic, Persian, Hindi, Thai and full-width digits.
+const western=text=>text.replace(/\p{Nd}/gu,c=>{const n=c.codePointAt(0),zero=WORDS.zeros.find(z=>n>=z&&n<z+10);return zero?String(n-zero):c}).replaceAll('\u066b','.').replaceAll('\u066c',',').replace(/[\u200e\u200f\u061c]/g,'');
+// The number in a cell without its currency or unit, and whether brackets made it negative.
+function digits(text){
+  let bare=western(text).replaceAll('\u2212','-').replace(/[\s\u00a0]|(?<=\d)['\u2019](?=\d{3})/g,'');
+  const negative=/^\(.+\)$/.test(bare);
+  bare=bare.replace(/^[()]+|[()]+$/g,'').replace(new RegExp(`^([-+]?)(?:${SIGN})\\.?(?=[-\\d])`,'iu'),'$1');
+  return[bare.replace(new RegExp(`(?<=\\d)(?:${SIGN}|${TAIL}|[A-Z]{3}|[元%])\\.?$`,'iu'),'').replace(/^\++/,''),negative]
+}
+// Whether 1.150 in this column is one thousand one hundred and fifty. And whether that is certain.
+function dots(cells,title){
+  const bare=cells.map(c=>digits(c)[0]).filter(b=>b.includes('.')),grouped=bare.filter(b=>/^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(b));
+  if(bare.some(b=>/^(?:-?\d{1,3}(?:\.\d{3})+,\d+|-?\d{1,3}(?:\.\d{3}){2,})$/.test(b))&&bare.every(b=>grouped.includes(b)||b.includes(',')))return'certain';
+  return grouped.length>=3&&grouped.length===bare.length&&!rx(WORDS.not_added).test(title)?'likely':''
+}
+function amount(text){
+  let[bare,negative]=digits(text);
+  const times=LARGE[bare.slice(-1)]||1;if(times>1)bare=bare.slice(0,-1);
+  if(/^(?:-?\d{1,3}(?:\.\d{3})+,\d+|-?\d+,\d{1,2}|-?0,\d+)$/.test(bare))bare=bare.replaceAll('.','').replace(',','.');
+  else if(/^-?\d{1,3}(?:,\d{2,3})*,\d{3}(?:\.\d+)?$/.test(bare))bare=bare.replaceAll(',','');
+  return/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(bare)?+(Number(bare)*times*(negative?-1:1)).toFixed(times>1?6:12):null
+}
+
+function cellUnit(cells,head=''){
+  const count={};
+  for(const cell of cells){
+    const bare=cell.replace(/[\s\u00a0()+\u2212-]/g,'').toUpperCase(),sign=(bare.match(new RegExp(`^(?:${SIGN})`,'iu'))||bare.match(new RegExp(`(?<=[\\d.,])(?:${SIGN}|%|${TAIL})$`,'iu'))||[''])[0];
+    count[sign]=(count[sign]||0)+1
+  }
+  const best=Object.keys(count).sort((a,b)=>count[b]-count[a])[0];
+  if(!best||count[best]<=.6*cells.length)return'';
+  if('¥￥'.includes(best)&&(rx(WORDS.mainland).test(head)||cells.some(c=>/\.\d/.test(c))))return'currency:CNY';
+  return WORDS.signs[best]?'currency:'+WORDS.signs[best]:best.toLowerCase()
+}
+
+const plainer=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); // 'Déc' -> 'dec'
+const MONTHS=WORDS.months.map(n=>plainer(n).split(' '));
+const monthOf=word=>{word=plainer(word.replace(/\.+$/,''));const found=word.length<3?[]:MONTHS.flatMap((names,i)=>names.some(n=>n.startsWith(word))?[i+1]:[]);return found.length===1?found[0]:0};
+const LETTERS='\\p{L}[^\\d\\s,/()-]{1,14}';
+// [year, a, b, sure]. The year is null when it is not written. Not sure: only the whole column can tell day from month.
+function parts(text){
+  text=western(text).trim().replace(/(?:T|\s*(?:上午|下午|午前|午後|오전|오후)\s*|[\s,]+(?:à |a las |um |в )?)\d{1,2}[:時时시]\d{0,2}.*$/,'').replace(/[, ]+$/,'').replace(/\s*[(（]?(?:(?:週|周|星期|禮拜)[一二三四五六日天]|[日月火水木金土월화수목금토일]曜日|[월화수목금토일]요일)[)）]?$|\s*[(（][日月火水木金土一二三四五六天월화수목금토일][)）]$/,'')
+    .replace(/^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+|\s*[(（]?(?<![a-z])(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?[)）]?$/i,'').replace(/(\d)(?:st|nd|rd|th)(?![a-z])/gi,'$1');
+  let m=text.match(/^(\d{4})-?\s?W(\d{1,2})$/i);
+  if(m){const first=at(+m[1],1,4),monday=shift(first,-(new Date(first).getUTCDay()+6)%7+7*(m[2]-1));return[...monday.split('-').map(Number),true]}
+  for(const shape of[/^(\d{1,2}\/\d{1,2})-\d{1,2}\/\d{1,2}$/,/^([A-Za-z]{3,9}\.? \d{1,2})\s?[-–]\s?\d{1,2}$/,/^(.+?)\s*(?:[–—~〜～至]|\s-\s|\sto\s)\s*.+$/]){const range=text.match(shape),start=range&&plain(range[1]);if(start)return start}
+  return plain(text)||plain(text.replace(new RegExp(`^(?:${WORDS.weekdays})\\p{L}*\\.?,?\\s+|\\s*[(（](?:${WORDS.weekdays})\\p{L}*\\.?[)）]$`,'iu'),''))
+}
+
+function plain(text){
+  let m;
+  const year=y=>y==null?null:+y<100?+y+2000:+y>2443&&+y<2700?+y-543:+y; // Thailand writes 2569 for 2026.
+  if(m=text.match(/^(民國|民国|令和|R)?\s*(\d{1,4}|元)\s*[-/.年년]\s*(\d{1,2})\s*[-/.月월]\s*(\d{1,2})\s*[日일.]?$/)){
+    const y=m[2]==='元'?1:+m[2]; // Taiwan counts from 1912, Japan's Reiwa from 2019.
+    if(m[1]||y>100&&y<200||y>999)return[year(y+(m[1]==='令和'||m[1]==='R'?2018:m[1]||y<200?1911:0)),+m[3],+m[4],true]
+  }
+  if(m=text.match(/^(\d{4})(\d{2})(\d{2})$/))return[+m[1],+m[2],+m[3],true];
+  if(m=text.match(/^(\d{1,2})([-/.]\s?)(\d{1,2})[-/.]\s?(\d{4}|\d{2})\.?$/))return m[2][0]==='.'&&+m[3]<=12?[year(m[4]),+m[3],+m[1],true]:[year(m[4]),+m[1],+m[3],false]; // 03.04.2026 is only ever written day first.
+  if(m=text.match(/^(\d{1,2})\s+(?:thg|tháng)\s+(\d{1,2})(?:,?\s+(?:năm\s+)?(\d{4}))?$/i))return[year(m[3]),+m[2],+m[1],true];
+  if(m=text.match(new RegExp(`^(?:${LETTERS},?\\s+)?(\\d{1,2})(?:er|[.ºª°])?[-\\s]*(?:de\\s+)?(${LETTERS})(?:[-,\\s]+(?:del?\\s+)?(\\d{4}|\\d{2}))?(?:\\s*[гр]\\.?)?$`,'u')))return monthOf(m[2])?[year(m[3]),monthOf(m[2]),+m[1],true]:null;
+  if(m=text.match(new RegExp(`^(?:${LETTERS},?\\s+)?(${LETTERS})\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?$`,'u')))return monthOf(m[1])?[year(m[3]),monthOf(m[1]),+m[2],true]:null;
+  if(m=text.match(/^(\d{1,2})\/(\d{1,2})$/))return[null,+m[1],+m[2],false];
+  if(m=text.match(/^(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일]?$/))return[null,+m[1],+m[2],true];
+  return null
+}
+
+function kindOf(title,series){
+  const values=Object.keys(series).sort().map(d=>series[d]),steps=values.slice(1).map((v,i)=>v-values[i]);
+  const middle=v=>[...v].sort((a,b)=>a-b)[Math.floor(v.length/2)],small=part=>steps.length>0&&middle(steps.map(Math.abs))<=part*Math.abs(middle(values));
+  if(rx(WORDS.level).test(title))return'level';
+  if(rx(WORDS.not_added).test(title))return'avg';
+  if(rx(WORDS.crowd).test(title)&&!rx(WORDS.fresh).test(title))return small(.01)||small(.1)&&Math.max(steps.filter(s=>s>=0).length,steps.filter(s=>s<=0).length)>=.75*steps.length?'level':'sum';
+  return!rx(WORDS.fresh).test(title)&&values.length>=8&&Math.min(...steps)>=0&&steps.filter(s=>s>0).length>=.5*steps.length&&small(.05)?'level':'sum'
+}
+
+const findHeader=rows=>rows.slice(0,15).findIndex((r,i)=>r.filter(Boolean).length>=2&&rows.slice(i+1,i+6).some(x=>x.some(parts))&&!r.some(parts));
+// Which rows count: merged date cells, a second table underneath, failed payments, total rows.
+function usable(rows,head,when,wanted,days,notes){
+  days=[...days];const same=r=>r[when]!==''&&r[when].toLowerCase()===head[when].toLowerCase(),total=rx(WORDS.total);
+  const counted=rows.map(r=>wanted.some(i=>amount(r[i])!==null)),blank=rows.map((_,n)=>n).filter(n=>counted[n]&&!rows[n][when]&&!rows[n].some(c=>total.test(c)));
+  const status=head.findIndex(t=>rx(WORDS.status).test(t));
+  if(blank.length>=.2*counted.filter(Boolean).length)for(const n of blank)days[n]=n?days[n-1]:null;
+  else if(blank.length)notes.push(['undated',blank.length]);
+  const kept=new Set(),nothing=new Set();let block=new Set(),skipping=false,again=0,failed=0;
+  rows.forEach((r,n)=>{
+    if(same(r)){
+      let end=rows.findIndex((x,m)=>m>n&&same(x));if(end<0)end=rows.length;
+      for(const d of block)kept.add(d);
+      block=new Set();skipping=days.slice(n+1,end).some(d=>d&&kept.has(d));again+=skipping;
+    }
+    if(skipping)days[n]=null;
+    else if(status>=0&&days[n]&&rx(WORDS.failed).test(r[status])){nothing.add(days[n]);days[n]=null;failed++}
+    else if(days[n])block.add(days[n]);
+  });
+  if(again)notes.push(['tables']);
+  if(failed)notes.push(['failed',failed]);
+  return{days,nothing}
+}
+
+// Throws {code} so that the page can explain it in the reader's language.
+function read(rows,today,order){
+  const stop=(code,detail)=>{throw Object.assign(new Error(code),{code,detail})};
+  rows=rows.map(r=>r.map(c=>c.trim())).filter(r=>r.some(Boolean));
+  let top=findHeader(rows);
+  if(top<0&&rows.slice(0,15).some(r=>r.filter(parts).length>=3)){ // Dates across the top.
+    rows=Array.from({length:Math.max(...rows.map(r=>r.length))},(_,i)=>rows.map(r=>r[i]||''));rows[0][0]=rows[0][0]||'Date';top=findHeader(rows);
+  }
+  if(top<0)stop(rows.some(r=>r.some(parts))?'header':'date');
+  let head=rows[top].map((c,i)=>c||`column ${i+1}`);const above=top?rows[top-1].filter(Boolean):[],notes=[];
+  if(above.length===1&&rows[top].filter(Boolean).length===2)head=head.map(c=>['primary','value','數值','数值'].includes(c.toLowerCase())?above[0]:c);
+  const body=rows.slice(top+1).map(r=>head.map((_,i)=>r[i]||''));
+  head.forEach((t,i)=>{
+    const how=dots(body.map(r=>r[i]).filter(c=>c&&!parts(c)),t);
+    if(how)for(const r of body)r[i]=r[i].replace(/(?<=\d)\.(?=\d{3}(?!\d))/g,'');
+    if(how==='likely')notes.push(['dots',t])
+  });
+  const share=(i,test)=>{const full=body.map(r=>r[i]).filter(Boolean);return full.length?full.filter(test).length/full.length:0};
+  const dated=head.map((_,i)=>i).filter(i=>share(i,c=>parts(c)!==null)>.6);
+  if(!dated.length)stop('date');
+  const when=dated.find(i=>rx(WORDS.date).test(head[i]))??dated[0];
+  if(rx(WORDS.items).test(head[when]))stop('items');
+  const wanted=head.map((_,i)=>i).filter(i=>!dated.includes(i)&&!rx(WORDS.names).test(head[i])&&share(i,c=>amount(c)!==null)>.6).slice(0,12);
+  if(!wanted.length)stop('number');
+  const all=body.map(r=>parts(r[when])),unsure=all.filter(p=>p&&!p[3]);
+  if(unsure.length&&!order){
+    const day=unsure.some(p=>p[1]>12),month=unsure.some(p=>p[2]>12);
+    if(day===month)stop('order',body[all.findIndex(p=>p&&!p[3])][when]);
+    order=day?'dmy':'mdy';
+  }
+  const guessed=[];
+  let days=all.map(p=>{
+    if(!p)return null;
+    const[m,d]=p[3]||order!=='dmy'?[p[1],p[2]]:[p[2],p[1]];
+    if(p[0]!=null)return at(p[0],m,d);
+    const year=+today.slice(0,4);let day=at(year,m,d);if(day&&day>today)day=at(year-1,m,d); // "12/28" is the most recent 28 December.
+    if(day&&guessed.at(-1)!==day)guessed.push(day);
+    return day
+  });
+  if(new Set(guessed).size>300&&guessed.length>new Set(guessed).size)stop('year');
+  head.forEach((t,i)=>{if(i!==when&&!dated.includes(i)&&!wanted.includes(i)&&!rx(WORDS.names).test(t)&&share(i,c=>/^[^\p{L}\p{N}_\s#]{0,4}\d[\d.,\s]*[^\d]{0,8}$/u.test(c))>.6)notes.push(['column',t])});
+  const total=rx(WORDS.total),skipped=body.filter((r,n)=>!days[n]&&r[when]&&r[when].toLowerCase()!==head[when].toLowerCase()&&wanted.some(i=>amount(r[i])!==null)&&!r.some(c=>total.test(c))).length;
+  if(skipped)notes.push(['undated',skipped]);
+  let nothing;({days,nothing}=usable(body,head,when,wanted,days,notes));
+  const used=days.filter(Boolean),items=used.length>=1.3*new Set(used).size&&head.some(t=>rx(WORDS.item).test(t));
+  const fields=wanted.map(i=>{
+    const title=head[i];
+    const buckets=new Map();
+    body.forEach((r,n)=>{const v=r[i]?amount(r[i]):null;if(days[n]&&v!==null&&days[n]<=today)buckets.set(days[n],[...(buckets.get(days[n])||[]),v])});
+    const cells=body.map(r=>r[i]).filter(Boolean),unit=cellUnit(cells.filter(c=>amount(c)!==null),head.join(' '));
+    let kind=unit==='%'?'avg':kindOf(title,Object.fromEntries([...buckets].map(([d,v])=>[d,v.at(-1)])));
+    if(kind==='avg'&&items&&rx(WORDS.price).test(title)&&!/unit|each/i.test(title))kind='sum';
+    const field={sparse:kind==='sum'&&(items||rx(WORDS.less).test(title)),label:title,kind,unit,good:rx(WORDS.less).test(title)?'down':rx(WORDS.more).test(title)?'up':'none',lost:cells.filter(c=>amount(c)===null&&/\d/.test(c)).length};
+    const inside=title.match(/^(.+?)\s*[(（\[]\s*([^()（）[\]]{1,8})\s*[)）\]]$/);
+    if(inside){const code=WORDS.codes[inside[2].toLowerCase()];field.label=inside[1];field.unit=code?'currency:'+code:inside[2]}
+    if(field.good==='down'&&[...buckets.values()].flat().every(v=>v<=0))for(const[d,v]of buckets)buckets.set(d,v.map(x=>x?-x:0)); // Refunds written as -12.50.
+    const sum=v=>v.reduce((a,b)=>a+b,0);
+    field.series=Object.fromEntries([...buckets].map(([d,v])=>[d,+(kind==='sum'?sum(v):kind==='level'?v.at(-1):sum(v)/v.length).toFixed(6)]));
+    if(kind==='sum')for(const d of nothing)if(d<=today)field.series[d]??=0; // Only failed payments: earned nothing, not missing.
+    return field
+  }).filter(f=>Object.keys(f.series).length);
+  return Object.assign(fields,{notes})
+}
+
+function rhythm(days){
+  const dates=days.slice(-13).map(d=>Date.parse(d)/864e5),gaps=dates.slice(1).map((d,i)=>d-dates[i]).sort((a,b)=>a-b);
+  if(gaps.length<2)return 1;
+  const middle=gaps[Math.floor(gaps.length/2)];
+  return middle>=5&&gaps.filter(g=>g>=.6*middle&&g<=1.5*middle).length>=.7*gaps.length?middle:1
+}
+
+function changed(out){
+  if(out.previous===0){out.why=out.value?'zero':null;out.change=out.value?null:0}
+  else out.change=Math.round(1000*(out.value-out.previous)/Math.abs(out.previous))/10;
+  out.value=+out.value.toFixed(4);out.previous=+out.previous.toFixed(4);
+  return out
+}
+
+function compare(series,kind,today,size=7,sparse=false){
+  const out={value:null,previous:null,change:null,basis:kind,why:null,end:null,days:0,before:null,gap:1,today:kind==='sum'?series[today]??null:null,stale:false};
+  const known=Object.keys(series).filter(d=>d<=today).sort(),gap=out.gap=rhythm(known),age=d=>(Date.parse(today)-Date.parse(d))/864e5;
+  if(gap>1&&size<1.5*gap){
+    const[before,end]=known.slice(-2);
+    return changed(Object.assign(out,{value:series[end],previous:series[before],end,before,days:1,basis:'entry',today:null,stale:age(end)>1.5*gap+4}))
+  }
+  const done=Object.fromEntries(Object.entries(series).filter(([d])=>kind==='level'||d<today)),days=Object.keys(done).sort();
+  if(!days.length){
+    const last=Object.keys(series).sort().at(-1);
+    return Object.assign(out,last?{value:series[last],end:last,days:1,why:'new',today:null,basis:kind==='sum'?'today':kind}:{why:'empty'})
+  }
+  const end=out.end=days.at(-1);out.stale=age(end)>4+(gap>1?1.5*gap:0);
+  if(kind==='level'){
+    out.value=done[end];out.days=1;
+    const before=[0,1,2,3].map(i=>shift(end,-size-i)).find(d=>d in done);
+    if(!before){out.why='new';return out}
+    out.previous=done[before];
+  }else{
+    const window=from=>Array.from({length:size},(_,i)=>shift(from,-i)).filter(d=>d in done).map(d=>done[d]);
+    const now=window(end),then=window(shift(end,-size)),sum=v=>v.reduce((a,b)=>a+b,0),mean=v=>sum(v)/v.length;
+    const enough=Math.min(now.length,then.length)*2*gap>=size;out.days=now.length;
+    if(sparse&&kind==='sum'&&then.length&&days[0]<=shift(end,1-2*size))return changed(Object.assign(out,{value:sum(now),previous:sum(then),days:size}));
+    if(kind==='sum'){
+      out.value=sum(now);
+      if(enough&&now.length===then.length)out.previous=sum(then);
+      else if(enough)Object.assign(out,{basis:'perday',before:then.length,value:mean(now),previous:mean(then)});
+    }else{out.value=mean(now);out.previous=enough?mean(then):null}
+    if(!enough){out.why=days[0]>shift(end,1-2*size)?'new':'gap';return out}
+  }
+  return changed(out)
+}
+
+// The first sheet of an .xlsx, which is a zip of XML.
+async function excel(buffer){
+  const view=new DataView(buffer),bytes=new Uint8Array(buffer),files={};
+  let tail=bytes.length-22;while(tail>=0&&view.getUint32(tail,true)!==0x06054b50)tail--;
+  if(tail<0)throw Error('zip');
+  let p=view.getUint32(tail+16,true);
+  for(let i=0;i<view.getUint16(tail+10,true);i++){
+    const name=new TextDecoder().decode(bytes.subarray(p+46,p+46+view.getUint16(p+28,true)));
+    files[name]={how:view.getUint16(p+10,true),size:view.getUint32(p+20,true),at:view.getUint32(p+42,true)};
+    p+=46+view.getUint16(p+28,true)+view.getUint16(p+30,true)+view.getUint16(p+32,true);
+  }
+  const open=async name=>{
+    const f=files[name];if(!f)return null;
+    const from=f.at+30+view.getUint16(f.at+26,true)+view.getUint16(f.at+28,true),raw=bytes.subarray(from,from+f.size);
+    const text=f.how?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(raw);
+    return new DOMParser().parseFromString(text,'application/xml')
+  };
+  const tags=(node,name)=>node?[...node.getElementsByTagNameNS('*',name)]:[],inner=node=>tags(node,'t').map(t=>t.textContent).join('');
+  const shared=tags(await open('xl/sharedStrings.xml'),'si').map(inner),styles=await open('xl/styles.xml');
+  const custom=Object.fromEntries(tags(styles,'numFmt').map(f=>[f.getAttribute('numFmtId'),f.getAttribute('formatCode')]));
+  const dated=tags(tags(styles,'cellXfs')[0],'xf').map(x=>{const id=x.getAttribute('numFmtId')||'0';return+id>=14&&+id<=22||/[ymd]/i.test((custom[id]||'').replace(/"[^"]*"|\[[^\]]*\]|\\./g,''))});
+  const first=Object.keys(files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>a.match(/\d+/)[0]-b.match(/\d+/)[0])[0];
+  return tags(await open(first),'row').map(row=>{
+    const line=[];
+    for(const c of tags(row,'c')){
+      let column=0;for(const l of(c.getAttribute('r')||'A').match(/^[A-Z]+/)[0])column=column*26+l.charCodeAt(0)-64;
+      const v=tags(c,'v')[0]?.textContent,kind=c.getAttribute('t');
+      line[column-1]=kind==='inlineStr'?inner(c):v==null||kind==='e'?'':kind==='s'?shared[+v]:dated[+c.getAttribute('s')]&&c.hasAttribute('s')&&(!kind||kind==='n')?iso(new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5)):v;
+    }
+    return Array.from(line,x=>x||'')
+  })
+}
+
+const FIRST=/^(?:grand total|total$|total (?:sales|price|revenue)|net|revenue|sales|營業額|营业额|營收|营收|業績|业绩|總計|总计|合計|合计|売上)/i,LAST=/shipping|tax|discount|subtotal|fee|運費|运费|稅|税|折扣|送料/i;
+const rank=f=>LAST.test(f.label)?2:FIRST.test(f.label)?0:1;
+function cards(fields,today,name){ // What matters most first. A column of zeros says nothing.
+  const some=fields.filter(f=>Object.values(f.series).some(Boolean));
+  if(some.length>6)fields.notes?.push(['more',some.length-6]);
+  return(some.length?some:fields).sort((a,b)=>rank(a)-rank(b)).slice(0,6).map((f,i)=>({...compare(f.series,f.kind,today,7,f.sparse),name:f.label,source:name,about:'',kind:f.kind,good:f.good,unit:f.unit,
+    points:Object.entries(f.series).sort().slice(-90),id:'sheet.c'+(i+1),at:null,error:null,provider:'csv',shared_name:false,limit:null,alert:false}))
+}
+const T={
+en:{title:'See your own numbers on one page',lead:'Paste something you already keep: sales, spending, weight, bookings. It takes ten seconds, and you need no account.',paste:'Copy the cells and paste them here',need:'From Excel or Google Sheets. Include the titles in the top row, a column with dates, and at least one column with numbers.',go:'Show my page',file:'Choose a file',sample:'Try with an example',
+ private:'Nothing is uploaded. This page works in your browser and is not able to send anything.',back:'Use other numbers',save:'Save this page',more:'Want it to update by itself?',why:'An AI on your computer can keep this page current and add your shop, your videos or your website. Give it this line:',copy:'Copy',copied:'Copied',where:'Where to paste it:',claude:'Claude: open the Claude app on your computer and choose Code. Needs a paid plan.',chatgpt:'ChatGPT: open the ChatGPT app on your computer and choose Codex. Also in the free plan.',
+ card:'Made from my spreadsheet in ten seconds.',friend:'Friends can make their own, without an account:',invite:'Paste a spreadsheet, get a page like this:',name:'My numbers',from:'Spreadsheet',dmy:'Day first',mdy:'Month first',e_empty:'Paste some cells first, or try the example.',e_date:'I could not find a column with dates. Dates like 2026-12-29 or 12/29 work.',e_year:'These dates have no year and seem to cover more than one. Please add the year.',lost:(n,c)=>`${n} cell${n===1?'':'s'} in “${c}” could not be read as numbers and were left out.`,n_undated:n=>`${n} row${n===1?'':'s'} had no readable date and ${n===1?'was':'were'} left out.`,n_failed:n=>`${n} row${n===1?'':'s'} marked as failed or cancelled ${n===1?'was':'were'} left out.`,n_more:n=>`${n} more column${n===1?'':'s'} not shown.`,n_dots:c=>`In “${c}”, a dot was read as a thousands mark: 1.150 is one thousand one hundred and fifty.`,n_tables:()=>'There is more than one table here. Only the first was read.',n_column:c=>`“${c}” was left out, because its values could not be read as numbers.`,e_items:'This looks like a list of things by the day they came out, not numbers by day. Export the daily totals instead.',e_header:'The top row with the titles is missing. Copy the cells again, including that row.',e_number:'I could not find a column with numbers.',e_order:d=>`Is ${d} day first or month first?`,e_file:'That file could not be read. Open it, copy the cells and paste them here.',sales:'Sales',visitors:'Customers',date:'Date'},
+'zh-TW':{title:'把你的數字，變成一眼看懂的一頁',lead:'貼上你本來就在記的東西：營業額、花費、體重、訂位都可以。十秒鐘，不用註冊。',paste:'把儲存格複製起來，貼在這裡',need:'從 Excel 或 Google 試算表複製。要包含最上面的標題列、一欄日期，還有至少一欄數字。',go:'做成一頁',file:'選擇檔案',sample:'先用範例試試',
+ private:'資料不會上傳。這個頁面只在你的瀏覽器裡運作，也沒有能力把東西送出去。',back:'換一份數字',save:'儲存這一頁',more:'想讓它自己更新？',why:'讓電腦上的 AI 幫你每天更新，還能加上你的店、影片或網站。把這句話給它：',copy:'複製',copied:'已複製',where:'貼在哪裡：',claude:'Claude：打開電腦上的 Claude App，選「Code」。需要付費方案。',chatgpt:'ChatGPT：打開電腦上的 ChatGPT App，選「Codex」。免費方案也有。',
+ card:'用我的試算表做的，十秒鐘。',friend:'朋友也能做一個自己的，不用註冊：',invite:'貼上試算表，就有這樣一頁：',name:'我的數字',from:'試算表',dmy:'日在前',mdy:'月在前',e_empty:'先貼上一些儲存格，或用範例試試。',e_date:'找不到日期欄。2026-12-29 或 12/29 這樣的寫法都可以。',e_year:'這些日期沒有年份，看起來又超過一年。請補上年份。',lost:(n,c)=>`「${c}」有 ${n} 格讀不出數字，沒有算進去。`,n_undated:n=>`有 ${n} 列讀不出日期，沒有算進去。`,n_failed:n=>`有 ${n} 列標為失敗或取消，沒有算進去。`,n_more:n=>`還有 ${n} 欄沒有顯示。`,n_dots:c=>`「${c}」裡的點當成千分位來讀，1.150 是一千一百五十。`,n_tables:()=>'這裡有不只一張表，只讀了第一張。',n_column:c=>`「${c}」這欄讀不出數字，沒有放進來。`,e_items:'這看起來是依發布日排列的清單，不是每天的數字。請改匯出每日合計。',e_header:'少了最上面的標題列，請連那一列一起複製。',e_number:'找不到數字欄。',e_order:d=>`${d} 是日在前，還是月在前？`,e_file:'這個檔案讀不出來。請打開它，把儲存格複製貼到這裡。',sales:'營業額',visitors:'來客數',date:'日期'},
+'zh-CN':{title:'把你的数字，变成一眼看懂的一页',lead:'贴上你本来就在记的东西：营业额、花费、体重、预订都可以。十秒钟，不用注册。',paste:'把单元格复制起来，贴在这里',need:'从 Excel 或 Google 表格复制。要包含最上面的标题行、一列日期，还有至少一列数字。',go:'做成一页',file:'选择文件',sample:'先用示例试试',
+ private:'数据不会上传。这个页面只在你的浏览器里运行，也没有能力把东西发出去。',back:'换一份数字',save:'保存这一页',more:'想让它自己更新？',why:'让电脑上的 AI 帮你每天更新，还能加上你的店、视频或网站。把这句话给它：',copy:'复制',copied:'已复制',where:'贴在哪里：',claude:'Claude：打开电脑上的 Claude App，选“Code”。需要付费方案。',chatgpt:'ChatGPT：打开电脑上的 ChatGPT App，选“Codex”。免费方案也有。',
+ card:'用我的表格做的，十秒钟。',friend:'朋友也能做一个自己的，不用注册：',invite:'贴上表格，就有这样一页：',name:'我的数字',from:'表格',dmy:'日在前',mdy:'月在前',e_empty:'先贴上一些单元格，或用示例试试。',e_date:'找不到日期列。2026-12-29 或 12/29 这样的写法都可以。',e_year:'这些日期没有年份，看起来又超过一年。请补上年份。',lost:(n,c)=>`“${c}”有 ${n} 格读不出数字，没有算进去。`,n_undated:n=>`有 ${n} 行读不出日期，没有算进去。`,n_failed:n=>`有 ${n} 行标为失败或取消，没有算进去。`,n_more:n=>`还有 ${n} 列没有显示。`,n_dots:c=>`“${c}”里的点当成千分位来读，1.150 是一千一百五十。`,n_tables:()=>'这里有不止一张表，只读了第一张。',n_column:c=>`“${c}”这列读不出数字，没有放进来。`,e_items:'这看起来是按发布日排列的清单，不是每天的数字。请改导出每日合计。',e_header:'少了最上面的标题行，请连那一行一起复制。',e_number:'找不到数字列。',e_order:d=>`${d} 是日在前，还是月在前？`,e_file:'这个文件读不出来。请打开它，把单元格复制贴到这里。',sales:'营业额',visitors:'来客数',date:'日期'},
+ja:{title:'自分の数字を、ひと目でわかる1ページに',lead:'売上、支出、体重、予約など、いつも付けている表を貼り付けてください。10秒でできます。登録はいりません。',paste:'セルをコピーして、ここに貼り付け',need:'ExcelかGoogleスプレッドシートから。一番上の見出しの行、日付の列、数字の列を1つ以上含めてください。',go:'ページを作る',file:'ファイルを選ぶ',sample:'見本で試す',
+ private:'データは送信されません。このページはブラウザの中だけで動き、外に送る機能がありません。',back:'別の数字にする',save:'このページを保存',more:'自動で更新したいときは',why:'パソコンのAIに頼むと、毎日更新したり、お店や動画、サイトの数字を足したりできます。これを渡してください。',copy:'コピー',copied:'コピーしました',where:'貼り付ける場所：',claude:'Claude：パソコンのClaudeアプリで「Code」を選びます。有料プランが必要です。',chatgpt:'ChatGPT：パソコンのChatGPTアプリで「Codex」を選びます。無料プランでも使えます。',
+ card:'自分の表から10秒で作りました。',friend:'友だちも登録なしで作れます：',invite:'表を貼り付けると、こんなページになります：',name:'わたしの数字',from:'スプレッドシート',dmy:'日が先',mdy:'月が先',e_empty:'先にセルを貼り付けるか、見本を試してください。',e_date:'日付の列が見つかりません。2026-12-29 や 12/29 のように書いてください。',e_year:'日付に年がなく、1年を超えているようです。年を付けてください。',lost:(n,c)=>`「${c}」の${n}個のセルは数字として読めなかったため、含めていません。`,n_undated:n=>`日付が読めない${n}行は含めていません。`,n_failed:n=>`失敗または取り消しの${n}行は含めていません。`,n_more:n=>`ほかに${n}列あります。`,n_dots:c=>`「${c}」の点は桁区切りとして読みました。1.150 は千百五十です。`,n_tables:()=>'表が2つ以上あります。最初の表だけを読みました。',n_column:c=>`「${c}」は数字として読めなかったため、含めていません。`,e_items:'公開日ごとの一覧のようです。日ごとの合計を書き出してください。',e_header:'一番上の見出しの行がありません。その行も含めてコピーしてください。',e_number:'数字の列が見つかりません。',e_order:d=>`${d} は日が先ですか、月が先ですか？`,e_file:'このファイルは読めませんでした。開いてセルをコピーし、ここに貼り付けてください。',sales:'売上',visitors:'来客数',date:'日付'}};
+const SITE='https://lslabs-studio.github.io/open-agent-dashboard/try/';
+const LINE={en:`Read ${REPO} and set it up for me.`,'zh-TW':`讀 ${REPO} 並幫我設定好。`,'zh-CN':`读 ${REPO} 并帮我设置好。`,ja:`${REPO} を読んで、セットアップしてください。`};
+const $=id=>document.getElementById(id);let L,lang,last,html='';
+const now=new Date(),pad=n=>String(n).padStart(2,'0'),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+function speak(to){lang=to;L=T[to];document.documentElement.lang=to;document.title=L.title;$('lang').value=to;$('line').textContent=LINE[to];for(const e of document.querySelectorAll('[data-t]'))e.textContent=L[e.dataset.t]}
+const guess=(navigator.languages||[navigator.language]).map(l=>/^zh.*(TW|HK|MO|Hant)/i.test(l)?'zh-TW':/^zh/i.test(l)?'zh-CN':/^ja/i.test(l)?'ja':/^en/i.test(l)?'en':null).find(Boolean);
+speak(T[location.hash.slice(1)]?location.hash.slice(1):guess||'en');
+$('lang').onchange=e=>speak(e.target.value);
+function show(rows,order,example=false){
+  last=rows;$('problem').textContent='';$('order').hidden=true;
+  try{
+    const fields=read(rows,today,order),found=cards(fields,today,L.from);$('lost').textContent=[...fields.filter(f=>f.lost).map(f=>L.lost(f.lost,f.label)),...fields.notes.map(([code,x])=>L['n_'+code](x))].join(' ');
+    if(!found.length)throw{code:'number'};
+    const data={title:L.name,slug:'my-numbers',question:'',lang,look:'today',window:7,alert:null,cards:found,lists:[],example,once:true,updated:new Date(Date.now()-now.getTimezoneOffset()*6e4).toISOString().slice(0,19),invitation:L.invite+' '+SITE,repo:REPO,site:SITE,card:L.card,why:L.friend};
+    html=PAGE.replace('/*DATA*/null',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
+    $('page').srcdoc=html;$('start').hidden=true;$('result').hidden=false;scrollTo(0,0);$('result').focus({preventScroll:true})
+  }catch(e){
+    const text=L['e_'+e.code]||L.e_file;$('problem').textContent=typeof text==='function'?text(e.detail):text;$('order').hidden=e.code!=='order'
+  }
+}
+$('page').onload=()=>{const d=$('page').contentDocument;if(d?.body)new ResizeObserver(()=>$('page').style.height=d.documentElement.querySelector('main').offsetHeight+'px').observe(d.body)};
+$('go').onclick=()=>$('cells').value.trim()?show(table($('cells').value)):$('problem').textContent=L.e_empty;
+$('cells').addEventListener('paste',()=>setTimeout(()=>{if($('cells').value.includes('\n'))$('go').click()}));
+for(const b of document.querySelectorAll('[data-order]'))b.onclick=()=>show(last,b.dataset.order);
+async function open(file){
+  if(!file)return;
+  try{
+    const raw=await file.arrayBuffer(),head=new Uint8Array(raw.slice(0,4));
+    if(head[0]===80&&head[1]===75)return show(await excel(raw));
+    for(const how of head[0]===255&&head[1]===254?['utf-16le']:['utf-8','big5','gb18030','shift_jis','windows-1252'])try{return show(table(new TextDecoder(how,{fatal:true}).decode(raw)))}catch(e){if(!(e instanceof TypeError))throw e}
+  }catch{$('problem').textContent=L.e_file}
+}
+$('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');open(e.dataTransfer.files[0])});
+$('sample').onclick=()=>show([[L.date,`${L.sales}`,L.visitors],...Array.from({length:42},(_,i)=>{const w=Math.sin(i*.9)+Math.cos(i*2.1)/2;return[shift(today,i-42),String(Math.round((8200+900*w)*(i>34?1.14:1))),String(Math.round((64+9*w)*(i>34?.93:1)))]})],null,true);
+$('back').onclick=()=>{$('result').hidden=true;$('start').hidden=false;$('cells').focus()};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='my-numbers.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(LINE[lang])}catch{getSelection().selectAllChildren($('line'));document.execCommand('copy')}$('copy').textContent=L.copied;setTimeout(()=>$('copy').textContent=L.copy,1600)};
+</script>
+</body>
+</html>

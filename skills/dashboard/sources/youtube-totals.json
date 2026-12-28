@@ -1,0 +1,82 @@
+{
+ "id": "youtube-totals",
+ "name": "YouTube totals",
+ "about": "Subscribers and all-time views of any YouTube channel",
+ "words": [
+  "youtube",
+  "subscribers",
+  "channel",
+  "訂閱",
+  "订阅",
+  "登録者"
+ ],
+ "effort": "key",
+ "minutes": 5,
+ "hosts": [
+  "youtube.googleapis.com"
+ ],
+ "auth": {
+  "type": "key",
+  "header": "X-Goog-Api-Key: {key}",
+  "pattern": "[A-Za-z0-9._-]{30,}",
+  "looks_like": "AIza followed by many letters",
+  "open": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+  "steps": [
+   "Sign in with any Google account. If asked, agree to the terms and create a project with any name.",
+   "Press Enable.",
+   "Open https://console.cloud.google.com/apis/credentials , press Create credentials, then API key.",
+   "Under API restrictions choose YouTube Data API v3, press Create, then copy the key."
+  ],
+  "can": "read public YouTube numbers",
+  "cannot": "see private videos, sign in as you, or change anything",
+  "revoke": "https://console.cloud.google.com/apis/credentials, then delete the key"
+ },
+ "params": {
+  "channel": {
+   "ask": "Which channel?",
+   "example": "@mkbhd",
+   "tidy": [
+    [
+     "^https?://(?:www\\.)?youtube\\.com/",
+     ""
+    ],
+    [
+     "^([^@])",
+     "@\\1"
+    ]
+   ],
+   "pattern": "@[\\w.\\-·]+"
+  }
+ },
+ "metrics": {
+  "subscribers": {
+   "label": "Subscribers",
+   "kind": "level",
+   "good": "up"
+  },
+  "views": {
+   "label": "All-time views",
+   "kind": "level",
+   "good": "up"
+  },
+  "videos": {
+   "label": "Videos",
+   "kind": "level",
+   "good": "none"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://youtube.googleapis.com/youtube/v3/channels?part=statistics&forHandle={channel}",
+   "at": "items.0.statistics",
+   "day": "now",
+   "values": {
+    "subscribers": "subscriberCount",
+    "views": "viewCount",
+    "videos": "videoCount"
+   }
+  }
+ ],
+ "note": "YouTube rounds subscribers. Only today's total is available, so the trend starts today.",
+ "docs": "https://developers.google.com/youtube/v3/docs/channels/list"
+}

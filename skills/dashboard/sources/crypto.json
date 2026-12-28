@@ -1,0 +1,48 @@
+{
+ "id": "crypto",
+ "name": "Crypto price",
+ "about": "Daily price of a cryptocurrency in US dollars",
+ "called": "{coin}",
+ "words": [
+  "bitcoin",
+  "btc",
+  "ethereum",
+  "crypto",
+  "price",
+  "比特幣",
+  "比特币",
+  "加密貨幣",
+  "ビットコイン"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "api.coingecko.com"
+ ],
+ "params": {
+  "coin": {
+   "ask": "Which coin? Its CoinGecko name.",
+   "example": "bitcoin",
+   "pattern": "[a-z0-9-]+"
+  }
+ },
+ "metrics": {
+  "price": {
+   "label": "Price",
+   "kind": "level",
+   "good": "none",
+   "unit": "currency:USD"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.coingecko.com/api/v3/coins/{coin}/market_chart?vs_currency=usd&days=60&interval=daily",
+   "rows": "prices",
+   "day": "0",
+   "day_format": "unix",
+   "values": {
+    "price": "1"
+   }
+  }
+ ]
+}

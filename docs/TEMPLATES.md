@@ -1,6 +1,6 @@
 # 選一個主畫面，再組合分析區塊
 
-[打開模板庫](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [試看看板](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html) · [開始建立](../START-HERE.md) · [40 個設計參考與取捨](DESIGN-REFERENCES.md)
+[打開模板庫](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [試看看板](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html) · [開始建立](SERVER-START.md) · [40 個設計參考與取捨](DESIGN-REFERENCES.md)
 
 首頁、看板頂部的地球選單和模板庫右上角都可以切換繁體中文、简体中文、日本語與 English。模板的英文名稱可用在需求裡，原參考名稱也保留為別名。切換語言會重新載入畫面。封面縮圖固定使用繁中示範，進入試看後會套用所選語言。
 
@@ -134,7 +134,7 @@ MCP 由 `dashboard_catalog` 取得 `templates.views`、`templates.presets`、`te
 }
 ```
 
-省略 `blocks` 會依選取順序納入所有區塊。指定時只顯示清單內的區塊，至少保留一項。`wide` 只能包含已顯示的區塊。傳入 `"layout": "auto"` 恢復自動選擇。只接受[模板目錄](../board/static/templates.json)內的代號，無法在版面設定內加入 HTML、腳本或遠端元件。
+省略 `blocks` 會依選取順序納入所有區塊。指定時只顯示清單內的區塊，至少保留一項。`wide` 只能包含已顯示的區塊。傳入 `"layout": "auto"` 恢復自動選擇。只接受[模板目錄](../skills/dashboard/assets/studio/templates.json)內的代號，無法在版面設定內加入 HTML、腳本或遠端元件。
 
 ## 分析區塊沿用的 25 個參考專案
 

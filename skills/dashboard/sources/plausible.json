@@ -1,0 +1,80 @@
+{
+ "id": "plausible",
+ "name": "Plausible",
+ "about": "Visitors and page views of a website that uses Plausible",
+ "called": "{site}",
+ "words": [
+  "plausible",
+  "website",
+  "visitors",
+  "traffic",
+  "analytics",
+  "網站",
+  "流量",
+  "訪客",
+  "アクセス"
+ ],
+ "effort": "key",
+ "minutes": 2,
+ "hosts": [
+  "plausible.io"
+ ],
+ "auth": {
+  "type": "key",
+  "header": "Authorization: Bearer {key}",
+  "open": "https://plausible.io/settings/api-keys",
+  "steps": [
+   "Sign in to Plausible if asked. Open Account settings, then API keys.",
+   "Press New API key, choose Stats API, name it Dashboard.",
+   "Copy the key. It is shown once."
+  ],
+  "can": "read visitor statistics",
+  "cannot": "change your site or settings",
+  "revoke": "Account settings, API keys, then delete Dashboard"
+ },
+ "params": {
+  "site": {
+   "ask": "Which website, as written in Plausible?",
+   "example": "example.com"
+  }
+ },
+ "metrics": {
+  "visitors": {
+   "label": "Visitors per day",
+   "kind": "avg",
+   "good": "up"
+  },
+  "views": {
+   "label": "Page views",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://plausible.io/api/v2/query",
+   "body": {
+    "site_id": "{site}",
+    "metrics": [
+     "visitors",
+     "pageviews"
+    ],
+    "date_range": [
+     "{start}",
+     "{today}"
+    ],
+    "dimensions": [
+     "time:day"
+    ]
+   },
+   "rows": "results",
+   "day": "dimensions.0",
+   "values": {
+    "visitors": "metrics.0",
+    "views": "metrics.1"
+   }
+  }
+ ],
+ "note": "Plausible includes the Stats API in its Business plan and trial.",
+ "docs": "https://plausible.io/docs/stats-api"
+}

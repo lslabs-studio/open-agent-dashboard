@@ -1,0 +1,51 @@
+{
+ "id": "steam",
+ "name": "Steam game",
+ "about": "How many people are playing a Steam game right now",
+ "words": [
+  "steam",
+  "game",
+  "players",
+  "gaming",
+  "遊戲",
+  "游戏",
+  "玩家",
+  "ゲーム"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "api.steampowered.com"
+ ],
+ "params": {
+  "game": {
+   "ask": "Which game? The number in its Steam store link.",
+   "example": "570",
+   "tidy": [
+    [
+     "^.*?/app/(\\d+).*$",
+     "\\1"
+    ]
+   ],
+   "pattern": "\\d+"
+  }
+ },
+ "metrics": {
+  "players": {
+   "label": "Playing now",
+   "kind": "level",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid={game}",
+   "at": "response",
+   "day": "now",
+   "values": {
+    "players": "player_count"
+   }
+  }
+ ],
+ "note": "One reading per refresh at whatever time that is."
+}

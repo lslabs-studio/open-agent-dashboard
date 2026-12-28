@@ -31,7 +31,7 @@ set "TMP=%~dp0"
 set "UV_CACHE_DIR="
 uv.exe sync --frozen --no-cache
 if errorlevel 1 (
-  echo Setup failed. Check the network and folder permissions. See START-HERE.md.
+  echo Setup failed. Check the network and folder permissions. See docs/SERVER-START.md.
   pause
   exit /b 1
 )

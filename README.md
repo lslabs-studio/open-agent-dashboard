@@ -1,100 +1,147 @@
-# <img src="screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
+<div align="center">
 
-[OpenAgent Dashboard on LS-Labs](https://lslabs.tw/en/tools/#open-title)
+<img src="screenshots/logo.svg" height="64" width="64" alt="">
+
+# OpenAgent Dashboard
+
+**Give your AI one link. Get one page with all your numbers.**
+
+Sales, videos, visitors, the spreadsheet you've kept for years.<br>Claude or Codex finds the data, connects it with you, and builds the page.
+
+[![MIT license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE) ![Claude Code and Codex](https://img.shields.io/badge/works_with-Claude_Code_%C2%B7_Codex-2563eb) ![25 sources](https://img.shields.io/badge/sources-25_built_in-2563eb) ![No dependencies](https://img.shields.io/badge/dependencies-0-2563eb)
 
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Write one sentence. Get a dashboard that keeps itself up to date.** It runs on your own computer, and you can start without an account or an API key.
+[**Try it in your browser**](https://lslabs-studio.github.io/open-agent-dashboard/try/#en) · [Quick start](#quick-start) · [Connects to](#connects-to) · [FAQ](#faq)
 
-![Typing a sentence and getting a dashboard with 28 days of Wikipedia page views](screenshots/first-dashboard-en.gif)
+</div>
 
-*A real recording with public Wikipedia data.*
+![One page: revenue up 16%, café sales down 7.1%, and a line for every number](screenshots/today-en.png)
 
-## Start
+## Quick start
 
-**Windows**
+Paste this into [Claude Code](https://claude.com/download) or [Codex](https://chatgpt.com/download):
 
-1. [Download the ZIP](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip), then right-click it and choose **Extract All**.
-2. Open the extracted folder and double-click **OpenAgentDashboard.cmd**. If Windows shows a warning, choose **More info**, then **Run anyway**.
-3. The first start prepares Python for you with [uv](https://docs.astral.sh/uv/). If uv is missing, you are asked before it is installed. Your browser then opens the start page.
-
-**macOS and Linux**
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
-
-```sh
-git clone https://github.com/lslabs-studio/open-agent-dashboard.git
-cd open-agent-dashboard
-sh start.sh
+```text
+Read https://github.com/lslabs-studio/open-agent-dashboard and set it up for me.
 ```
 
-**Only want a look?** [Download the sample gallery](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) and open it. It is one HTML file with simulated data and needs no installation.
+Your AI asks what you want to see, connects it, and opens the page. The first real number is usually there within a minute.
 
-## What to type
+**No Claude or Codex?** [Paste a spreadsheet in your browser](https://lslabs-studio.github.io/open-agent-dashboard/try/#en) and see what went up and what went down. Ten seconds, no sign-up, works on a phone.
 
-These need no sign-in and show numbers right away. Write in English, Chinese or Japanese.
+## Why
 
-| You want to know | Try this |
+Ask any AI for a dashboard and you get a beautiful page full of sample data. Then it says: *"Now add your API key."*
+
+Which key? On which page? With which permission? That is where most dashboards end.
+
+OpenAgent Dashboard teaches your AI the rest of the job.
+
+| Asking for a dashboard | With OpenAgent Dashboard |
 | --- | --- |
-| How much interest a topic gets | `Show Wikipedia views for "Coffee" and "Tea"` |
-| Whether a package is growing | `Compare react and vue npm downloads every Monday at 9am` |
-| How a Python package is doing | `PyPI downloads for pandas` |
-| How an open source project is doing | `Stars and forks of astral-sh/uv` |
+| "Add your API key to `.env`" | Opens the right page and tells you which button to press |
+| A key with full access, pasted into the chat | A read-only key that goes straight from your clipboard into your system's key store |
+| Sample data | Your numbers, checked with you against the source |
+| Gone when the chat ends | One file on your computer, new every morning |
 
-Wikipedia, npm and PyPI arrive with up to 60 days of history. GitHub only tells the current total, so its trend starts on the day you create the dashboard.
+## What it's like
 
-You can connect more later: Google Search Console, Google Analytics, Instagram, Facebook, Threads and X. Each one gets its own setup page that lists what you need before you begin. A CSV export works if you do not want to connect an account.
+> **You:** I run a small café. I put each day's takings in a spreadsheet, it's here.
+>
+> **AI:** Your page is up. You took $2,878 over the last 7 days, down 14%. Customers only dipped 4%, so most of the drop is people spending less each: about $8.75 a head instead of $9.74.
+>
+> **You:** we also take cards through Stripe, can you put that in too?
+>
+> **AI:** Yes, about 3 minutes. You make a key that can only look, like a guest pass. When Stripe shows it to you, copy it and just say "copied". I'll pick it up from there, so it never ends up in our chat.
+>
+> **You:** oh wait I open in 5 minutes
+>
+> **AI:** Go open up! Your page is done, and Stripe can wait. When you've got 3 quiet minutes, say "let's do Stripe".
 
-## Good to know
+There is no wizard and no form. You talk, it does the work, in any language you like.
 
-- **Your data stays with you.** Dashboards, numbers and encrypted keys are stored in a folder on your computer. The app contacts only the sources you ask for. There is no telemetry and no OpenAgent account.
-- **Updates need your computer.** You can close the browser. Updates pause while the computer sleeps and catch up after it wakes.
-- **Missing stays missing.** The app never fills gaps with estimates. If it cannot track something, it says so and lists what it can.
-- **You stay in control.** Pause, rename, reschedule or delete a dashboard from its settings. Nothing is connected without your approval.
-- **Sharing.** Dashboard links work only on your computer. To show someone your numbers, export a CSV or print the Weekly Brief as a PDF. To share only the design, export the layout as JSON.
+## Just say what you want
 
-## Nine layouts, one set of numbers
+| You | Say |
+| --- | --- |
+| run a shop | `Show my Stripe income and my sales spreadsheet on one page.` |
+| make videos | `Show how my newest YouTube videos are doing, every morning.` |
+| run a website | `Show my visitors, and tell me if they drop 20%.` |
+| build software | `Show downloads, stars and visitors of my project.` |
+| write the weekly report | `Compare this week with last week from my report sheet.` |
+| keep track of yourself | `Make a page from my weight and spending spreadsheet.` |
+| plan a trip | `Show the yen rate and the weather in Osaka.` |
 
-Switch any time without changing your data. Click a picture to download that layout as a sample page.
+## Connects to
 
-| [![Growth Pulse](screenshots/growth-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)<br>**Growth Pulse** · Growth | [![Traffic Lens](screenshots/analytics-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)<br>**Traffic Lens** · Analytics | [![Signal Desk](screenshots/signal-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)<br>**Signal Desk** · Monitoring |
-| --- | --- | --- |
-| [![Agent Flow](screenshots/flow-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)<br>**Agent Flow** · Workflow | [![Weekly Brief](screenshots/journal-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)<br>**Weekly Brief** · Printable report | [![Activity Grid](screenshots/calendar-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)<br>**Activity Grid** · Calendar |
-| [![Rank Board](screenshots/rank-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)<br>**Rank Board** · Ranking | [![Delta Explorer](screenshots/changes-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)<br>**Delta Explorer** · What changed | [![Metric Wall](screenshots/wall-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)<br>**Metric Wall** · Full screen |
+Your AI always takes the easiest way in, so most pages need no key at all.
 
-There are also 24 panel sets to mix in. [All layouts and panels](docs/TEMPLATES.md) · [Edit the frontend](docs/FRONTEND.md)
+| | |
+| --- | --- |
+| **Nothing to sign in to** | YouTube channels, any website, GitHub, npm, PyPI, Docker Hub, Hugging Face, App Store, Steam, Wikipedia, Bluesky, Hacker News, weather, exchange rates, crypto |
+| **Already on your computer** | Excel, CSV, Google Sheets, visitors of your GitHub projects, your Claude Code and Codex usage |
+| **One read-only key** | Stripe, Gumroad, Plausible, Cloudflare, YouTube subscribers |
+| **Google** | Search Console, Analytics |
+| **Your AI's own connectors** | Shopify, Notion, Etsy and whatever else it can already read |
+| **Anything with an API** | Your AI reads the documentation and [writes the source](skills/dashboard/references/new-source.md) |
 
-## Bring your own agents
+Spreadsheets work the way you wrote them: `12/28`, `28. Dez 2026`, `115/12/28`, `$1,150.50`, `1.150,50 €`, merged cells, notes on top.
 
-> At 08:00 daily, ask Muse for Instagram views, Grok Bot for X views and Dots for Threads views. Alert me if any drop by 20% week over week.
+## Your numbers stay yours
 
-| Source | How it updates | What you approve |
-| --- | --- | --- |
-| Wikipedia, npm, PyPI, public GitHub | Read by the local service | Nothing |
-| Search Console, Google Analytics | Read by the local service | Read-only Google access and the property |
-| Muse, Dots | The local service sends a task and checks the reply | Your Gmail account, including reading the full mailbox |
-| Grok Bot | You send a prepared request in the Grok app | A private Drive folder or GitHub repository |
-| Your own local agent | A small [HTTP contract](docs/AGENTS-AND-DATA.md) | A pairing key |
+- **One file on your computer.** No account, no server, no tracking.
+- **Read-only.** Stripe's full-access keys are turned away at the door.
+- **Your AI never sees a key.** It only hears whether the key worked.
+- **Every key has one address.** It goes to the service it belongs to and nowhere else.
 
-The public sources were tested with live data. The Google, Muse, Dots and Grok Bot routes were tested only with simulated replies, and what they can read depends on your account. Grok Bot schedules must also be stopped in the Grok app. [Agent details](docs/PERSONAL-AGENTS.md) · [Google setup](docs/GOOGLE.md)
+About 2,900 lines of plain Python, no dependencies. [Read every one](skills/dashboard/scripts).
 
-## For developers
+## Make it yours
 
-The same engine has a CLI and an MCP server.
+Keep talking: *"add my newsletter"*, *"update it every morning"*, *"tell me if sales drop 20%"*, *"make it big for the TV on the wall"*, *"make a report I can print"*. Or pick another look for the same numbers.
 
-```sh
-uv run --frozen open_agent_dashboard.py automate "npm downloads for react"
-uv run --frozen open_agent_dashboard.py config
+![Nine looks for the same numbers](screenshots/views.png)
+
+## Show it off
+
+The Share button draws a picture with the shape of your week and keeps the real amounts to yourself. The text that comes with it lets a friend's AI build the same page with their numbers.
+
+![A share picture with percentages only](screenshots/share-en.png)
+
+## Install as a skill
+
+To have it ready in every chat:
+
+**Claude Code**
+
+```
+/plugin marketplace add lslabs-studio/open-agent-dashboard
+/plugin install open-agent-dashboard@lslabs
 ```
 
-The first command creates a dashboard and prints its private links. The second prints an MCP snippet for your assistant, which can then use `dashboard_propose`, `dashboard_automate` and `dashboard_read_board`. Start the service separately so it outlives the chat.
+**Codex, Cursor and other agents**
 
-Python standard library plus `cryptography`, `httpx`, `mcp` and `tzdata`. No build step, no framework, no database server.
+```
+npx skills add lslabs-studio/open-agent-dashboard
+```
 
-[CLI and metric definitions](docs/OPERATIONS.md) · [Agent guide](skills/open-agent-dashboard/SKILL.md) · [What was tested](docs/VALIDATION.md) · [Setup and upgrades](START-HERE.md)
+## FAQ
 
-## Help shape it
+**Is it free?** Yes, MIT licensed. It runs in the Claude or ChatGPT app you already use. Codex is part of ChatGPT's free plan, Claude Code comes with Claude Pro and up.
 
-Tell us [the sentence it did not understand](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml), or [what went wrong](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml). Adding a public source or a language is a good first change. [How to contribute](CONTRIBUTING.md)
+**Does it update by itself?** Say "every morning at 8" and it does, whenever your computer is on.
 
-Built by **LS-Labs**. The detailed guides are in Traditional Chinese. The code is [MIT licensed](LICENSE): use, change and share it freely, and keep the notice. The bundled fonts have [their own license](docs/FONTS.txt).
+**Which languages?** Talk to it in any. The page comes in English, Traditional Chinese, Simplified Chinese and Japanese, and your AI writes it in yours if it is another one.
+
+**Instagram, TikTok, X?** Export a file, or let an assistant that is signed in there keep a sheet for you. [Here is how](skills/dashboard/references/other-ways.md).
+
+**How do I remove it?** Tell your AI "remove my dashboard". Your own files stay as they are.
+
+**Can it run on a server?** There is an [always-on edition](docs/SERVER.md) with setup pages and tasks for Muse, Dots and Grok Bot.
+
+## Contributing
+
+A new source is one small JSON file. [Write one](skills/dashboard/references/new-source.md), or [ask for the one you miss](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml). Everything else is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+[MIT](LICENSE) · Built by [LS-Labs](https://lslabs.tw/en/tools/#open-title) · AI agents start at [AGENTS.md](AGENTS.md) · [Font licenses](docs/FONTS.txt)

@@ -25,6 +25,10 @@ jobs:
       - run: uv run --frozen preview.py
       - name: Unit tests
         run: uv run --frozen python -m unittest discover -s tests -t .
+      - name: The skill on the oldest Python it promises
+        env:
+          OAD_KEYS: file
+        run: uv run --no-project --python 3.9 python tests/test_skill.py
       - name: Start the app the way a new user does
         shell: bash
         env:

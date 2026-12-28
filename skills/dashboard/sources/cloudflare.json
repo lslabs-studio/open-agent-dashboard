@@ -1,0 +1,93 @@
+{
+ "id": "cloudflare",
+ "name": "Cloudflare",
+ "about": "Visitors and page views of a website that runs through Cloudflare",
+ "called": "{site}",
+ "words": [
+  "cloudflare",
+  "website",
+  "visitors",
+  "traffic",
+  "網站",
+  "流量",
+  "訪客",
+  "アクセス"
+ ],
+ "effort": "key",
+ "minutes": 2,
+ "hosts": [
+  "api.cloudflare.com"
+ ],
+ "auth": {
+  "type": "key",
+  "header": "Authorization: Bearer {key}",
+  "pattern": "[A-Za-z0-9_-]{30,}",
+  "looks_like": "about 40 or more letters and numbers",
+  "open": "https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22analytics%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=Dashboard",
+  "steps": [
+   "Sign in to Cloudflare if asked. The form is already filled in: Zone Analytics Read and Zone Read.",
+   "Press Continue to summary, then Create Token.",
+   "Press Copy. The token is shown once."
+  ],
+  "can": "see the names of your sites and their traffic",
+  "cannot": "change DNS, settings or anything else",
+  "revoke": "https://dash.cloudflare.com/profile/api-tokens, then delete Dashboard"
+ },
+ "params": {
+  "site": {
+   "ask": "Which website?",
+   "example": "example.com"
+  }
+ },
+ "lookups": [
+  {
+   "url": "https://api.cloudflare.com/client/v4/zones?name={site}",
+   "save": {
+    "zone": "result.0.id"
+   },
+   "missing": "This Cloudflare login has no site by that name."
+  }
+ ],
+ "choices": {
+  "param": "site",
+  "url": "https://api.cloudflare.com/client/v4/zones?per_page=50",
+  "rows": "result",
+  "value": "name",
+  "label": "name"
+ },
+ "metrics": {
+  "visitors": {
+   "label": "Visitors per day",
+   "kind": "avg",
+   "good": "up"
+  },
+  "views": {
+   "label": "Page views",
+   "kind": "sum",
+   "good": "up"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.cloudflare.com/client/v4/graphql",
+   "body": {
+    "query": "query($zone:String!,$from:Date!,$to:Date!){viewer{zones(filter:{zoneTag:$zone}){httpRequests1dGroups(limit:100,filter:{date_geq:$from,date_leq:$to}){dimensions{date}sum{pageViews}uniq{uniques}}}}}",
+    "variables": {
+     "zone": "{zone}",
+     "from": "{start}",
+     "to": "{today}"
+    }
+   },
+   "rows": "data.viewer.zones.0.httpRequests1dGroups",
+   "day": "dimensions.date",
+   "day_format": "utcday",
+   "values": {
+    "visitors": "uniq.uniques",
+    "views": "sum.pageViews"
+   }
+  }
+ ],
+ "days": 30,
+ "note": "Counted at Cloudflare, so it includes some robots and is higher than Google Analytics.",
+ "docs": "https://developers.cloudflare.com/analytics/graphql-api/"
+}

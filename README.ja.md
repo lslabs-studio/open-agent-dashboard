@@ -1,100 +1,147 @@
-# <img src="screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
+<div align="center">
 
-[LS-Labs のツール一覧](https://lslabs.tw/ja/tools/#open-title)
+<img src="screenshots/logo.svg" height="64" width="64" alt="">
+
+# OpenAgent Dashboard
+
+**AIにリンクを1つ渡すと、自分の数字が1ページになる。**
+
+売上、動画、サイトの訪問者、何年もつけてきたあの表。<br>Claude や Codex がデータを探し、一緒につないで、ページに仕上げます。
+
+[![MITライセンス](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE) ![Claude Code と Codex に対応](https://img.shields.io/badge/works_with-Claude_Code_%C2%B7_Codex-2563eb) ![25種類の取得元を内蔵](https://img.shields.io/badge/sources-25_built_in-2563eb) ![依存パッケージなし](https://img.shields.io/badge/dependencies-0-2563eb)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**ひとこと書くだけで、自動で更新されるダッシュボードができます。** 自分のパソコンで動き、アカウント登録も API キーもなしで始められます。
+[**ブラウザで試す**](https://lslabs-studio.github.io/open-agent-dashboard/try/#ja) · [はじめかた](#はじめかた) · [つなげるもの](#つなげるもの) · [よくある質問](#よくある質問)
 
-![文章を入力すると、Wikipedia の28日分の閲覧数がダッシュボードに表示される](screenshots/first-dashboard-ja.gif)
+</div>
 
-*Wikipedia の公開データを使った実際の操作画面です。*
+![売上が16%増、店舗売上が7.1%減と書かれた1枚のページ。数字ごとに折れ線が付いている](screenshots/today-ja.png)
 
 ## はじめかた
 
-**Windows**
+[Claude Code](https://claude.com/download) か [Codex](https://chatgpt.com/download) に、これを貼り付けます。
 
-1. [ZIP をダウンロード](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip)し、右クリックして「すべて展開」を選びます。
-2. 展開したフォルダーを開き、**OpenAgentDashboard.cmd** をダブルクリックします。Windows の警告が出たら「詳細情報」から「実行」を選びます。
-3. 初回は [uv](https://docs.astral.sh/uv/) で Python を準備します。uv がない場合は、確認してからインストールします。準備が終わるとブラウザでスタート画面が開きます。
-
-**macOS と Linux**
-
-[uv](https://docs.astral.sh/uv/getting-started/installation/) を入れてから、次を実行します。
-
-```sh
-git clone https://github.com/lslabs-studio/open-agent-dashboard.git
-cd open-agent-dashboard
-sh start.sh
+```text
+https://github.com/lslabs-studio/open-agent-dashboard を読んで、セットアップしてください。
 ```
 
-**まず見てみたい方へ** [サンプルギャラリーをダウンロード](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)して開いてください。HTML ファイル1つで、インストールは不要です。数値はサンプルです。
+AIが見たい数字を聞いて、つないで、ページを開きます。最初の本物の数字は、たいてい1分以内に出ます。
 
-## 書き方の例
+**Claude も Codex もまだなら、** [ブラウザに表を貼り付けてみてください](https://lslabs-studio.github.io/open-agent-dashboard/try/#ja)。何が増えて何が減ったか、10秒でわかります。登録はいりません。スマートフォンでも使えます。
 
-次の例はログイン不要で、すぐに数字が出ます。日本語、英語、中国語で書けます。
+## なぜ作ったか
 
-| 知りたいこと | 入力例 |
+AIにダッシュボードを頼むと、見本データの入ったきれいなページが出てきます。そして最後に一言。「次に API キーを設定してください」。
+
+どのキーを？ どの画面で？ 権限はどれを？ たいていのダッシュボードは、ここで止まります。
+
+その先をAIに教えるのが OpenAgent Dashboard です。
+
+| ふつうに頼むと | OpenAgent Dashboard なら |
 | --- | --- |
-| 話題への関心 | `ウィキペディアの「コーヒー」と「紅茶」の閲覧数を見る` |
-| パッケージの伸び | `毎週月曜9時に react と vue の npm ダウンロード数を比較` |
-| Python パッケージの状況 | `pandas の PyPI ダウンロード数` |
-| オープンソースの状況 | `astral-sh/uv のスター数とフォーク数` |
+| 「`.env` に API キーを書いてください」 | 正しい画面を開いて、押すボタンを教える |
+| 全権限のキーをチャットに貼る | 読み取り専用のキーが、クリップボードからパソコンの暗号化された保管場所へ直接入る |
+| 見本データ | 自分の数字。取得元と一緒に確かめたもの |
+| チャットを閉じたら終わり | パソコンの中の1ファイル。毎朝新しくなる |
 
-Wikipedia、npm、PyPI は作成した時点で最大60日分の履歴を表示します。GitHub は現在の合計しか公開していないため、推移は作成した日から記録します。
+## こんなふうに進みます
 
-あとから Google 検索、Google アナリティクス、Instagram、Facebook、Threads、X もつなげられます。設定はソースごとに1ページで、必要なものを最初に示します。アカウントをつなぎたくない場合は、書き出した CSV も使えます。
+> **あなた：** 小さなカフェをやってます。毎日の売上を表につけていて、ここにあります
+>
+> **AI：** すぐページになりました。この7日間の売上は43万1,700円で、その前の7日間より約14%少なめでした。来客数は約4%減なので、1人あたりの金額が下がったのが大きいです（約1,460円→約1,310円）。
+>
+> **あなた：** カードはStripeを使ってるんですけど、それも入れられますか？
+>
+> **AI：** 入れられます。3分くらいです。見学者用の入館証のような、見るだけのキーを1つ作ります。支払いは見えますが、お金は動かせません。キーができたらコピーだけして「コピーした」と教えてください。こちらでそのまま読み取ります。
+>
+> **あなた：** あ、あと5分で開店だ。手短にお願いします
+>
+> **AI：** では、Stripeは閉店後にしましょう。落ち着いたら「Stripeの続き」と送ってください。今日もいい日になりますように。
 
-## 知っておきたいこと
+設定画面も入力フォームもありません。話せば進みます。何語でも大丈夫です。
 
-- **データは手元に残ります。** ボード、数値、暗号化したキーは、パソコンのフォルダーに保存します。通信するのは指定したソースだけです。利用状況の収集はなく、OpenAgent のアカウントも要りません。
-- **更新にはパソコンの起動が必要です。** ブラウザは閉じてかまいません。スリープ中は止まり、復帰後に追いつきます。
-- **ないデータは補いません。** 推定値で埋めることはありません。追跡できないものはそう伝え、できるものを示します。
-- **いつでも変更できます。** ボードの設定で、停止、名前や時刻の変更、削除ができます。同意なしにアカウントをつなぐことはありません。
-- **共有。** ボードのリンクは自分のパソコンでだけ開けます。数値を見せるには CSV を書き出すか、Weekly Brief を PDF に印刷します。デザインだけを渡すなら、レイアウトを JSON で書き出せます。
+## 見たいものを、そのまま言う
 
-## 同じ数字を9つの見せ方で
+| こんな人 | こう言えば |
+| --- | --- |
+| お店をやっている | `Stripeの売上と売上表を1ページで見たい。` |
+| 動画を作っている | `新しいYouTube動画の調子を毎朝見たい。` |
+| サイトを運営している | `訪問者数を見せて。2割減ったら教えて。` |
+| ソフトを作っている | `プロジェクトのダウンロード数とスターと訪問者を見たい。` |
+| 週報を書いている | `報告用の表で、今週と先週を比べて。` |
+| 自分の記録をつけている | `体重と支出の表から1ページ作って。` |
+| 旅行の準備中 | `ウォンのレートとソウルの天気を見たい。` |
 
-データはそのままで、いつでも切り替えられます。画像を押すと、そのレイアウトのサンプルをダウンロードできます。
+## つなげるもの
 
-| [![Growth Pulse](screenshots/growth-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)<br>**Growth Pulse** · 成長サマリー | [![Traffic Lens](screenshots/analytics-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)<br>**Traffic Lens** · アクセス分析 | [![Signal Desk](screenshots/signal-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)<br>**Signal Desk** · モニタリング |
-| --- | --- | --- |
-| [![Agent Flow](screenshots/flow-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)<br>**Agent Flow** · 連携フロー | [![Weekly Brief](screenshots/journal-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)<br>**Weekly Brief** · 印刷できる週報 | [![Activity Grid](screenshots/calendar-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)<br>**Activity Grid** · 日別分布 |
-| [![Rank Board](screenshots/rank-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)<br>**Rank Board** · ランキング | [![Delta Explorer](screenshots/changes-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)<br>**Delta Explorer** · 増減の内訳 | [![Metric Wall](screenshots/wall-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)<br>**Metric Wall** · 全画面 |
+AIはいちばん楽な方法から試します。だから、ほとんどのページはキーなしで作れます。
 
-24種類のパネルセットも組み合わせられます。[レイアウトとパネルの一覧](docs/TEMPLATES.md) · [フロントエンドの編集](docs/FRONTEND.md)
+| | |
+| --- | --- |
+| **ログイン不要** | YouTubeチャンネル、あらゆるサイト、GitHub、npm、PyPI、Docker Hub、Hugging Face、App Store、Steam、Wikipedia、Bluesky、Hacker News、天気、為替、暗号資産 |
+| **もうパソコンにあるもの** | Excel、CSV、Googleスプレッドシート、自分のGitHubプロジェクトの訪問者、Claude Code と Codex の使用量 |
+| **読み取り専用のキー1本** | Stripe、Gumroad、Plausible、Cloudflare、YouTubeの登録者数 |
+| **Google** | Search Console、Analytics |
+| **AIがすでに持っているコネクター** | Shopify、Notion、Etsy など、AIが読めるものなら何でも |
+| **APIのあるサービス** | AIが資料を読んで、[取得元を自分で書きます](skills/dashboard/references/new-source.md) |
 
-## 手持ちのエージェントと使う
+表は、いつもの書き方のまま読めます。`12/28(月)`、`令和8年12月28日`、`¥1,150`、`3万`、結合セル、上に書いたメモがあっても大丈夫です。
 
-> 毎日8時に Muse で Instagram、Grok Bot で X、Dots で Threads の閲覧数を見て、前週より20%下がったら知らせて。
+## 数字は手元に
 
-| ソース | 更新のしかた | 承認すること |
-| --- | --- | --- |
-| Wikipedia、npm、PyPI、公開 GitHub | ローカルサービスが読み取り | なし |
-| Search Console、Google アナリティクス | ローカルサービスが読み取り | Google の読み取り権限とプロパティ |
-| Muse、Dots | ローカルサービスが依頼を送り、返信を確認 | 本人の Gmail（メールボックス全体の読み取りを含む） |
-| Grok Bot | 用意された依頼を Grok アプリで自分で送信 | 非公開の Drive フォルダーか GitHub リポジトリ |
-| 自作のローカルエージェント | 簡単な [HTTP 仕様](docs/AGENTS-AND-DATA.md) | ペアリングキー |
+- **パソコンの中の1ファイル。** アカウントもサーバーも追跡もありません。
+- **読み取り専用。** Stripe の全権限キーは、その場で断ります。
+- **AIにキーは見えません。** わかるのは、つながったかどうかだけです。
+- **キーの行き先は1つだけ。** そのサービス以外には送りません。
 
-公開ソースは実際のデータで確認しました。Google、Muse、Dots、Grok Bot は模擬の返信だけで確認しています。読み取れる範囲はアカウントによって異なります。Grok Bot の定期実行は、Grok アプリでも停止してください。[エージェントの詳細](docs/PERSONAL-AGENTS.md) · [Google の設定](docs/GOOGLE.md)
+素の Python で約2,900行、依存パッケージはゼロ。[すべてここで読めます](skills/dashboard/scripts)。
 
-## 開発者向け
+## 好きな形に
 
-同じ仕組みを CLI と MCP サーバーからも使えます。
+あとは話しかけるだけです。「メルマガも足して」「毎朝更新して」「売上が2割落ちたら教えて」「壁のテレビ用に大きくして」「印刷できる報告書にして」。同じ数字のまま、見た目を変えることもできます。
 
-```sh
-uv run --frozen open_agent_dashboard.py automate "react の npm ダウンロード数"
-uv run --frozen open_agent_dashboard.py config
+![同じ数字の9種類の見た目](screenshots/views.png)
+
+## 見せびらかす
+
+シェアボタンを押すと、1週間の動きが1枚の画像になります。実際の金額は載りません。一緒に付いてくる文章を友だちが自分のAIに貼れば、友だちの数字で同じページができます。
+
+![割合だけが載ったシェア画像](screenshots/share-ja.png)
+
+## スキルとして入れる
+
+どのチャットでも使えるようにするには：
+
+**Claude Code**
+
+```
+/plugin marketplace add lslabs-studio/open-agent-dashboard
+/plugin install open-agent-dashboard@lslabs
 ```
 
-1行目はボードを作り、専用リンクを表示します。2行目は MCP の設定例を表示します。アシスタントに追加すると `dashboard_propose`、`dashboard_automate`、`dashboard_read_board` を使えます。会話を閉じても更新が続くよう、サービスは別に起動してください。
+**Codex、Cursor、そのほかのエージェント**
 
-使うのは Python 標準ライブラリと `cryptography`、`httpx`、`mcp`、`tzdata` だけです。ビルド工程、フレームワーク、データベースサーバーはありません。
+```
+npx skills add lslabs-studio/open-agent-dashboard
+```
 
-[CLI と指標の定義](docs/OPERATIONS.md) · [エージェント向けガイド](skills/open-agent-dashboard/SKILL.md) · [検証した内容](docs/VALIDATION.md) · [インストールと更新](START-HERE.md)
+## よくある質問
+
+**無料ですか？** 無料です。MITライセンスで公開しています。いつもの Claude や ChatGPT のアプリの中で動きます。Codex は ChatGPT の無料プランでも使え、Claude Code は Pro プランから使えます。
+
+**自動で更新されますか？** 「毎朝8時に更新して」と言えば、パソコンがついているときに更新します。
+
+**何語に対応していますか？** 何語で話しかけても大丈夫です。ページは英語、繁体字中国語、簡体字中国語、日本語を内蔵し、それ以外はAIがその場で書きます。
+
+**Instagram、TikTok、X は？** ファイルに書き出すか、ログイン済みのAIアシスタントに表をつけてもらいます。[やり方はこちら](skills/dashboard/references/other-ways.md)。
+
+**やめるときは？** AIに「ダッシュボードを消して」と言ってください。元のファイルはそのまま残ります。
+
+**サーバーで動かせますか？** 設定画面が付いた[常時稼働版](docs/SERVER.ja.md)があります。Muse、Dots、Grok Bot に作業を任せることもできます。
 
 ## 参加する
 
-[伝わらなかった文章](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)や[うまくいかなかったこと](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml)を教えてください。公開ソースや言語の追加は、最初の貢献に向いています。[参加方法](CONTRIBUTING.md)
+新しい取得元は、小さな JSON ファイル1つです。[書いてみる](skills/dashboard/references/new-source.md)か、[ほしいものを教えてください](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)。そのほかは [CONTRIBUTING.md](CONTRIBUTING.md) に。
 
-開発は **LS-Labs**。詳しい資料は主に繁体字中国語です。コードは [MIT ライセンス](LICENSE)です。著作権表示を残せば、自由に利用、変更、再配布できます。同梱フォントには[個別のライセンス](docs/FONTS.txt)が適用されます。
+[MIT](LICENSE) · [LS-Labs](https://lslabs.tw/en/tools/#open-title) 製作 · AIエージェントは [AGENTS.md](AGENTS.md) から · [フォントのライセンス](docs/FONTS.txt)

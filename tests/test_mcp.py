@@ -56,7 +56,7 @@ class TestDashboardSkill(unittest.TestCase):
             from board.spec import plan, source_spec, validate_point
         finally:
             sys.path.pop(0)
-        skill = (ROOT / "skills" / "open-agent-dashboard" / "SKILL.md").read_text(encoding="utf-8")
+        skill = (ROOT / "docs" / "SERVER-AGENT.md").read_text(encoding="utf-8")
         google, github, inbox, example = map(
             json.loads, re.findall(r"```json\n(.*?)\n```", skill, re.DOTALL)
         )
@@ -196,7 +196,7 @@ class TestBridge(unittest.TestCase):
             self.assertEqual(info.serverInfo.name, "open-agent-dashboard")
             self.assertNotIn("relay_", info.instructions or "")
             self.assertNotIn("relay_", listing.model_dump_json())
-            skill = (ROOT / "skills" / info.serverInfo.name / "SKILL.md").read_text(encoding="utf-8")
+            skill = (ROOT / "docs" / "SERVER-AGENT.md").read_text(encoding="utf-8")
             self.assertEqual(set(re.findall(r"\bdashboard_\w+", skill)), names)
             payload = {
                 "title": "測試",

@@ -1,0 +1,69 @@
+{
+ "id": "github",
+ "name": "GitHub project",
+ "about": "Stars, forks and open issues of any public GitHub project",
+ "called": "{repo}",
+ "words": [
+  "github",
+  "stars",
+  "forks",
+  "repo",
+  "open",
+  "source",
+  "星星",
+  "星數",
+  "星标",
+  "スター"
+ ],
+ "effort": "none",
+ "minutes": 0,
+ "hosts": [
+  "api.github.com"
+ ],
+ "params": {
+  "repo": {
+   "ask": "Which project?",
+   "example": "facebook/react",
+   "tidy": [
+    [
+     "^https?://github\\.com/",
+     ""
+    ],
+    [
+     "(\\.git)?/?$",
+     ""
+    ]
+   ],
+   "pattern": "[\\w-]{1,39}/[\\w.-]{1,100}"
+  }
+ },
+ "metrics": {
+  "stars": {
+   "label": "Stars",
+   "kind": "level",
+   "good": "up"
+  },
+  "forks": {
+   "label": "Forks",
+   "kind": "level",
+   "good": "up"
+  },
+  "issues": {
+   "label": "Open issues and pull requests",
+   "kind": "level",
+   "good": "none"
+  }
+ },
+ "requests": [
+  {
+   "url": "https://api.github.com/repos/{repo|path}",
+   "day": "now",
+   "values": {
+    "stars": "stargazers_count",
+    "forks": "forks_count",
+    "issues": "open_issues_count"
+   }
+  }
+ ],
+ "note": "Only today's total is public, so the trend starts today."
+}
