@@ -1,6 +1,7 @@
 name: Mirror to GitLab
 on:
   push:
+  create:
   delete:
   workflow_dispatch:
   schedule:
