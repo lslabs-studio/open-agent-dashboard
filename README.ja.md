@@ -2,62 +2,97 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**同じデータを、9通りのダッシュボードで。** カレンダーでアクセスが落ちた日を見つけ、前週との差を調べて、週報を1枚にまとめられます。HTML ファイルを1つ開くだけで体験できます。毎日更新したい場合は、追跡したい項目をエージェントに伝えてアカウントを接続します。
+**ひとこと書くだけで、自動で更新されるダッシュボードができます。** 自分のパソコンで動き、アカウント登録も API キーもなしで始められます。
 
-**[テンプレート集をダウンロード](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)** · [フロントエンド版](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip) · [ローカルアプリ一式](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-v0.6.0.zip) · [リリース情報](https://github.com/Wenqing950519/open-agent-dashboard/releases/tag/v0.6.0)
+![文章を入力すると、Wikipedia の28日分の閲覧数がダッシュボードに表示される](screenshots/first-dashboard-ja.gif)
 
-| [![成長サマリー](screenshots/growth-ja.png)](screenshots/growth-ja.png)<br>**[Growth Pulse](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)** · 成長サマリー | [![アクセス分析](screenshots/analytics-ja.png)](screenshots/analytics-ja.png)<br>**[Traffic Lens](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)** · アクセス分析 | [![モニタリング](screenshots/signal-ja.png)](screenshots/signal-ja.png)<br>**[Signal Desk](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)** · モニタリング |
-| --- | --- | --- |
-| [![連携フロー](screenshots/flow-ja.png)](screenshots/flow-ja.png)<br>**[Agent Flow](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)** · 連携フロー | [![週次レポート](screenshots/journal-ja.png)](screenshots/journal-ja.png)<br>**[Weekly Brief](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)** · 週次レポート | [![日別分布](screenshots/calendar-ja.png)](screenshots/calendar-ja.png)<br>**[Activity Grid](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)** · 日別分布 |
-| [![指標ランキング](screenshots/rank-ja.png)](screenshots/rank-ja.png)<br>**[Rank Board](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)** · 指標ランキング | [![増減の内訳](screenshots/changes-ja.png)](screenshots/changes-ja.png)<br>**[Delta Explorer](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)** · 増減の内訳 | [![指標モニター](screenshots/wall-ja.png)](screenshots/wall-ja.png)<br>**[Metric Wall](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)** · 指標モニター |
+*Wikipedia の公開データを使った実際の操作画面です。*
 
-画像をクリックすると拡大できます。英語のテンプレート名から各 HTML をダウンロードできます。初回は右上の言語メニューで **日本語** を選んでください。全画面で共通のサンプルデータを使っています。[PC での表示](screenshots/gallery-ja.png) · [スマートフォンでの表示](screenshots/gallery-ja-mobile.png) · [参考にしたプロジェクト](docs/TEMPLATES.md)
+## はじめかた
 
-## ブラウザだけで試す
+**Windows**
 
-**表示を切り替える。** [テンプレート集](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)をブラウザで開き、デザインを選んで「このデータで試す」を押します。スマートフォンでは先に「プレビューと並べ替え」を開きます。「次のデザイン」で指標やパネルを保ったまま別の画面に切り替えられます。Esc キーで編集に戻ります。
+1. [ZIP をダウンロード](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip)し、右クリックして「すべて展開」を選びます。
+2. 展開したフォルダーを開き、**OpenAgentDashboard.cmd** をダブルクリックします。Windows の警告が出たら「詳細情報」から「実行」を選びます。
+3. 初回は [uv](https://docs.astral.sh/uv/) で Python を準備します。uv がない場合は、確認してからインストールします。準備が終わるとブラウザでスタート画面が開きます。
 
-**組み合わせて共有する。** **18種類のパネル**で構成された **24セット** から、最大4セットを選びます。順序や幅を変えたり、不要なパネルを隠したりできます。「書き出す」で保存した JSON を別のボードで読み込めます。指標の値、認証情報、実行予定は含まれません。
+**macOS と Linux**
 
-**フロントエンドを見る。** [フロントエンド版](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip)を展開して `index.html` を開きます。HTML、CSS、JavaScript、フォント、サンプルデータ、9種類のレイアウト設定が入っています。ソースから作り直すには `uv run --frozen preview.py` を実行します。[利用ガイド](docs/FRONTEND.md)
-
-## エージェントに選択を任せる
-
-> 毎朝8時に検索クリック数と Instagram、X の閲覧数を比較し、前週から20%以上減った場合だけ通知する。
-
-[サンプル](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html)では、検索クリック数が9,263回から6,674回に **27.95% 減少** しています。[Delta Explorer](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html) で差が大きい日を調べ、[Signal Desk](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html) で欠測を確認し、[Weekly Brief](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html) で週報を印刷できます。Agent Flow の質問欄はローカルのルールに従って回答します。
-
-指定がなければ、レイアウトは自動で決まります。指定する場合の入力例は `Track IG views every day at 8, use Weekly Brief style` です。表示の変更でアカウントの権限が増えることはありません。閲覧者の設定はブラウザに保存され、所有者は共有の初期設定を変更できます。
-
-## 自分のデータを使う
-
-Windows では [uv](https://docs.astral.sh/uv/) をインストールして [OpenAgentDashboard.cmd](OpenAgentDashboard.cmd) をダブルクリックします。初回は依存パッケージを取得するためネット接続が必要です。スタート画面とボードは右上の地球アイコンから4言語に切り替えられます。**認証の画面は繁体字中国語です。** ボードのロゴかサイドバーの「新しいボード」でスタート画面に戻れます。 追跡の依頼には英語または中国語を使ってください。
-
-1. **確認したいことを伝える。** 指標、頻度、通知条件を入力すると、担当のエージェントが提案されます。
-2. **アカウントを接続する。** 分担を確認し、データ取得と通知に必要なアクセスを許可します。
-3. **タブを閉じる。** PC がスリープに入らず、ローカルサービスが動いていれば、定期処理は続きます。通知先は Telegram またはローカルファイルを選べます。
-
-まず実際のデータで試すには、プロジェクトのフォルダで次のコマンドを実行します。公開 GitHub リポジトリに API キーは不要です。履歴は初回の取得から始まります。出力された専用リンクは公開しないでください。
+[uv](https://docs.astral.sh/uv/getting-started/installation/) を入れてから、次を実行します。
 
 ```sh
-uv run --frozen open_agent_dashboard.py automate "Every day at 08:00, track GitHub octocat/Hello-World stars and forks."
+git clone https://github.com/lslabs-studio/open-agent-dashboard.git
+cd open-agent-dashboard
+sh start.sh
 ```
 
-## データの取得方法
+**まず見てみたい方へ** [サンプルギャラリーをダウンロード](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)して開いてください。HTML ファイル1つで、インストールは不要です。数値はサンプルです。
 
-| 取得元 | 実行方法 | 必要な確認 |
+## 書き方の例
+
+次の例はログイン不要で、すぐに数字が出ます。日本語、英語、中国語で書けます。
+
+| 知りたいこと | 入力例 |
+| --- | --- |
+| 話題への関心 | `ウィキペディアの「コーヒー」と「紅茶」の閲覧数を見る` |
+| パッケージの伸び | `毎週月曜9時に react と vue の npm ダウンロード数を比較` |
+| Python パッケージの状況 | `pandas の PyPI ダウンロード数` |
+| オープンソースの状況 | `astral-sh/uv のスター数とフォーク数` |
+
+Wikipedia、npm、PyPI は作成した時点で最大60日分の履歴を表示します。GitHub は現在の合計しか公開していないため、推移は作成した日から記録します。
+
+あとから Google 検索、Google アナリティクス、Instagram、Facebook、Threads、X もつなげられます。設定はソースごとに1ページで、必要なものを最初に示します。アカウントをつなぎたくない場合は、書き出した CSV も使えます。
+
+## 知っておきたいこと
+
+- **データは手元に残ります。** ボード、数値、暗号化したキーは、パソコンのフォルダーに保存します。通信するのは指定したソースだけです。利用状況の収集はなく、OpenAgent のアカウントも要りません。
+- **更新にはパソコンの起動が必要です。** ブラウザは閉じてかまいません。スリープ中は止まり、復帰後に追いつきます。
+- **ないデータは補いません。** 推定値で埋めることはありません。追跡できないものはそう伝え、できるものを示します。
+- **いつでも変更できます。** ボードの設定で、停止、名前や時刻の変更、削除ができます。同意なしにアカウントをつなぐことはありません。
+- **共有。** ボードのリンクは自分のパソコンでだけ開けます。数値を見せるには CSV を書き出すか、Weekly Brief を PDF に印刷します。デザインだけを渡すなら、レイアウトを JSON で書き出せます。
+
+## 同じ数字を9つの見せ方で
+
+データはそのままで、いつでも切り替えられます。画像を押すと、そのレイアウトのサンプルをダウンロードできます。
+
+| [![Growth Pulse](screenshots/growth-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)<br>**Growth Pulse** · 成長サマリー | [![Traffic Lens](screenshots/analytics-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)<br>**Traffic Lens** · アクセス分析 | [![Signal Desk](screenshots/signal-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)<br>**Signal Desk** · モニタリング |
 | --- | --- | --- |
-| Muse、Dots | ローカルサービスから定期的に依頼し、返信を確認 | Gmail、送信先、利用目的 |
-| Grok Bot | 事前入力された試行と定期実行の依頼を公式アプリで送信 | 非公開の Drive フォルダまたは GitHub リポジトリ |
-| Search Console、GA4 | 指定したプロパティを定期的に読み取り | Google の読み取り権限とプロパティ |
-| 公開 GitHub | 毎日のスナップショット | リポジトリ名 |
+| [![Agent Flow](screenshots/flow-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)<br>**Agent Flow** · 連携フロー | [![Weekly Brief](screenshots/journal-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)<br>**Weekly Brief** · 印刷できる週報 | [![Activity Grid](screenshots/calendar-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)<br>**Activity Grid** · 日別分布 |
+| [![Rank Board](screenshots/rank-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)<br>**Rank Board** · ランキング | [![Delta Explorer](screenshots/changes-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)<br>**Delta Explorer** · 増減の内訳 | [![Metric Wall](screenshots/wall-ja.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)<br>**Metric Wall** · 全画面 |
 
-**v0.6.0** では3つのエージェントの連携を模擬データで検証しました。実際に使える機能は各サービスとアカウントの権限に依存します。Gmail は送信とメールボックス全体の読み取り権限を求めます。Grok Bot の定期実行は公式アプリで停止してください。[接続の詳細](docs/PERSONAL-AGENTS.md) · [Google の設定](docs/GOOGLE.md)
+24種類のパネルセットも組み合わせられます。[レイアウトとパネルの一覧](docs/TEMPLATES.md) · [フロントエンドの編集](docs/FRONTEND.md)
 
-## CLI と MCP
+## 手持ちのエージェントと使う
 
-`dashboard_propose` で分担を確認し、`dashboard_automate` で作成、`dashboard_read_board` で結果を取得します。`uv run --frozen open_agent_dashboard.py config` で設定例を表示し、信頼できるローカルの MCP クライアントに追加します。専用リンク、トークン、データディレクトリは共有しないでください。
+> 毎日8時に Muse で Instagram、Grok Bot で X、Dots で Threads の閲覧数を見て、前週より20%下がったら知らせて。
 
-[インストールと更新](START-HERE.md) · [エージェント向けガイド](skills/open-agent-dashboard/SKILL.md) · [データソースの追加](docs/AGENTS-AND-DATA.md) · [検証記録](docs/VALIDATION.md)
+| ソース | 更新のしかた | 承認すること |
+| --- | --- | --- |
+| Wikipedia、npm、PyPI、公開 GitHub | ローカルサービスが読み取り | なし |
+| Search Console、Google アナリティクス | ローカルサービスが読み取り | Google の読み取り権限とプロパティ |
+| Muse、Dots | ローカルサービスが依頼を送り、返信を確認 | 本人の Gmail（メールボックス全体の読み取りを含む） |
+| Grok Bot | 用意された依頼を Grok アプリで自分で送信 | 非公開の Drive フォルダーか GitHub リポジトリ |
+| 自作のローカルエージェント | 簡単な [HTTP 仕様](docs/AGENTS-AND-DATA.md) | ペアリングキー |
 
-開発は **LS-Labs**。詳しい技術資料は主に繁体字中国語です。プロジェクト全体のオープンソースライセンスは未指定です。[フォントのライセンス](docs/FONTS.txt) · [紹介用素材](docs/SHARING.md)
+公開ソースは実際のデータで確認しました。Google、Muse、Dots、Grok Bot は模擬の返信だけで確認しています。読み取れる範囲はアカウントによって異なります。Grok Bot の定期実行は、Grok アプリでも停止してください。[エージェントの詳細](docs/PERSONAL-AGENTS.md) · [Google の設定](docs/GOOGLE.md)
+
+## 開発者向け
+
+同じ仕組みを CLI と MCP サーバーからも使えます。
+
+```sh
+uv run --frozen open_agent_dashboard.py automate "react の npm ダウンロード数"
+uv run --frozen open_agent_dashboard.py config
+```
+
+1行目はボードを作り、専用リンクを表示します。2行目は MCP の設定例を表示します。アシスタントに追加すると `dashboard_propose`、`dashboard_automate`、`dashboard_read_board` を使えます。会話を閉じても更新が続くよう、サービスは別に起動してください。
+
+使うのは Python 標準ライブラリと `cryptography`、`httpx`、`mcp`、`tzdata` だけです。ビルド工程、フレームワーク、データベースサーバーはありません。
+
+[CLI と指標の定義](docs/OPERATIONS.md) · [エージェント向けガイド](skills/open-agent-dashboard/SKILL.md) · [検証した内容](docs/VALIDATION.md) · [インストールと更新](START-HERE.md)
+
+## 参加する
+
+[伝わらなかった文章](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)や[うまくいかなかったこと](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml)を教えてください。公開ソースや言語の追加は、最初の貢献に向いています。[参加方法](CONTRIBUTING.md)
+
+開発は **LS-Labs**。詳しい資料は主に繁体字中国語です。プロジェクト全体のオープンソースライセンスは未定のため、コードを再利用する前にお問い合わせください。[フォントのライセンス](docs/FONTS.txt)

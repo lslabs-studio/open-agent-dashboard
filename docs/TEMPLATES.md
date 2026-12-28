@@ -1,6 +1,6 @@
 # 選一個主畫面，再組合分析區塊
 
-[打開模板庫](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [試看看板](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html) · [開始建立](../START-HERE.md) · [40 個設計參考與取捨](DESIGN-REFERENCES.md)
+[打開模板庫](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) · [試看看板](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html) · [開始建立](../START-HERE.md) · [40 個設計參考與取捨](DESIGN-REFERENCES.md)
 
 首頁、看板頂部的地球選單和模板庫右上角都可以切換繁體中文、简体中文、日本語與 English。模板的英文名稱可用在需求裡，原參考名稱也保留為別名。切換語言會重新載入畫面。封面縮圖固定使用繁中示範，進入試看後會套用所選語言。
 
@@ -22,19 +22,19 @@
 
 ## 九套可獨立使用的模板
 
-想先試操作，下載下表任一個 HTML，直接用瀏覽器打開。想改版型或換資料，解壓[純前端包](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip)，打開 `index.html`。包內有九個入口、九份版面 JSON 和可直接修改的前端原始碼。詳見[前端使用說明](FRONTEND.md)。
+想先試操作，下載下表任一個 HTML，直接用瀏覽器打開。想改版型或換資料，解壓[純前端包](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip)，打開 `index.html`。包內有九個入口、九份版面 JSON 和可直接修改的前端原始碼。詳見[前端使用說明](FRONTEND.md)。
 
 | 可操作的本機檔 | 桌機與手機實拍 | 對照上游畫面 |
 | --- | --- | --- |
-| [Growth Pulse · 成長總覽](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html) | [桌機](../screenshots/dashboard.png) · [手機](../screenshots/dashboard-mobile.png) | [TailAdmin](https://github.com/TailAdmin/free-nextjs-admin-dashboard/blob/main/banner.png) |
-| [Traffic Lens · 流量分析](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html) | [桌機](../screenshots/analytics.png) · [手機](../screenshots/analytics-mobile.png) | [Plausible](https://github.com/plausible/analytics/blob/master/.github/plausible-analytics-dashboard.webp) |
-| [Signal Desk · 監控中心](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html) | [桌機](../screenshots/signal.png) · [手機](../screenshots/signal-mobile.png) | [SigNoz](https://github.com/SigNoz/signoz/blob/main/docs/readme-assets/monitor/apm.png) |
-| [Agent Flow · 協作流程](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html) | [桌機](../screenshots/flow.png) · [手機](../screenshots/flow-mobile.png) | [Sure](https://github.com/we-promise/sure/blob/main/docs/screenshots/dashboard-light.webp) |
-| [Weekly Brief · 數據週報](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html) | [桌機](../screenshots/journal.png) · [手機](../screenshots/journal-mobile.png) | [Midday](https://github.com/midday-ai/midday/blob/main/github.png) |
-| [Activity Grid · 每日分布](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html) | [桌機](../screenshots/calendar.png) · [手機](../screenshots/calendar-mobile.png) | [Supabase](https://github.com/supabase/supabase/blob/master/apps/www/public/images/github/supabase-dashboard.png) |
-| [Rank Board · 指標排行](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html) | [桌機](../screenshots/rank.png) · [手機](../screenshots/rank-mobile.png) | [Twenty](https://github.com/twentyhq/twenty/blob/main/packages/twenty-website/public/images/readme/v2-crm-tools-light.webp) |
-| [Delta Explorer · 漲跌拆解](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html) | [桌機](../screenshots/changes.png) · [手機](../screenshots/changes-mobile.png) | [Apache Superset](https://github.com/apache/superset/blob/master/docs/static/img/screenshots/dashboard.jpg) |
-| [Metric Wall · 全景指標牆](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html) | [桌機](../screenshots/wall.png) · [手機](../screenshots/wall-mobile.png) | [Shadcn Dashboard](https://github.com/shadcndashboard/shadcndashboard/blob/main/public/images/homepage.webp) |
+| [Growth Pulse · 成長總覽](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html) | [桌機](../screenshots/dashboard.png) · [手機](../screenshots/dashboard-mobile.png) | [TailAdmin](https://github.com/TailAdmin/free-nextjs-admin-dashboard/blob/main/banner.png) |
+| [Traffic Lens · 流量分析](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html) | [桌機](../screenshots/analytics.png) · [手機](../screenshots/analytics-mobile.png) | [Plausible](https://github.com/plausible/analytics/blob/master/.github/plausible-analytics-dashboard.webp) |
+| [Signal Desk · 監控中心](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html) | [桌機](../screenshots/signal.png) · [手機](../screenshots/signal-mobile.png) | [SigNoz](https://github.com/SigNoz/signoz/blob/main/docs/readme-assets/monitor/apm.png) |
+| [Agent Flow · 協作流程](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html) | [桌機](../screenshots/flow.png) · [手機](../screenshots/flow-mobile.png) | [Sure](https://github.com/we-promise/sure/blob/main/docs/screenshots/dashboard-light.webp) |
+| [Weekly Brief · 數據週報](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html) | [桌機](../screenshots/journal.png) · [手機](../screenshots/journal-mobile.png) | [Midday](https://github.com/midday-ai/midday/blob/main/github.png) |
+| [Activity Grid · 每日分布](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html) | [桌機](../screenshots/calendar.png) · [手機](../screenshots/calendar-mobile.png) | [Supabase](https://github.com/supabase/supabase/blob/master/apps/www/public/images/github/supabase-dashboard.png) |
+| [Rank Board · 指標排行](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html) | [桌機](../screenshots/rank.png) · [手機](../screenshots/rank-mobile.png) | [Twenty](https://github.com/twentyhq/twenty/blob/main/packages/twenty-website/public/images/readme/v2-crm-tools-light.webp) |
+| [Delta Explorer · 漲跌拆解](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html) | [桌機](../screenshots/changes.png) · [手機](../screenshots/changes-mobile.png) | [Apache Superset](https://github.com/apache/superset/blob/master/docs/static/img/screenshots/dashboard.jpg) |
+| [Metric Wall · 全景指標牆](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html) | [桌機](../screenshots/wall.png) · [手機](../screenshots/wall-mobile.png) | [Shadcn Dashboard](https://github.com/shadcndashboard/shadcndashboard/blob/main/public/images/homepage.webp) |
 
 **成長總覽** 以 Outfit 和亮藍色標出主數字。按 Ctrl + K 找指標，點長條核對單日數值。右側半圓儀表顯示最新值占所選期間高峰的比例。
 

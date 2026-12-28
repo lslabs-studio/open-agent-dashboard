@@ -2,70 +2,97 @@
 
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**One dataset, nine ways to read it.** Zoom in on a traffic dip, follow agent deliveries, or print a weekly brief. Try all nine dashboards in a single offline file. For scheduled updates, describe what to watch and connect the accounts you need.
+**Write one sentence. Get a dashboard that keeps itself up to date.** It runs on your own computer, and you can start without an account or an API key.
 
-**[Download the interactive gallery](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html)** · [Frontend kit](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip) · [Full local app](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-v0.6.0.zip) · [Release notes](https://github.com/Wenqing950519/open-agent-dashboard/releases/tag/v0.6.0)
+![Typing a sentence and getting a dashboard with 28 days of Wikipedia page views](screenshots/first-dashboard-en.gif)
 
-| [![Growth](screenshots/growth-en.png)](screenshots/growth-en.png)<br>**[Growth Pulse](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)** · Growth | [![Analytics](screenshots/analytics-en.png)](screenshots/analytics-en.png)<br>**[Traffic Lens](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)** · Analytics | [![Monitor](screenshots/signal-en.png)](screenshots/signal-en.png)<br>**[Signal Desk](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)** · Monitor |
-| --- | --- | --- |
-| [![Workflow](screenshots/flow-en.png)](screenshots/flow-en.png)<br>**[Agent Flow](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)** · Workflow | [![Briefing](screenshots/journal-en.png)](screenshots/journal-en.png)<br>**[Weekly Brief](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)** · Briefing | [![Calendar](screenshots/calendar-en.png)](screenshots/calendar-en.png)<br>**[Activity Grid](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)** · Calendar |
-| [![Leaderboard](screenshots/rank-en.png)](screenshots/rank-en.png)<br>**[Rank Board](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)** · Leaderboard | [![Breakdown](screenshots/changes-en.png)](screenshots/changes-en.png)<br>**[Delta Explorer](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)** · Breakdown | [![Wallboard](screenshots/wall-en.png)](screenshots/wall-en.png)<br>**[Metric Wall](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)** · Wallboard |
+*A real recording with public Wikipedia data.*
 
-Click a screenshot to enlarge it or a template name to download that dashboard. All nine use the same simulated data. The gallery opens in Traditional Chinese. Choose **English**, **简体中文** or **日本語** at the top. [Compare the layouts](screenshots/views.png) · [Design credits](docs/TEMPLATES.md)
+## Start
 
-## Try it offline
+**Windows**
 
-**Explore.** Download the [gallery HTML](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) and open it in your browser. Choose a template and click **Try with my data**. Use **Next layout** to compare the same metrics. Press Esc to return. On a phone, open **Preview & sort** first. No sign-in or server required.
+1. [Download the ZIP](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip), then right-click it and choose **Extract All**.
+2. Open the extracted folder and double-click **OpenAgentDashboard.cmd**. If Windows shows a warning, choose **More info**, then **Run anyway**.
+3. The first start prepares Python for you with [uv](https://docs.astral.sh/uv/). If uv is missing, you are asked before it is installed. Your browser then opens the start page.
 
-**Mix and share.** Combine up to four of the **24 panel sets** built from **18 panels**. Change the order, hide a panel or make it full width. **Export JSON** saves a layout that someone else can try with **Import JSON**. The file contains no metric values, credentials or schedule.
+**macOS and Linux**
 
-**Explore the source.** Extract the [frontend kit](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Frontend.zip) and open `index.html`. It includes HTML, CSS, JavaScript, local fonts, sample data and nine JSON layouts. To build the offline files from this repository, run `uv run --frozen preview.py`. [Frontend guide](docs/FRONTEND.md) · [Desktop](screenshots/gallery-en.png) · [Mobile](screenshots/gallery-en-mobile.png)
-
-## Let your agents choose
-
-> Every day at 08:00, compare search clicks, Instagram views and X views. Alert me if any drop by 20% week over week.
-
-In the [sample board](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Preview.html), search clicks fell from 9,263 to 6,674 **(−27.95%)**. Open [Delta Explorer](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html) to find which dates contributed most. Use [Signal Desk](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html) to check for gaps or [Weekly Brief](https://github.com/Wenqing950519/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html) for a [printable report](screenshots/weekly-print.png). The Q&A panel in Agent Flow uses local rules.
-
-The service picks a layout automatically. To request a specific one, try `Track IG views every day at 8, use Weekly Brief style`. Choosing a layout does not grant account access. A viewer’s layout stays in that browser. The owner can change the shared default. [Layout configuration](docs/TEMPLATES.md) · [Design notes on 40 projects](docs/DESIGN-REFERENCES.md)
-
-## Build your own dashboard
-
-On Windows, install [uv](https://docs.astral.sh/uv/), then double-click **[OpenAgentDashboard.cmd](OpenAgentDashboard.cmd)**. The first launch downloads dependencies. The start page and dashboards offer four languages from the globe menu. Authorization screens use Traditional Chinese. Click the logo or **New dashboard** to return to the start page. The local planner recognizes common requests in English and Chinese.
-
-1. **Describe the result.** Name the metrics, timing and alert threshold. Leave out agent names to get a suggested team.
-2. **Connect the accounts.** Review the proposed assignments and grant access to the data and delivery channels. You can reuse a verified connection.
-3. **Close the tab.** The local scheduler keeps running while your computer is awake and the service is active. Check the dashboard, ask a connected agent, or receive alerts via Telegram. Local alerts are saved as files.
-
-**For a first run with real data**, try a public repository from the project folder. No API key is required. The command returns private setup and viewing links. GitHub history starts with the first snapshot.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```sh
-uv run --frozen open_agent_dashboard.py automate "Every day at 08:00, track GitHub octocat/Hello-World stars and forks."
+git clone https://github.com/lslabs-studio/open-agent-dashboard.git
+cd open-agent-dashboard
+sh start.sh
 ```
+
+**Only want a look?** [Download the sample gallery](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-Templates.html) and open it. It is one HTML file with simulated data and needs no installation.
+
+## What to type
+
+These need no sign-in and show numbers right away. Write in English, Chinese or Japanese.
+
+| You want to know | Try this |
+| --- | --- |
+| How much interest a topic gets | `Show Wikipedia views for "Coffee" and "Tea"` |
+| Whether a package is growing | `Compare react and vue npm downloads every Monday at 9am` |
+| How a Python package is doing | `PyPI downloads for pandas` |
+| How an open source project is doing | `Stars and forks of astral-sh/uv` |
+
+Wikipedia, npm and PyPI arrive with up to 60 days of history. GitHub only tells the current total, so its trend starts on the day you create the dashboard.
+
+You can connect more later: Google Search Console, Google Analytics, Instagram, Facebook, Threads and X. Each one gets its own setup page that lists what you need before you begin. A CSV export works if you do not want to connect an account.
+
+## Good to know
+
+- **Your data stays with you.** Dashboards, numbers and encrypted keys are stored in a folder on your computer. The app contacts only the sources you ask for. There is no telemetry and no OpenAgent account.
+- **Updates need your computer.** You can close the browser. Updates pause while the computer sleeps and catch up after it wakes.
+- **Missing stays missing.** The app never fills gaps with estimates. If it cannot track something, it says so and lists what it can.
+- **You stay in control.** Pause, rename, reschedule or delete a dashboard from its settings. Nothing is connected without your approval.
+- **Sharing.** Dashboard links work only on your computer. To show someone your numbers, export a CSV or print the Weekly Brief as a PDF. To share only the design, export the layout as JSON.
+
+## Nine layouts, one set of numbers
+
+Switch any time without changing your data. Click a picture to download that layout as a sample page.
+
+| [![Growth Pulse](screenshots/growth-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-GrowthPulse.html)<br>**Growth Pulse** · Growth | [![Traffic Lens](screenshots/analytics-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-TrafficLens.html)<br>**Traffic Lens** · Analytics | [![Signal Desk](screenshots/signal-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-SignalDesk.html)<br>**Signal Desk** · Monitoring |
+| --- | --- | --- |
+| [![Agent Flow](screenshots/flow-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-AgentFlow.html)<br>**Agent Flow** · Workflow | [![Weekly Brief](screenshots/journal-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-WeeklyBrief.html)<br>**Weekly Brief** · Printable report | [![Activity Grid](screenshots/calendar-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-ActivityGrid.html)<br>**Activity Grid** · Calendar |
+| [![Rank Board](screenshots/rank-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-RankBoard.html)<br>**Rank Board** · Ranking | [![Delta Explorer](screenshots/changes-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-DeltaExplorer.html)<br>**Delta Explorer** · What changed | [![Metric Wall](screenshots/wall-en.png)](https://github.com/lslabs-studio/open-agent-dashboard/releases/download/v0.6.0/OpenAgentDashboard-MetricWall.html)<br>**Metric Wall** · Full screen |
+
+There are also 24 panel sets to mix in. [All layouts and panels](docs/TEMPLATES.md) · [Edit the frontend](docs/FRONTEND.md)
 
 ## Bring your own agents
 
 > At 08:00 daily, ask Muse for Instagram views, Grok Bot for X views and Dots for Threads views. Alert me if any drop by 20% week over week.
 
-| Source | Who schedules the work | What you approve |
+| Source | How it updates | What you approve |
 | --- | --- | --- |
-| Muse or Dots | The local service sends a task per role and checks the reply | Your Gmail account, each agent's dedicated address and permitted use |
-| Grok Bot | The app receives a prefilled trial and routine request | Send it in Grok Bot and authorize a private Drive folder or GitHub repository |
-| Search Console or GA4 | The local service reads each property on schedule | Read-only Google access and the property |
-| Public GitHub | The local service records daily snapshots | A repository name |
+| Wikipedia, npm, PyPI, public GitHub | Read by the local service | Nothing |
+| Search Console, Google Analytics | Read by the local service | Read-only Google access and the property |
+| Muse, Dots | The local service sends a task and checks the reply | Your Gmail account, including reading the full mailbox |
+| Grok Bot | You send a prepared request in the Grok app | A private Drive folder or GitHub repository |
+| Your own local agent | A small [HTTP contract](docs/AGENTS-AND-DATA.md) | A pairing key |
 
-**Integration status · v0.6.0.** The three personal-agent workflows were tested with simulated deliveries. Live access depends on each agent’s permissions, account eligibility and any required approvals. The Gmail route requests permission to send mail and read the full mailbox. Grok Bot routines must be stopped in the original app. [Integration details](docs/PERSONAL-AGENTS.md) · [Google setup](docs/GOOGLE.md)
+The public sources were tested with live data. The Google, Muse, Dots and Grok Bot routes were tested only with simulated replies, and what they can read depends on your account. Grok Bot schedules must also be stopped in the Grok app. [Agent details](docs/PERSONAL-AGENTS.md) · [Google setup](docs/GOOGLE.md)
 
-## Run it from your own assistant
+## For developers
 
-Use the CLI or a trusted local MCP host. Preview a plan with `dashboard_propose`, create it with `dashboard_automate` and read the results with `dashboard_read_board`. You can change the schedule or pause updates in the same conversation. The local setup page handles credentials.
+The same engine has a CLI and an MCP server.
 
 ```sh
+uv run --frozen open_agent_dashboard.py automate "npm downloads for react"
 uv run --frozen open_agent_dashboard.py config
 ```
 
-This prints a configuration snippet. Merge it into your chosen host. On Windows, start the service separately with the launcher so it can outlive the chat session. Keep private links, tokens and the data directory out of shared files.
+The first command creates a dashboard and prints its private links. The second prints an MCP snippet for your assistant, which can then use `dashboard_propose`, `dashboard_automate` and `dashboard_read_board`. Start the service separately so it outlives the chat.
 
-[Setup and upgrades](START-HERE.md) · [Agent guide](skills/open-agent-dashboard/SKILL.md) · [Custom sources](docs/AGENTS-AND-DATA.md) · [CLI and metric definitions](docs/OPERATIONS.md)
+Python standard library plus `cryptography`, `httpx`, `mcp` and `tzdata`. No build step, no framework, no database server.
 
-Built by **LS-Labs**. Detailed guides are in Traditional Chinese. No project-wide open-source license has been specified. [Bundled font licenses](docs/FONTS.txt) · [Share images and copy](docs/SHARING.md)
+[CLI and metric definitions](docs/OPERATIONS.md) · [Agent guide](skills/open-agent-dashboard/SKILL.md) · [What was tested](docs/VALIDATION.md) · [Setup and upgrades](START-HERE.md)
+
+## Help shape it
+
+Tell us [the sentence it did not understand](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml), or [what went wrong](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml). Adding a public source or a language is a good first change. [How to contribute](CONTRIBUTING.md)
+
+Built by **LS-Labs**. The detailed guides are in Traditional Chinese. No project-wide open source license has been chosen yet, so please ask before reusing the code. [Font licenses](docs/FONTS.txt)

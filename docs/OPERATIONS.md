@@ -4,13 +4,13 @@
 
 上方先顯示達到門檻的項目和建議檢查方向。點指標卡看 7、14、28 天走勢、每日明細、比較起訖與資料缺口。右側可展開每項分工、最後收件和下次更新。對話端讀取相同的 `insights` 與 `automation`。畫面上的天數只影響顯示，不更改通知規則。
 
-點擊、曝光、瀏覽量等採合計。活躍使用者、觸及採日均，跨日不重複人數不能從日資料相加得到。CTR 用總點擊除以總曝光，排名按曝光加權，粉絲與 GitHub 計數取期末快照。零基期、缺日與 null 均不產生百分比跌幅提醒。搜尋按美國太平洋日期預留三天，GitHub 按 UTC，其他來源按看板時區取前一天，請確認來源資料的日界一致。
+點擊、曝光、瀏覽量等採合計。活躍使用者、觸及採日均，跨日不重複人數不能從日資料相加得到。CTR 用總點擊除以總曝光，排名按曝光加權，粉絲與 GitHub 計數取期末快照。零基期、缺日與 null 均不產生百分比跌幅提醒。搜尋按美國太平洋日期預留三天，維基百科、npm 和 PyPI 按 UTC 預留兩天，GitHub 按 UTC，其他來源按看板時區取前一天，請確認來源資料的日界一致。同一張看板有多個來源使用相同指標時，畫面會在指標前加上來源名稱。
 
 首次成功收件後可查看已建立的排程。每個自動角色都需有兩個連續到期時段的有效資料，要求通知時還要有目前收件方式的成功紀錄，`automation.verified` 才會為真。若一直未觸發門檻，無法宣稱通知已送達。本機通知是 Markdown 檔，Telegram 狀態表示其 API 已接收，無法證明本人已閱讀。
 
 ## 從對話或終端機操作
 
-雙擊 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd) 可建立看板。如果偏好只用對話，先按[安裝說明](../START-HERE.md)接入選定的宿主。以下 PowerShell 指令從專案目錄執行，供 Agent 或管理者使用。將 BOARD_ID 替換成實際看板 ID。
+雙擊 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd) 可建立看板。如果偏好只用對話，先按[安裝說明](../START-HERE.md)接入選定的宿主。以下 PowerShell 指令從專案目錄執行，供 Agent 或管理者使用。macOS 與 Linux 把 `.\.venv\Scripts\python.exe` 換成 `uv run --frozen`。將 BOARD_ID 替換成實際看板 ID。
 
 ```powershell
 .\.venv\Scripts\python.exe launch.py --background
@@ -26,7 +26,7 @@
 .\.venv\Scripts\python.exe open_agent_dashboard.py stop
 ```
 
-`propose` 只產生建議。`automate` 建立並回傳擁有者設定連結與唯讀連結。相同計畫重送沿用原板。增加新平台會保留原資料及授權，新增來源須另行允許。原有 v0.1 的一般看板與 [JSON 範例](../examples/growth.json) 仍可用 `open_agent_dashboard.py create` 建立，原本的 `demo` 保留。新版跨 Agent 示範用 `open_agent_dashboard.py sample`。
+沒有指定時區時使用這台電腦的時區。`propose` 只產生建議。`automate` 建立並回傳擁有者設定連結與唯讀連結。相同計畫重送沿用原板。增加新平台會保留原資料及授權，新增來源須另行允許。原有 v0.1 的一般看板與 [JSON 範例](../examples/growth.json) 仍可用 `open_agent_dashboard.py create` 建立，原本的 `demo` 保留。新版跨 Agent 示範用 `open_agent_dashboard.py sample`。
 
 ## 本機資料與停止方式
 
