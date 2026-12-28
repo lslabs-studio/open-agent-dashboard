@@ -57,6 +57,7 @@ def frontend(target, boards):
     with ZipFile(target, "w", ZIP_DEFLATED) as kit:
         kit.writestr("index.html", html.replace("<body>", '<body data-start="templates">'))
         kit.write(root / "docs/FRONTEND.md", "README.md")
+        kit.write(root / "LICENSE", "LICENSE")
         kit.write(root / "docs/FONTS.txt", "FONTS.txt")
         prefix = "window.OPEN_AGENT_DASHBOARD_PREVIEW"
         kit.writestr("catalog.js", prefix + " = " + json.dumps(payload, ensure_ascii=False, indent=2) + ";\n")

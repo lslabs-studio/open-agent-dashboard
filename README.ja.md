@@ -95,4 +95,4 @@ uv run --frozen open_agent_dashboard.py config
 
 [伝わらなかった文章](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)や[うまくいかなかったこと](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml)を教えてください。公開ソースや言語の追加は、最初の貢献に向いています。[参加方法](CONTRIBUTING.md)
 
-開発は **LS-Labs**。詳しい資料は主に繁体字中国語です。プロジェクト全体のオープンソースライセンスは未定のため、コードを再利用する前にお問い合わせください。[フォントのライセンス](docs/FONTS.txt)
+開発は **LS-Labs**。詳しい資料は主に繁体字中国語です。コードは [MIT ライセンス](LICENSE)です。著作権表示を残せば、自由に利用、変更、再配布できます。同梱フォントには[個別のライセンス](docs/FONTS.txt)が適用されます。

@@ -53,4 +53,6 @@ uv run --frozen --with playwright python tests/journeys.py
 - Do not claim that an integration works until someone has tried it with a real account.
 - Keep credentials, setup links and personal paths out of issues, tests and screenshots.
 
+Your contribution is shared under the project's [MIT license](LICENSE).
+
 Found a security problem? Open an issue that only says so, without details. A maintainer will arrange a private channel.

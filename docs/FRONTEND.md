@@ -26,7 +26,7 @@ Select **Templates** and choose a style. Combine up to four panel sets and reord
 
 - `data.js` contains the sample boards. To use a different snapshot, replace the array with a trusted array of board objects of the same shape. Use a JSON serializer. Keep the supporting files together and never include secrets. Anyone who gets the folder can read the data.
 - `catalog.js` lists templates, starters and cover paths. The editable renderers are in `assets/editions.js` and `assets/surfaces.js`. Each has a corresponding CSS file. `assets/widgets.js` supplies the reusable panels. `assets/locale.js` contains translated controls and sample labels.
-- The static kit displays snapshots. Automated collection and authorization require the full OpenAgent Dashboard service. These are independent implementations adapted to its metrics. The font notices are in `FONTS.txt`.
+- The static kit displays snapshots. Automated collection and authorization require the full OpenAgent Dashboard service. These are independent implementations adapted to its metrics. The code is under the MIT license in `LICENSE`, and the font notices are in `FONTS.txt`. Keep both files when you share the kit.
 
 ## 繁體中文
 
