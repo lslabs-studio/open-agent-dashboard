@@ -2,6 +2,8 @@
 name = "open-agent-dashboard"
 version = "0.6.0"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 description = "Turn a tracking request into a local dashboard with scheduled agent tasks and alerts"
 dependencies = ["cryptography>=44", "httpx>=0.28,<1", "mcp>=1.29.0,<2", "tzdata>=2025.1"]
 

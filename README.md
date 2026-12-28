@@ -95,4 +95,4 @@ Python standard library plus `cryptography`, `httpx`, `mcp` and `tzdata`. No bui
 
 Tell us [the sentence it did not understand](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml), or [what went wrong](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=bug.yml). Adding a public source or a language is a good first change. [How to contribute](CONTRIBUTING.md)
 
-Built by **LS-Labs**. The detailed guides are in Traditional Chinese. No project-wide open source license has been chosen yet, so please ask before reusing the code. [Font licenses](docs/FONTS.txt)
+Built by **LS-Labs**. The detailed guides are in Traditional Chinese. The code is [MIT licensed](LICENSE): use, change and share it freely, and keep the notice. The bundled fonts have [their own license](docs/FONTS.txt).

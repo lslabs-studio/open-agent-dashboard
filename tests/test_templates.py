@@ -38,6 +38,8 @@ class FrontendKitTest(unittest.TestCase):
             with ZipFile(target) as kit:
                 self.assertIsNone(kit.testzip())
                 self.assertIn("assets/locale.js", kit.namelist())
+                self.assertIn("LICENSE", kit.namelist())
+                self.assertIn("FONTS.txt", kit.namelist())
                 self.assertNotIn(b"/static/", kit.read("index.html"))
                 self.assertIn("測試資料", kit.read("data.js").decode())
                 for key in layouts.VIEWS:
