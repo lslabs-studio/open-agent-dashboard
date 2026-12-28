@@ -1,0 +1,42 @@
+name: Mirror to GitLab
+on:
+  push:
+  delete:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: gitlab-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'lslabs-studio/open-agent-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Sync branches and tags
+        env:
+          MIRROR_KEY: ${{ secrets.GITLAB_MIRROR_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          cd "$dir"
+          printf '%s\n' "$MIRROR_KEY" > key
+          unset MIRROR_KEY
+          echo 'gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf' > hosts
+          export GIT_SSH_COMMAND="ssh -i $dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$dir/hosts"
+          test "$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY" | jq -r .private)" = false
+          git init --bare repo.git
+          cd repo.git
+          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          git show-ref --verify "refs/heads/main"
+          target="git@gitlab.com:$GITHUB_REPOSITORY.git"
+          git push -o ci.skip "$target" refs/heads/main:refs/heads/main
+          git push -o ci.skip --prune "$target" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          git ls-remote --refs --heads --tags "$target" | sort > ../actual
+          git for-each-ref --format='%(objectname)%09%(refname)' refs/heads refs/tags | sort > ../expected
+          diff -u ../expected ../actual
