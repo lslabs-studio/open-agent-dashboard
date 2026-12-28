@@ -5,7 +5,8 @@ import re
 import unicodedata
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .spec import BUILTIN, NAMES, Problem, check_keys, source_spec, string
+from . import public
+from .spec import BUILTIN, NAMES, PUBLIC, Problem, check_keys, source_spec, string
 
 SOCIAL = {
     "instagram": "Instagram",
@@ -24,8 +25,26 @@ DEFAULTS = {
     "gsc": ["clicks", "impressions"],
     "ga4": ["users", "sessions"],
     "github": ["stars"],
+    "npm": ["downloads"],
+    "pypi": ["downloads"],
+    "wikipedia": ["views"],
 }
 KINDS = {**{key: NAMES[key] for key in DEFAULTS}, **SOCIAL}
+
+
+def identity(need):
+    """One role per platform. Public pages can be compared side by side."""
+    return need["kind"], need["target"] if need["kind"] in PUBLIC else ""
+
+
+def _name(kind, target):
+    return target.partition(":")[2] if kind == "wikipedia" else target
+
+
+def title(needs):
+    names = [n["label"] if n["kind"] in PUBLIC else KINDS[n["kind"]] for n in needs]
+    text = " · ".join(dict.fromkeys(names))
+    return text if len(text) <= 100 else text[:99] + "…"
 
 
 def source_for(need, plan):
@@ -57,7 +76,7 @@ def _need(raw):
     check_keys(raw, "kind label target preferred metrics recommendation")
     kind = string(raw.get("kind"), 30).lower()
     if kind not in KINDS:
-        raise Problem("目前支援搜尋、網站、GitHub、IG、Facebook、Threads 與 X。")
+        raise Problem("目前支援搜尋、網站、GitHub、npm、PyPI、維基百科、IG、Facebook、Threads 與 X。")
     requested = raw.get("metrics", DEFAULTS.get(kind, ["views"]))
     if not isinstance(requested, list) or not requested or len(requested) > 16:
         raise Problem("請為每個角色指定要追蹤的數字。")
@@ -82,7 +101,7 @@ def _need(raw):
         "kind": kind,
         "metrics": [key for key in fields if key in metrics],
         "target": target,
-        "label": string(raw.get("label", KINDS[kind]), 80),
+        "label": string(raw.get("label") or (_name(kind, target)[:80] if kind in PUBLIC else "") or KINDS[kind], 80),
         "preferred": string(raw.get("preferred", ""), 80, True),
     }
 
@@ -122,7 +141,7 @@ def validate_plan(body):
     if not isinstance(needs, list) or not 1 <= len(needs) <= 16:
         raise Problem("請指定至少一項可追蹤的資料來源。")
     tasks = [_need(item) for item in needs]
-    if len({n["kind"] for n in tasks}) != len(tasks):
+    if len({identity(n) for n in tasks}) != len(tasks):
         raise Problem(
             "每張看板同一平台限一個角色，請合併指標或分開建立不同帳號的看板。"
         )
@@ -137,16 +156,15 @@ def validate_plan(body):
     weekday = body.get("weekday")
     if weekday is not None:
         _number(weekday, 0, 6, "星期")
-    title = "、".join(KINDS[n["kind"]] for n in tasks)
     goal = string(body.get("goal"), 300)
     if re.search(
-        r"(?:token|password|api[_-]?key|client_secret)\s*[:=]|bearer\s+\S+|https?://\S+@",
+        r"(?:token|password|api[_-]?key|client_secret)\s*[:=]|bearer\s+\S+|https?://[^/\s]+@",
         goal,
         re.IGNORECASE,
     ):
         raise Problem("需求中不要附上密碼或權杖，請使用本機授權連結。")
     result = {
-        "title": string(body.get("title", title), 100),
+        "title": string(body.get("title") or title(tasks), 100),
         "goal": goal,
         "timezone": timezone,
         "daily_at": at,
@@ -165,11 +183,14 @@ def _word(pattern):
 
 
 _PROVIDERS = {
-    "gsc": _word(r"gsc|(?:google )?search(?: console)?|seo") + r"|搜尋|搜索|自然搜寻",
+    "gsc": _word(r"gsc|(?:google )?search(?: console)?|seo") + r"|搜尋|搜索|自然搜寻|検索",
     "ga4": _word(
         r"ga4|google analytics(?: 4)?|web(?:site)? traffic|site traffic|traffic"
+        r"|(?:visits?|visitors?) (?:to|on|of) (?:my |our |the )?(?:web ?)?site|(?:web ?)?site (?:visits?|visitors?)"
+        r"|(?:people |users? )?visit(?:ing|s)? (?:my|our|the) (?:\w+ ){0,2}(?:web ?)?site"
     )
-    + r"|(?:網站|网站|站內|站内)?流量|(?:網站|网站|網頁|网页)(?:訪客|访客|瀏覽|浏览)",
+    + r"|(?:網站|网站|站內|站内)?流量|(?:網站|网站|網頁|网页|官網|官网)的?(?:訪客|访客|瀏覽|浏览|訪問|访问|造訪|人數|人数|人氣)|(?:訪問|访问)量"
+    + r"|(?:ウェブ|web)?サイト(?:の?(?:アクセス|訪問|閲覧)(?:数|者数?)?)?|ホームページ",
     "github": _word("github"),
     "instagram": _word("ig|instagram"),
     "facebook": _word("fb|facebook") + r"|臉書|脸书",
@@ -177,19 +198,19 @@ _PROVIDERS = {
     "x": _word("x|twitter") + r"|推特",
 }
 _METRICS = {
-    "clicks": r"點擊|点击|點選|clicks?",
-    "impressions": r"曝光|展示次數|展示次数|impressions?",
+    "clicks": r"點擊|点击|點選|clicks?|クリック",
+    "impressions": r"曝光|展示次數|展示次数|impressions?|表示回数|インプレッション",
     "ctr": _word("ctr") + r"|點閱率|点击率|點擊率|click.through rate",
-    "position": r"排名|position|ranking",
-    "users": r"使用者|訪客|访客|用戶|用户|visitors?|users?",
-    "sessions": r"工作階段|工作阶段|会话|sessions?",
-    "views": r"瀏覽|浏览|觀看|观看|views?",
-    "likes": r"按讚|按赞|點讚|点赞|讚數|赞数|likes?",
-    "replies": r"留言|評論|评论|回覆|回复|replies|comments?",
-    "followers": r"追蹤者|追踪者|追蹤人數|追踪人数|粉絲|粉丝|followers?",
-    "reach": r"觸及|触及|覆蓋人數|覆盖人数|reach",
-    "stars": r"星數|星数|星標|星标|stars?",
-    "forks": r"分叉|forks?",
+    "position": r"排名|position|ranking|順位",
+    "users": r"使用者|訪客|访客|用戶|用户|visitors?|users?|訪問者|ユーザー",
+    "sessions": r"工作階段|工作阶段|会话|sessions?|セッション",
+    "views": r"瀏覽|浏览|觀看|观看|views?|閲覧|再生",
+    "likes": r"按讚|按赞|點讚|点赞|讚數|赞数|likes?|いいね",
+    "replies": r"留言|評論|评论|回覆|回复|replies|comments?|コメント|返信",
+    "followers": r"追蹤者|追踪者|追蹤人數|追踪人数|粉絲|粉丝|followers?|フォロワー",
+    "reach": r"觸及|触及|覆蓋人數|覆盖人数|reach|リーチ",
+    "stars": r"星數|星数|星標|星标|星星|stars?|スター",
+    "forks": r"分叉|forks?|フォーク",
     "issues": r"議題|议题|issues?",
 }
 _PROVIDER_RE = re.compile(
@@ -218,9 +239,11 @@ _AGENTS = {
     "Copilot": r"(?:microsoft )?copilot",
 }
 _AGENT_RE = re.compile(_word("|".join(_AGENTS.values())), re.IGNORECASE)
+_METRIC_RE = re.compile("|".join(_METRICS.values()), re.IGNORECASE)
+_PLAIN = re.compile(r"\d+|and|or|w|n|a|ios|android|web|app|mobile|desktop|daily|weekly", re.IGNORECASE)
 _JOINED = re.compile(r"(?:[\s,/、與与和及，+&]|and)*", re.IGNORECASE)
 _REPO = re.compile(
-    r"(?<![\w./-])(?:https?://)?(?:www\.)?(?:github\.com/)?"
+    r"(?<![\w./@-])(?:https?://)?(?:www\.)?(?:github\.com/)?"
     r"([A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100})(?![A-Za-z0-9_/.-])",
     re.IGNORECASE | re.ASCII,
 )
@@ -270,7 +293,8 @@ def _fields(kind, phrase, notes):
         r"互動率|互动率|engagement rate|轉換率|转化率|conversion rate", phrase, re.IGNORECASE
     ):
         if not valid:
-            raise Problem(f"{KINDS[kind]} 尚未支援這項指標，無法自動代換。")
+            names = "、".join(label for label, _ in BUILTIN.get(kind, SOCIAL_FIELDS).values())
+            raise Problem(f"{KINDS[kind]} 尚未支援這項指標，無法自動代換。可以改看：{names}。")
         notes.append(f"{KINDS[kind]} 僅追蹤已支援的指標，請核對分工。")
     return valid
 
@@ -294,22 +318,25 @@ def _role_markers(text):
 
 def _find_targets(text):
     repos = []
+    named = re.search(r"github|星數|星数|星星|星標|星标|stars?|forks?|issues?|スター", text, re.IGNORECASE)
 
     def replace_repo(match):
         value = match[1].rstrip(".").removesuffix(".git")
-        if (
-            all(_PROVIDER_RE.fullmatch(part) for part in value.split("/"))
-            and "github.com/" not in match[0].lower()
-        ):
-            return match[0]
-        repos.append(value)
+        if "github.com/" not in match[0].lower():
+            words = (_PROVIDER_RE, _METRIC_RE, _AGENT_RE, _PLAIN)
+            plain = [any(w.fullmatch(part) for w in words) for part in value.split("/")]
+            if all(plain) or (not named and re.match(r"\s*(?:https?:)?//", match[0])):
+                return match[0]
+        if value not in repos:
+            repos.append(value)
         return " GitHub "
 
-    clean = text
-    if re.search(r"github|星數|星数|stars?|forks?|issues?", text, re.IGNORECASE):
-        clean = _REPO.sub(replace_repo, text)
+    clean = _REPO.sub(replace_repo, text)
+    if repos and not named and _PROVIDER_RE.search(clean.replace(" GitHub ", " ")):
+        # "iOS/Android traffic" is about the named platform, not a repository.
+        repos, clean = [], text
     targets = {
-        "github": _single(repos, "GitHub 專案"),
+        "github": repos,
         "gsc": _single(_SITE.findall(clean), "搜尋資源"),
         "ga4": _single(_GA_ID.findall(clean), "GA4 資源"),
     }
@@ -327,8 +354,13 @@ def _role_phrase(phrases, index):
     return _HANDLE.sub(" ", after)
 
 
-def _roles(text, notes):
+def _roles(text, notes, required=True):
     cleaned, targets = _find_targets(text)
+    repos = targets.pop("github")
+    if len(repos) > 1:
+        targets["github"] = ""
+    else:
+        targets["github"] = repos[0] if repos else ""
     roles = _role_markers(_HANDLE.sub(lambda m: " " * len(m.group()), cleaned))
     tasks = {}
     phrases = []
@@ -354,21 +386,48 @@ def _roles(text, notes):
             task[key] = _single(
                 filter(None, (task[key], value)), KINDS[kind] + "角色或資源"
             )
-        task["metrics"].extend(_fields(kind, _role_phrase(phrases, i), notes))
-    if not tasks:
-        raise Problem(
-            "請說明要看的來源，例如網站流量、搜尋點擊、IG 或 GitHub 專案星數。"
-        )
-    for task in tasks.values():
+        phrase = _role_phrase(phrases, i)
+        if len({role[2] for role in roles}) == 1:
+            phrase = f"{before} {phrase}"  # "stars and forks of owner/repo"
+        task["metrics"].extend(_fields(kind, phrase, notes))
+    if not tasks and required:
+        raise Problem(_unknown(text))
+    needs = []
+    for kind, task in tasks.items():
         if not task["metrics"]:
             del task["metrics"]
-    return list(tasks.values())
+        else:
+            task["metrics"] = list(dict.fromkeys(task["metrics"]))
+        needs += [dict(task, target=repo) for repo in repos] if kind == "github" and repos else [task]
+    return needs
+
+
+_OTHER = {
+    "YouTube": r"youtube|yt\b|油管",
+    "TikTok": r"tiktok|抖音",
+    "LinkedIn": r"linkedin",
+    "小紅書": r"小紅書|小红书|xiaohongshu",
+    "蝦皮": r"蝦皮|虾皮|shopee",
+    "Shopify": r"shopify",
+    "銷售": r"銷售|销售|營收|营收|訂單|订单|業績|业绩|revenue|orders?|sales|売上",
+    "股價或幣價": r"股價|股价|比特幣|比特币|bitcoin|crypto|stock|幣價|株価",
+}
+
+
+def _unknown(text):
+    """Say what was understood and offer something that works right away."""
+    asked = "、".join(name for name, pattern in _OTHER.items() if re.search(pattern, text, re.IGNORECASE))
+    start = f"目前還不能追蹤{asked}。" if asked else "看不出要追蹤哪個平台的數字。"
+    return (
+        start + "免登入可以看維基百科條目、npm 或 PyPI 套件、公開 GitHub 專案。"
+        "連結帳號後可以看 Google 搜尋、網站流量、Instagram、Facebook、Threads 和 X。"
+    )
 
 
 _CHINESE = "零一二三四五六七八九"
 _NUM = r"[0-9零一二兩两三四五六七八九十]+"
 _CLOCK = re.compile(
-    rf"(凌晨|清晨|早上|早晨|上午|中午|下午|晚上|晚間|晚间)?\s*(?<![a-z0-9])({_NUM})"
+    rf"(凌晨|清晨|早上|早晨|上午|中午|下午|晚上|晚間|晚间|午前|午後|朝|夜)?\s*(?<![a-z0-9])({_NUM})"
     rf"(?:\s*[點点時时](半|{_NUM})?分?|:(\d{{1,2}})|(?=\s*[ap]m\b))\s*([ap]m\b)?",
     re.IGNORECASE,
 )
@@ -382,7 +441,7 @@ _EN_DAYS = (
     "sunday",
 )
 _WEEK = re.compile(
-    r"(?:每(?:個|个)?(?:週|周|星期|禮拜|礼拜))([一二三四五六日天1-7])|"
+    r"(?:每(?:個|个)?(?:週|周|星期|禮拜|礼拜))([一二三四五六日天1-7])|毎週([月火水木金土日])(?:曜日?)?|"
     + _word("|".join(_EN_DAYS)),
     re.IGNORECASE,
 )
@@ -407,7 +466,7 @@ def _clock(match):
     if suffix or period:
         _number(hour, 0, 12, "小時")
         evening = (
-            period in ("下午", "晚上", "晚間", "晚间") or (suffix or "").lower() == "pm"
+            period in ("下午", "晚上", "晚間", "晚间", "午後", "夜") or (suffix or "").lower() == "pm"
         )
         if period == "中午":
             evening = hour < 6 or hour == 12
@@ -418,12 +477,14 @@ def _clock(match):
 
 
 def _schedule(text):
+    # "weekly downloads, every day" names a number, then a schedule.
+    text = re.sub(r"\b(?:weekly|daily) (?=downloads?|views?|visits?)", "", text, flags=re.IGNORECASE)
     if re.search(
-        r"每隔|每\s*\d*\s*(?:小時|小时|分鐘|分钟|月)|即時|实时|hourly|monthly|every \d+ (?:hours?|minutes?|days?)",
+        r"每隔|每\s*\d*\s*(?:小時|小时|分鐘|分钟|月)|即時|实时|hourly|monthly|毎時|毎月|every \d+ (?:hours?|minutes?|days?)",
         text,
         re.IGNORECASE,
     ):
-        raise Problem("一句話建板目前支援每天或每週固定時間更新。")
+        raise Problem("目前支援每天或每週更新一次。請改成「每天早上八點」或「每週一早上九點」再試。")
     if re.search(
         r"每(?:週|周|星期)[一二三四五六日天1-7]\s*[,，、和及]\s*(?:週|周|星期)?[一二三四五六日天](?![點点時时])",
         text,
@@ -431,17 +492,19 @@ def _schedule(text):
         raise Problem("每週請指定一個固定執行日。")
     weekdays = []
     for m in _WEEK.finditer(text):
-        if not m[1]:
+        if m[2]:
+            weekdays.append("月火水木金土日".index(m[2]))
+        elif not m[1]:
             weekdays.append(_EN_DAYS.index(m.group().lower()))
         elif m[1] in "日天":
             weekdays.append(6)
         else:
             weekdays.append(_integer(m[1]) - 1)
     if not weekdays and re.search(
-        r"每(?:週|周|星期)|週報|周报|weekly|every week", text, re.IGNORECASE
+        r"每(?:週|周|星期)|週報|周报|weekly|every week|each week|毎週|週次", text, re.IGNORECASE
     ):
         weekdays.append(0)
-    if weekdays and re.search(r"每天|每日|every day|daily", text, re.IGNORECASE):
+    if weekdays and re.search(r"每天|每日|every day|daily|毎日|毎朝", text, re.IGNORECASE):
         raise Problem("同時指定每天與每週，請為這張看板選一個頻率。")
     weekday = _single(weekdays, "執行日", None)
     dates_removed = _WEEK.sub(" ", text)
@@ -456,7 +519,7 @@ def _schedule(text):
 def _rule(text, notes):
     notify = bool(
         re.search(
-            r"通知|提醒|警報|警报|告訴我|告诉我|alert|notify|let me know|remind",
+            r"通知|提醒|警報|警报|告訴我|告诉我|知らせ|アラート|alert|notify|let me know|tell me (?:when|if)|remind",
             text,
             re.IGNORECASE,
         )
@@ -470,11 +533,11 @@ def _rule(text, notes):
         float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", text, re.IGNORECASE)
     ]
     percentages.extend(_integer(x) for x in re.findall(rf"百分之({_NUM})", text))
-    for n, tail in re.findall(rf"({_NUM})\s*成([一二三四五六七八九0-9]?)", text):
+    for n, tail in re.findall(rf"({_NUM})\s*[成割]([一二三四五六七八九0-9]?)", text):
         percentages.append(_integer(n) * 10 + _integer(tail or "0"))
     drop = bool(
         re.search(
-            r"下降|下滑|減少|减少|少|下跌|跌|掉|drop|fall|decreas|declin|down\b",
+            r"下降|下滑|減少|减少|少|下跌|跌|掉|下が|減っ|落ち|低下|drop|fall|decreas|declin|down\b",
             text,
             re.IGNORECASE,
         )
@@ -527,6 +590,8 @@ def parse_goal(text, timezone="Asia/Taipei"):
     """The local fallback is intentionally deterministic and requires no model account."""
     goal = string(text, 300)
     text = unicodedata.normalize("NFKC", goal)
+    # Names first. "Threads" can be an article and "x" can be a package.
+    named, text = public.extract(text, _PROVIDER_RE)
     _constraints(text)
     text, timezone = _zone(text, timezone)
     notes = []
@@ -555,7 +620,7 @@ def parse_goal(text, timezone="Asia/Taipei"):
         {
             "goal": goal,
             "timezone": timezone,
-            "needs": _roles(text, notes),
+            "needs": _roles(text, notes, required=not named) + named,
             "daily_at": time,
             "weekday": weekday,
             "window_days": window,

@@ -10,6 +10,9 @@ NAMES = {
     "gsc": "Google Search Console",
     "ga4": "Google Analytics 4",
     "github": "GitHub",
+    "npm": "npm",
+    "pypi": "PyPI",
+    "wikipedia": "維基百科",
     "github_report": "GitHub 日報",
     "inbox": "Agent 日報",
 }
@@ -22,6 +25,24 @@ BUILTIN = {
     },
     "ga4": {"users": ("網站訪客", "人"), "sessions": ("工作階段", "次"), "views": ("網頁瀏覽", "次")},
     "github": {"stars": ("Stars", ""), "forks": ("Forks", ""), "issues": ("未結案 Issues 與 PR", "")},
+    "npm": {"downloads": ("下載", "次")},
+    "pypi": {"downloads": ("下載", "次")},
+    "wikipedia": {"views": ("條目瀏覽", "次")},
+}
+# Read directly from public services. Never needs an account, an agent or setup.
+PUBLIC = ("github", "npm", "pypi", "wikipedia")
+# Fixed reporting zone and days until a service has finished counting.
+SETTLED = {
+    "gsc": ("America/Los_Angeles", 3),
+    "github": ("UTC", 0),
+    "npm": ("UTC", 2),
+    "pypi": ("UTC", 2),
+    "wikipedia": ("UTC", 2),
+}
+_TARGETS = {
+    "npm": (r"(?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9._~-]{1,214}", "npm 套件請寫名稱，例如 react。"),
+    "pypi": (r"[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?", "PyPI 套件請寫名稱，例如 requests。"),
+    "wikipedia": (r"[a-z]{2,3}(?:-[a-z]{2,10}){0,2}:[^\n#<>\[\]|{}]{1,200}", "維基百科請寫語言和條目，例如 zh:台灣。"),
 }
 
 
@@ -74,7 +95,7 @@ def source_spec(src):
     check_keys(src, "provider label target metrics interval_minutes daily_at")
     p = string(src.get("provider"), 16)
     if p not in NAMES:
-        raise Problem("目前支援 gsc、ga4、github、github_report 與 inbox。")
+        raise Problem("目前支援 gsc、ga4、github、npm、pypi、wikipedia、github_report 與 inbox。")
     raw = src.get("metrics", list(BUILTIN.get(p, {})))
     if not isinstance(raw, list) or not 1 <= len(raw) <= 16:
         raise Problem("每個來源需指定 1–16 項指標。")
@@ -86,7 +107,9 @@ def source_spec(src):
         not re.fullmatch("[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", target)
         or target.split("/")[1] in (".", "..")
     ):
-        raise Problem("GitHub 需要 owner/repo。")
+        raise Problem("請寫出公開的 GitHub 專案，例如 facebook/react。")
+    if p in _TARGETS and not re.fullmatch(_TARGETS[p][0], target):
+        raise Problem(_TARGETS[p][1])
     if p == "github_report" and (
         not re.fullmatch(
             r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}/(?:dashboard|open-agent-dashboard|relay)/[A-Za-z0-9_-]{1,64}\.json", target
@@ -117,7 +140,7 @@ def source_spec(src):
         spec["daily_at"] = t
     else:
         interval = src.get("interval_minutes", 1440)
-        lower = 60 if p in ("ga4", "gsc") else 15
+        lower = 15 if p in ("github", "github_report", "inbox") else 60
         if type(interval) != int or not lower <= interval <= 43200:
             raise Problem(f"更新間隔需為 {lower} 到 43200 分鐘。")
         spec["interval_minutes"] = interval

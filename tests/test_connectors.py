@@ -151,6 +151,16 @@ class Connectors(TestCase):
         self.assertIsNone(req.get_header("Authorization"))
         self.assertEqual(req.full_url, "https://api.github.com/repos/org/repo")
 
+    def test_spent_public_limit_is_named(self):
+        spent = {"X-RateLimit-Remaining": "0"}
+        self.open.side_effect = HTTPError("https://api.github.com/repos/a/b", 403, "limit", spent, None)
+        with (
+            patch.dict(os.environ, {"GITHUB_TOKEN": ""}),
+            self.assertRaisesRegex(c.ConnectorError, "每小時只提供 60 次") as caught,
+        ):
+            c.fetch("github", "a/b", None, NOW)
+        self.assertEqual(caught.exception.code, 403)
+
     def test_no_sensitive_errors(self):
         self.open.side_effect = HTTPError("https://example.com/secret", 403, "secret", {}, None)
         with self.assertRaises(c.ConnectorError) as result:

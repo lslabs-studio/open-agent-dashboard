@@ -20,6 +20,7 @@
     add:'M12 5v14M5 12h14',
     home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
     metrics:'M3 20h18M5 16V9m5 7V4m5 12v-5m5 5V6',
+    settings:'M4 7h9m5 0h2M4 17h3m5 0h8M15.5 4.5v5M9.5 14.5v5',
     agents:'M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM12 7V3h3M8 12v2m8-2v2m-6 3h4',
     gallery:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
@@ -40,6 +41,8 @@
     search:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0Zm-1 5 5 5',
     ig:'M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Zm8 9a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm1.5-5.5v.2',
     x:'M4 4h4l12 16h-4ZM20 4l-7 8M4 20l7-8',
+    package:'M12 3 4 7v10l8 4 8-4V7l-8-4ZM4 7l8 4 8-4M12 11v10M8 5l8 4',
+    article:'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2Zm0 0v14',
     repo:'M5 6v12m0-7h8a5 5 0 0 0 5-5m-11-2a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm0 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM20 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z'
   };
   function icon(key,size=18){
@@ -53,6 +56,8 @@
     if(/gsc|search|搜尋/.test(s))return 'search';
     if(/instagram|\big\b/.test(s))return 'ig';
     if(/\bx\b|twitter/.test(s))return 'x';
+    if(/npm|pypi/.test(s))return 'package';
+    if(/wikipedia/.test(s))return 'article';
     if(/github|repo/.test(s))return 'repo';
     if(/ga4|analytics/.test(s))return 'metrics';
     return 'analytics';

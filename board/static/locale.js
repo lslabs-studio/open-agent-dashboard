@@ -11,9 +11,22 @@
     let saved;
     try{saved=localStorage.getItem(memoryKey)}catch{saved=null}
     const lang=document.body.dataset.lang || current.searchParams.get('lang') || saved;
-    return Object.hasOwn(labels,lang)?lang:'zh-TW';
+    return Object.hasOwn(labels,lang)?lang:preferred();
+  }
+  // Until someone chooses, follow the browser. Unlisted languages read English.
+  function preferred(){
+    for(const name of navigator.languages||[navigator.language]){
+      if(/^zh\b/i.test(name))return /hant|tw|hk|mo/i.test(name)?'zh-TW':'zh-CN';
+      if(/^ja\b/i.test(name))return 'ja';
+      if(/^en\b/i.test(name))return 'en';
+    }
+    return 'en';
   }
   const lang=language();
+  // Setup pages have no scripts, so the service reads the choice from this cookie.
+  if(translated&&/^http/.test(location.protocol)){
+    document.cookie='oad_lang='+lang+';path=/;max-age=31536000;samesite=strict';
+  }
   const column=Object.keys(labels).indexOf(lang)-1;
   const messages={
     "全部": ["全部","すべて","All"],
@@ -25,7 +38,7 @@
     "已交件": ["已交付","受信済み","Received"],
     "合計": ["合计","合計","Total"],
     "先核對曝光與點閱率的變化。": ["先核对曝光与点击率的变化。","まず表示回数とクリック率の変化を確認します。","Check impressions and click-through rate first."],
-    "次": ["次","回","events"],
+    "次": ["次","回","times"],
     "點圖放大": ["点图放大","クリックで拡大","Click to zoom"],
     "放大示範圖": ["放大演示图","サンプルを拡大","Enlarge sample"],
     "縮小示範圖": ["缩小演示图","縮小","Zoom out"],
@@ -289,6 +302,9 @@
     "資料不完整": ["数据不完整","データ不足","Incomplete"],
     "資料過期": ["数据过期","期限切れ","Outdated"],
     "無法判讀": ["无法判读","判定不可","Unavailable"],
+    "剛開始記錄": ["刚开始记录","記録を始めました","Just getting started"],
+    "每次更新會多一天的數字。從第二天起會畫出走勢。": ["每次更新会多一天的数字。从第二天起会画出走势。","更新のたびに 1 日分増えます。2 日目から推移を表示します。","Each update adds a day. The trend appears from the second day."],
+    "記錄中": ["记录中","記録中","Recording"],
     "缺比較基準": ["缺比较基准","基準なし","No baseline"],
     "已比較": ["已比较","比較済み","Compared"],
     "已同步": ["已同步","同期済み","Synced"],
@@ -561,29 +577,40 @@
     "已連結 {} / {} 個資料來源": ["已连接 {} / {} 个数据来源","データソース {} / {} 件を接続済み","{} of {} data sources connected"],
     "{} 個來源沒有更新成功": ["{} 个来源没有更新成功","{} 件のデータソースを更新できませんでした","{} sources could not update"],
     " 顯示的是上次收到的數字。": [" 显示的是上次收到的数字。"," は前回受け取った数字を表示しています。"," shows the last numbers received."],
+    "稍後會自動再試。": ["稍后会自动重试。","しばらくすると自動で再試行します。","It will try again on its own."],
+    "來源沒有更新成功": ["来源没有更新成功","データソースを更新できませんでした","This source could not update"],
+    "正在讀取": ["正在读取","読み込み中","Loading"],
+    "第一次讀取通常需要幾秒。": ["第一次读取通常需要几秒。","初回の読み込みには数秒かかります。","The first reading usually takes a few seconds."],
     "檢查連線": ["检查连接","接続を確認","Check connection"],
-    " 還沒有數字。": [" 还没有数字。"," の数字はまだありません。"," not showing numbers yet."],
+    " 還沒有數字。": [" 还没有数字。"," の数字はまだありません。",": no numbers yet."],
     "連結資料來源後，數字會顯示在這裡。": ["连接数据来源后，数字会显示在这里。","データソースを接続すると、ここに数字が表示されます。","Numbers appear here once the source is connected."],
     "請從這台電腦開啟首頁，在「我的看板」選擇繼續設定。": ["请从这台电脑打开首页，在「我的看板」选择继续设置。","この PC でスタート画面を開き、「ダッシュボード」から設定を続けてください。","On this computer, open the start page and choose Continue setup under My boards."],
+    "免登入：維基百科、npm、PyPI、公開 GitHub。需要連結：Google 搜尋、GA4、Instagram、Facebook、Threads、X。請勿填入密碼或金鑰。": ["免登录：维基百科、npm、PyPI、公开 GitHub。需要连接：Google 搜索、GA4、Instagram、Facebook、Threads、X。请勿填写密码或密钥。","ログイン不要：Wikipedia、npm、PyPI、公開 GitHub。接続が必要：Google 検索、GA4、Instagram、Facebook、Threads、X。パスワードやキーは入力しないでください。","No sign-in: Wikipedia, npm, PyPI, public GitHub. Needs a connection: Google Search, GA4, Instagram, Facebook, Threads, X. Never enter passwords or keys."],
+    "話題熱度": ["话题热度","話題の動き","Topic interest"],
+    "開源專案": ["开源项目","オープンソース","Open source"],
+    "免登入，馬上看到 60 天走勢": ["免登录，马上看到 60 天走势","ログイン不要、60 日分をすぐ表示","No sign-in, 60 days right away"],
+    "每天早上八點看維基百科「人工智慧」和「機器學習」的瀏覽量": ["每天早上八点看维基百科「人工智能」和「机器学习」的浏览量","毎朝8時にウィキペディアの「人工知能」と「機械学習」の閲覧数を見る","Every day at 08:00, show Wikipedia views for \"Artificial intelligence\" and \"Machine learning\""],
+    "每天早上八點看 npm react 和 vue 的下載量，還有 GitHub facebook/react 的星數": ["每天早上八点看 npm react 和 vue 的下载量，还有 GitHub facebook/react 的星数","毎朝8時に npm react と vue のダウンロード数、GitHub facebook/react のスター数を見る","Every day at 08:00, show npm react and vue downloads and GitHub facebook/react stars"],
+    "條目瀏覽": ["条目浏览","記事の閲覧数","Page views"],
+    "下載": ["下载","ダウンロード","Downloads"],
+    "維基百科": ["维基百科","ウィキペディア","Wikipedia"],
     "填入範例": ["填入示例","入力例","Examples"],
     "搜尋週報": ["搜索周报","検索の週報","Search report"],
     "社群追蹤": ["社交追踪","SNS","Social"],
     "追蹤需求": ["追踪需求","追跡したい内容","What to track"],
-    "支援 Google 搜尋、GA4、公開 GitHub 專案、Instagram、Facebook、Threads 和 X。請勿填入密碼或金鑰。": ["支持 Google 搜索、GA4、公开 GitHub 项目、Instagram、Facebook、Threads 和 X。请勿填写密码或密钥。","英語または中国語で入力してください。Google 検索、GA4、公開 GitHub、Instagram、Facebook、Threads、X に対応。パスワードやキーは入力しないでください。","Works with Google Search, GA4, public GitHub repositories, Instagram, Facebook, Threads and X. Never enter passwords or keys."],
     "建立看板": ["创建看板","ボードを作成","Create dashboard"],
     "先看示範": ["先看演示","サンプルを見る","View sample"],
     "查看看板": ["查看看板","ボードを開く","Open dashboard"],
-    "管理連線": ["管理连接","連携を管理","Manage connections"],
+    "看板設定": ["看板设置","ボードの設定","Dashboard settings"],
     "（示範）": ["（演示）","（サンプル）"," (sample)"],
     "關閉此頁後，看板仍會在這台電腦上更新。電腦休眠或服務停止時，更新會暫停。": ["关闭此页后，看板仍会在这台电脑上更新。电脑休眠或服务停止时，更新会暂停。","このページを閉じても、この PC で更新は続きます。スリープ中やサービス停止中は更新も止まります。","Dashboards keep updating on this computer after you close this page. Updates pause while it sleeps or the service is stopped."],
     "從這台電腦開啟首頁": ["从这台电脑打开首页","この PC からスタート画面を開く","Open the start page from this computer"],
     "首頁可以建立和管理看板，需要從這台電腦的啟動程式開啟。": ["首页可以创建和管理看板，需要从这台电脑的启动程序打开。","スタート画面ではボードの作成と管理ができるため、この PC の起動ファイルから開く必要があります。","The start page can create and manage dashboards, so it opens from the launcher on this computer."],
     "Windows 請再雙擊一次 OpenAgentDashboard.cmd。": ["Windows 请再双击一次 OpenAgentDashboard.cmd。","Windows では OpenAgentDashboard.cmd をもう一度ダブルクリックしてください。","On Windows, double-click OpenAgentDashboard.cmd again."],
     "其他系統請在專案資料夾執行 uv run --frozen open_agent_dashboard.py welcome，或請 Agent 重新取得連結。": ["其他系统请在项目文件夹执行 uv run --frozen open_agent_dashboard.py welcome，或请 Agent 重新获取链接。","他の OS ではプロジェクトのフォルダで uv run --frozen open_agent_dashboard.py welcome を実行するか、エージェントに新しいリンクを依頼してください。","On other systems, run uv run --frozen open_agent_dashboard.py welcome in the project folder, or ask your agent for a new link."],
-    "每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比上週少兩成就提醒我。": ["每天早上八点追踪搜索点击和 Instagram 浏览量，比上周少两成就提醒我。","Every day at 08:00, track search clicks and Instagram views. Alert me if any drop by 20% week over week.","Every day at 08:00, track search clicks and Instagram views. Alert me if any drop by 20% week over week."],
-    "每天早上八點追蹤搜尋點擊，週比下降 20% 通知我，用數據週報版面": ["每天早上八点追踪搜索点击，周比下降 20% 通知我，用数据周报样式","Every day at 08:00, track search clicks. Alert me if they drop by 20% week over week, use Weekly Brief style","Every day at 08:00, track search clicks. Alert me if they drop by 20% week over week, use Weekly Brief style"],
-    "每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆": ["每天早上八点看 Instagram、Threads 和 X 的浏览量，用 Grafana 风格","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style"],
-    "每天八點看 GitHub supabase/supabase 的星數": ["每天八点看 GitHub supabase/supabase 的星数","Every day at 08:00, track GitHub supabase/supabase stars","Every day at 08:00, track GitHub supabase/supabase stars"],
+    "每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比上週少兩成就提醒我。": ["每天早上八点追踪搜索点击和 Instagram 浏览量，比上周少两成就提醒我。","毎朝8時に検索クリック数と Instagram の閲覧数を追跡し、先週より 20% 下がったら知らせて。","Every day at 08:00, track search clicks and Instagram views. Alert me if any drop by 20% week over week."],
+    "每天早上八點追蹤搜尋點擊，週比下降 20% 通知我，用數據週報版面": ["每天早上八点追踪搜索点击，周比下降 20% 通知我，用数据周报样式","毎朝8時に検索クリックを追跡し、前週比 20% 下がったら通知、Weekly Brief スタイル","Every day at 08:00, track search clicks. Alert me if they drop by 20% week over week, use Weekly Brief style"],
+    "每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆": ["每天早上八点看 Instagram、Threads 和 X 的浏览量，用 Grafana 风格","毎朝8時に Instagram、Threads、X の閲覧数を見る、Grafana スタイル","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style"],
   };
   function tx(key,...args){
     const phrase=Array.isArray(key)?key.join('{}'):key;

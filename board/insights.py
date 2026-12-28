@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 from zoneinfo import ZoneInfo
 
-from .spec import Problem
+from .spec import SETTLED, Problem
 
 _METHODS = {
     "users": "日均",
@@ -49,16 +49,16 @@ def _settings(rule):
 
 def _period(source, data, board_zone, now, size):
     kind = source.get("kind") or source["provider"]
-    fixed_zone = {"gsc": "America/Los_Angeles", "github": "UTC"}
-    zone = fixed_zone.get(kind) or source.get("timezone") or board_zone
+    fixed_zone, lag = SETTLED.get(kind, (None, 1))
+    zone = fixed_zone or source.get("timezone") or board_zone
     today = now.astimezone(ZoneInfo(zone)).date()
     cutoff = today if kind == "github" else today - timedelta(days=1)
     # A late correction does not advance the coverage of this source.
     latest = max((day for day in data if day <= cutoff.isoformat()), default=None)
     expected = source.get("expected_day")
     due = min(date.fromisoformat(expected), cutoff) if expected else cutoff
-    if kind == "gsc" and not expected:
-        due -= timedelta(days=2)
+    if not expected and lag > 1:
+        due -= timedelta(days=lag - 1)
     end = max(due, date.fromisoformat(latest)) if latest else due
     days = [(end - timedelta(days=i)).isoformat() for i in reversed(range(2 * size))]
     return {
@@ -220,6 +220,15 @@ def _check(field, source, columns, settings, context):
         item["missing_days"].extend(gaps)
         pair.append(None if gaps else _value(key, columns, window))
     item["previous"], item["current"] = map(_number, pair)
+    if item["missing_days"] and method == "期末快照" and columns[key]:
+        first = min(columns[key])
+        if first > days[0]:
+            return _skip(
+                item,
+                "no_baseline",
+                f"從 {first} 開始記錄，累積滿 {2 * size} 天後會自動比較。",
+                "這項數字只提供當天總數，沒有過去的資料。",
+            )
     if item["missing_days"]:
         return _skip(
             item,
@@ -252,6 +261,8 @@ def _describe(checks):
             if checks
             else "等待第一筆資料。"
         )
+        if checks and all(item["reason"] == _SOURCE_GAPS["pending"][0] for item in checks):
+            return "正在取得第一筆資料", message, 0
         return "目前沒有可比較的完整資料", message, 0
     top = max(alerts or valid, key=lambda item: abs(item["change_pct"]))
     headline = (

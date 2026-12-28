@@ -10,14 +10,16 @@ from . import (
     connectors,
     delivery,
     gmail,
+    i18n,
     layouts,
     lifecycle,
     onboarding,
     personal,
     wizard,
     workflow,
+    zones,
 )
-from .spec import Problem, check_keys
+from .spec import PUBLIC, Problem, check_keys
 
 _FIELDS = {
     "local": ("url", "token"),
@@ -112,14 +114,22 @@ def _welcome(request, endpoint):
     if form.get("action") == "sample":
         check_keys(form, "action")
         return request.redirect(automation.sample(relay)["url"])
-    check_keys(form, "goal layout")
+    check_keys(form, "goal layout timezone")
     goal = " ".join(form.get("goal", "").splitlines()).strip()
     body = {"goal": goal}
+    if zones.valid(form.get("timezone")):
+        body["timezone"] = form["timezone"]
     if form.get("layout"):
         body["layout"] = layouts.parse_form(form["layout"])
-    result = automation.create(relay, body)
+    try:
+        result = automation.create(relay, body, check=True)
+    except Problem as exc:
+        # Stay on the start page with the sentence intact, beside something that works.
+        again = urlsplit(welcome_url(relay)).path
+        page = onboarding.welcome(again, _boards(relay), goal, i18n.translate(str(exc), request.lang))
+        return request.send(page, exc.status)
     info = result["automation"]
-    if not info["notify"] and all(role["kind"] == "github" for role in info["roles"]):
+    if not info["notify"] and all(role["kind"] in PUBLIC for role in info["roles"]):
         return request.redirect(result["url"])
     return request.redirect(result["setup_url"])
 
@@ -131,7 +141,7 @@ def _page(request, endpoint, board, view):
     native = {
         role["source_id"]: relay.connect(role["source_id"])["url"]
         for role in info["roles"]
-        if role["kind"] != "github" and not role["preferred"]
+        if role["kind"] not in PUBLIC and not role["preferred"]
     }
     with relay.db() as db:
         reusable = set(workflow.matches(db, bid, relay.clock()))
@@ -293,9 +303,35 @@ def _role(relay, board, sid):
     if relay.source(sid)["board"] != board["id"]:
         raise Problem("此來源不在授權範圍內。", 403)
     for role in board["automation"]["roles"]:
-        if role["source_id"] == sid and role["kind"] != "github":
+        if role["source_id"] == sid and role["kind"] not in PUBLIC:
             return role
     raise Problem("此來源不需連線。", 403)
+
+
+def _adjust(relay, bid, form):
+    action = form["action"]
+    if action == "rename":
+        check_keys(form, "action title")
+        return relay.rename(bid, form.get("title"))
+    if action != "schedule":
+        check_keys(form, "action")
+        return automation.control(relay, bid, action, {})
+    check_keys(form, "action daily_at weekday")
+    day = form.get("weekday", "")
+    if not re.fullmatch("daily|[0-6]", day):
+        raise Problem("請選擇每天或每週的一天。")
+    changes = {"daily_at": form.get("daily_at"), "weekday": None if day == "daily" else int(day)}
+    return automation.control(relay, bid, "revise", changes)
+
+
+def _delete(request, bid, form):
+    check_keys(form, "action confirm")
+    if not request.owner:
+        raise Problem("請從這台電腦的首頁開啟設定，再刪除看板。", 403)
+    if form.get("confirm") != "yes":
+        raise Problem("請先確認要永久刪除。")
+    request.r.delete(bid)
+    return request.redirect("/home")
 
 
 def _submit(request, board, form, view):
@@ -311,9 +347,10 @@ def _submit(request, board, form, view):
         view = (personal.process_form(relay, bid, request.grant, form) or view[0], view[1])
     elif action == "google_client":
         _google_client(relay, form)
-    elif action in ("pause", "resume"):
-        check_keys(form, "action")
-        automation.control(relay, bid, action, {})
+    elif action in ("pause", "resume", "schedule", "rename"):
+        _adjust(relay, bid, form)
+    elif action == "delete":
+        return _delete(request, bid, form)
     elif action == "edit_layout":
         check_keys(form, "action")
         return request.redirect("/layout/" + relay.tickets.issue("layout", bid))
@@ -353,7 +390,7 @@ def _after(relay, bid, action, view):
         return setup_url(relay, bid, step, via)  # More to do on the same route.
     if action in ("grok", "unbind"):
         return setup_url(relay, bid, step)
-    if action in ("pause", "resume"):
+    if action in ("pause", "resume", "schedule", "rename"):
         return setup_url(relay, bid, "done")
     if action == "extend":
         return _next(relay, bid)

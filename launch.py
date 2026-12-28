@@ -8,6 +8,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from board import i18n
 from board.lifecycle import api, ensure_running, port
 
 
@@ -63,10 +64,11 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, RuntimeError, ValueError) as error:
+        message = i18n.translate(str(error), i18n.system())
         if os.name == "nt" and not sys.stderr:
             import ctypes
 
-            ctypes.windll.user32.MessageBoxW(None, str(error), "OpenAgent Dashboard", 0x10)
+            ctypes.windll.user32.MessageBoxW(None, message, "OpenAgent Dashboard", 0x10)
         elif sys.stderr:
-            sys.stderr.write(f"OpenAgent Dashboard: {error}\n")
+            sys.stderr.write(f"OpenAgent Dashboard: {message}\n")
         sys.exit(1)

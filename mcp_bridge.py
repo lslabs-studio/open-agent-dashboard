@@ -10,6 +10,7 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from board.lifecycle import env, home, port
+from board.zones import local as local_zone
 
 
 class DashboardMCP(FastMCP):
@@ -64,9 +65,9 @@ class Source(BaseModel):
 
 class Need(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["gsc", "ga4", "github", "instagram", "facebook", "threads", "x"]
+    kind: Literal["gsc", "ga4", "github", "npm", "pypi", "wikipedia", "instagram", "facebook", "threads", "x"]
     metrics: list[str] | None = None
-    target: str | None = Field(None, description="Resource ID, site, public owner/repo or social handle.")
+    target: str | None = Field(None, description="Resource ID, site, public owner/repo, npm or PyPI package, Wikipedia article as en:Title, or social handle.")
     preferred: str | None = Field(None, description="Only when the owner explicitly names an agent.")
     label: str | None = None
 
@@ -75,6 +76,7 @@ class Schedule(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     daily_at: str | None = Field(None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
     weekday: int | None = Field(None, ge=0, le=6, description="Monday=0. Explicit null restores daily.")
+    timezone: str | None = Field(None, description="IANA name. Defaults to this computer's time zone.")
     drop_pct: float | None = Field(None, gt=0, le=100, description="20 means 20%. Null clears the rule.")
     window_days: int | None = Field(None, ge=1, le=90)
     notify: bool | None = None
@@ -134,7 +136,7 @@ def _api(path: str, payload: dict | None = None) -> dict[str, Any]:
         status = response.status
     except (OSError, http.client.HTTPException):
         raise RuntimeError(
-            "OpenAgent Dashboard service unreachable. Check that it is running on the selected port."
+            "OpenAgent Dashboard service unreachable. Start it with: uv run --frozen open_agent_dashboard.py start"
         ) from None
     finally:
         conn.close()
@@ -228,7 +230,7 @@ def dashboard_recipe(board_id: str) -> dict[str, Any]:
 
 @server.tool()
 def dashboard_create_board(
-    title: str, goal: str, sources: list[Source], timezone: str = "Asia/Taipei"
+    title: str, goal: str, sources: list[Source], timezone: str | None = None
 ) -> dict[str, Any]:
     """Create a scheduled board. Return authorization URLs to its owner. No credentials in tool inputs."""
     return _api(
@@ -236,7 +238,7 @@ def dashboard_create_board(
         {
             "title": title,
             "goal": goal,
-            "timezone": timezone,
+            "timezone": timezone or local_zone(),
             "sources": [s.model_dump(exclude_none=True) for s in sources],
         },
     )

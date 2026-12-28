@@ -25,6 +25,7 @@ class SetupFlow(unittest.TestCase):
             env=self.env,
             timeout=30,
             encoding="utf-8",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         ).strip()
 
     def stop(self):
@@ -60,7 +61,7 @@ class SetupFlow(unittest.TestCase):
         )
         tools = self.enterContext(sync_playwright())
         self.browser = tools.chromium.launch(
-            executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
+            args=["--lang=zh-TW"], executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"),
             headless=True,
         )
         self.addCleanup(self.browser.close)
@@ -177,6 +178,16 @@ class SetupFlow(unittest.TestCase):
         page.wait_for_url("**/b/*")
         self.assertEqual(failures, [])
 
+    def test_a_dropped_first_read_recovers_without_a_long_blank_page(self):
+        page = self.browser.new_page(viewport={"width": 390, "height": 800})
+        page.goto(self.link)
+        page.route("**/api/boards", lambda route: route.abort(), times=1)
+        page.get_by_role("button", name="先看示範").click()
+        page.wait_for_url("**/b/*")
+        expect(page.locator("#notice")).to_contain_text("無法讀取看板")
+        page.locator("#open-rail").click(timeout=6000)
+        expect(page.locator("#name")).to_have_text("搜尋與社群週報")
+
     def test_language_follows_the_owner_and_keeps_the_request(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 820})
         page.set_default_timeout(8000)
@@ -198,7 +209,8 @@ class SetupFlow(unittest.TestCase):
             expect(page.get_by_role("button", name=create)).to_be_visible()
             page.locator("#goal").fill("")
             page.locator(".goal-example").first.click()
-            self.assertIn("supabase/supabase", page.locator("#goal").input_value())
+            self.assertTrue(page.locator("#goal").input_value())
+            page.locator("#goal").fill("GitHub supabase/supabase")
             page.locator(".compose form button").click()
             page.wait_for_url("**/b/*")
             expect(page.locator("#name")).to_have_text(title)
@@ -210,7 +222,9 @@ class SetupFlow(unittest.TestCase):
         # Example text follows the language. A board switch keeps the reader on the board.
         page.locator(".goal-example").first.click()
         page.locator("#page-lang").select_option("en")
-        expect(page.locator("#goal")).to_have_value("Every day at 08:00, track GitHub supabase/supabase stars")
+        expect(page.locator("#goal")).to_have_value(
+            'Every day at 08:00, show Wikipedia views for "Artificial intelligence" and "Machine learning"'
+        )
         page.locator(".compose form button").click()
         page.wait_for_url("**/b/*")
         page.locator("#page-lang").select_option("ja")
@@ -229,6 +243,9 @@ class SetupFlow(unittest.TestCase):
         self.assertEqual(page.locator("script").count(), 0)
         page.get_by_role("link", name="查看看板").click()
         page.wait_for_url("**/b/*")
+        page.locator("footer .board-settings").click()
+        page.wait_for_url("**/setup/*")
+        page.go_back()
         page.locator(".brand").click()
         page.wait_for_url("**/welcome/*")
         expect(page.locator(".board-label")).to_contain_text("已連結 0/1")
@@ -447,7 +464,7 @@ class SetupFlow(unittest.TestCase):
         again = self.browser.new_page()
         again.set_default_timeout(5000)
         again.goto(self.invoke("welcome", "--no-browser"))
-        again.get_by_role("link", name="管理連線", exact=False).click()
+        again.get_by_role("link", name="看板設定", exact=False).click()
         again.get_by_text("再加一個要追蹤的數字", exact=True).click()
         again.locator('[name="add_goal"]').fill("再看 X 瀏覽數")
         again.get_by_role("button", name="加入這張看板").click()

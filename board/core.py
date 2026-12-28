@@ -16,7 +16,17 @@ from cryptography.fernet import Fernet, InvalidToken
 from . import connectors, layouts, workflow
 from .demo import DEMO, demo_rows
 from .lifecycle import env
-from .spec import BUILTIN, NAMES, Problem, dump, plan, source_spec, validate_point
+from .spec import (
+    BUILTIN,
+    NAMES,
+    PUBLIC,
+    Problem,
+    dump,
+    plan,
+    source_spec,
+    string,
+    validate_point,
+)
 
 
 def uid():
@@ -168,7 +178,8 @@ class Relay:
                 p: {
                     "label": NAMES[p],
                     "metrics": list(BUILTIN.get(p, {})),
-                    "min_interval_minutes": 60 if p in ("ga4", "gsc") else 15,
+                    "min_interval_minutes": 15 if p in ("github", "github_report", "inbox") else 60,
+                    "sign_in": p not in PUBLIC,
                     "delivery": "push" if p == "inbox" else "pull",
                 }
                 for p in NAMES
@@ -196,7 +207,7 @@ class Relay:
 
     def connect(self, sid):
         row = self.source(sid)
-        if row["demo"] or json.loads(row["spec"])["provider"] == "github":
+        if row["demo"] or json.loads(row["spec"])["provider"] in PUBLIC:
             raise Problem("此來源不需要綁定。")
         return {"url": self.origin + "/connect/" + self.tickets.issue("connect", sid)}
 
@@ -215,7 +226,7 @@ class Relay:
 
     def _insert(self, db, bid, spec, demo):
         sid = uid()
-        auto = demo or spec["provider"] == "github"
+        auto = demo or spec["provider"] in PUBLIC
         db.execute(
             "INSERT INTO sources(id,board,spec,target,state,next) VALUES (?,?,?,?,?,?)",
             (
@@ -319,6 +330,29 @@ class Relay:
                     )
                 ]
             }
+
+    def rename(self, bid, title):
+        title = string(title, 100).strip()
+        if not title:
+            raise Problem("請填寫看板名稱。")
+        with self.db(True) as db:
+            self._board(db, bid)
+            db.execute("UPDATE boards SET title=? WHERE id=?", (title, bid))
+
+    def delete(self, bid):
+        """Remove one board with its history and stored access. This cannot be undone."""
+        with self.db(True) as db:
+            self._board(db, bid)
+            ids = [row[0] for row in db.execute("SELECT id FROM sources WHERE board=?", (bid,))]
+            for sid in ids:
+                if role := workflow.role(db, sid):  # Also releases boards that reuse this data.
+                    workflow.reset(db, role, ("待連結", "waiting", ""), self.clock())
+            for sid in ids:
+                for table in ("grok_stops", "receipts", "revisions", "roles", "daily"):
+                    db.execute(f"DELETE FROM {table} WHERE source=?", (sid,))
+            for table in ("delivery_items", "delivery_config", "plans", "board_layouts", "sources"):
+                db.execute(f"DELETE FROM {table} WHERE board=?", (bid,))
+            db.execute("DELETE FROM boards WHERE id=?", (bid,))
 
     def recipe(self, bid):
         with self.db() as db:
@@ -497,7 +531,7 @@ class Relay:
     def unbind(self, sid):
         with self.db(True) as db:
             row = self._source(db, sid)
-            if row["demo"] or json.loads(row["spec"])["provider"] == "github":
+            if row["demo"] or json.loads(row["spec"])["provider"] in PUBLIC:
                 raise Problem("無需解除授權。")
             if role := workflow.role(db, sid):
                 workflow.reset(
@@ -657,6 +691,11 @@ class Relay:
                     retry = now + timedelta(
                         minutes=min(60, 5 * 2 ** min(4, row["failures"]))
                     )
+                    waiting = row["failures"] < 5 and not db.execute(
+                        "SELECT 1 FROM daily WHERE source=? LIMIT 1", (row["id"],)
+                    ).fetchone()
+                    if waiting:  # Someone is probably looking at an empty new dashboard.
+                        retry = now + timedelta(seconds=15 * 2 ** row["failures"])
                     db.execute(
                         """UPDATE sources SET state='error',error=?,lease=NULL,next=?,failures=failures+1
                                   WHERE id=?""",

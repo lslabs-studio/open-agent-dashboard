@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from . import delivery, insights, planner
-from .spec import dump
+from .spec import PUBLIC, SETTLED, dump
 
 
 def setup(db):
@@ -49,9 +49,9 @@ def calendar(plan, now):
 
 
 def cutoff(kind, plan, when):
-    zone = {"github": "UTC", "gsc": "America/Los_Angeles"}.get(kind, plan["timezone"])
+    zone, lag = SETTLED.get(kind, (plan["timezone"], 1))
     today = when.astimezone(ZoneInfo(zone)).date()
-    return today - timedelta(days={"github": 0, "gsc": 3}.get(kind, 1))
+    return today - timedelta(days=lag)
 
 
 def add(db, bid, plan, now, demo=False):
@@ -68,7 +68,7 @@ def add_role(db, sid, need, due, demo=False):
     choice = need["recommendation"]
     driver = (
         "native"
-        if need["kind"] in ("ga4", "gsc", "github") and not need["preferred"]
+        if need["kind"] in ("ga4", "gsc", *PUBLIC) and not need["preferred"]
         else "waiting"
     )
     if demo:

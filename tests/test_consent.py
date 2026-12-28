@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from board import automation
 from tests.test_local_agent import fixture_agent
 from tests.test_server import ServerTest as _Server
 from tests.test_workflow import days
@@ -74,10 +75,42 @@ class ConsentTest(unittest.TestCase):
     def test_invalid_goal_gets_a_fresh_retry_link(self):
         url = self.admin("welcome")["url"]
         panel, _ = self.submit(url, {"goal": "???"}, 400)
-        retry = re.search(r'href="([^"]*/welcome/[^"]+)"', panel)[1]
+        self.assertIn(">???</textarea>", panel)
+        self.assertIn('role="alert"', panel)
+        retry = url.split("/welcome/")[0] + re.search(r'action="(/welcome/[^"]+)"', panel)[1]
         self.assertNotEqual(url, retry)
         self.req(url, expect=403)
         self.req(retry)
+
+    def test_schedule_rename_and_delete(self):
+        first = self.admin("welcome")["url"]
+        owner = self.cookies(self.req(first)[1])
+        _, headers = self.submit(first, {"goal": GOAL}, 303, owner)
+        setup = headers["Location"]
+        bid = self.r.boards()["boards"][0]["id"]
+
+        def send(headers=owner, expect=303, **form):
+            link = self.r.origin + "/setup/" + automation.setup_url(self.r, bid).split("/setup/")[1]
+            return self.submit(link, form, expect, headers)
+
+        self.assertIn("/setup/", setup)
+        send(action="schedule", daily_at="09:30", weekday="2")
+        plan = self.r.read(bid)["automation"]
+        self.assertEqual((plan["daily_at"], plan["weekday"]), ("09:30", 2))
+        send(action="schedule", daily_at="07:00", weekday="daily")
+        self.assertIsNone(self.r.read(bid)["automation"]["weekday"])
+        send(action="schedule", daily_at="07:00", weekday="9", expect=400)
+        send(action="rename", title="我的週報")
+        self.assertEqual(self.r.read(bid)["title"], "我的週報")
+        # A setup link alone cannot delete, and deletion needs an explicit tick.
+        send(headers=None, action="delete", confirm="yes", expect=403)
+        send(action="delete", expect=400)
+        self.assertEqual(len(self.r.boards()["boards"]), 1)
+        send(action="delete", confirm="yes")
+        self.assertEqual(self.r.boards()["boards"], [])
+        with self.r.db() as db:
+            for table in ("sources", "roles", "plans", "daily"):
+                self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
 
     def cookies(self, headers):
         return {"Cookie": headers["Set-Cookie"].split(";")[0]}

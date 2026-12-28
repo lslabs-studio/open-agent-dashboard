@@ -7,12 +7,12 @@ import secrets
 import sqlite3
 import threading
 from html import escape as esc
-from http.cookies import SimpleCookie
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import automation, connectors, consent
+from . import automation, connectors, consent, i18n, lifecycle
 from .core import Problem, dump
 from .layouts import VIEWS
 
@@ -28,7 +28,7 @@ MIME = {
     "widgets.js": "text/javascript", "studio.js": "text/javascript", "templates.json": "application/json",
     "views.js": "text/javascript", "plots.js": "text/javascript",
     "space-grotesk-latin.woff2": "font/woff2", "ibm-plex-mono-500-latin.woff2": "font/woff2",
-    **{f"cover-{view}.jpg": "image/jpeg" for view in VIEWS},
+    **{f"cover-{view}-{lang}.webp": "image/webp" for view in VIEWS for lang in i18n.LANGUAGES},
 }
 COOKIE = "; HttpOnly; SameSite=Lax; Path=/"
 
@@ -96,9 +96,20 @@ class Handler(BaseHTTPRequestHandler):
         # URLs can contain OAuth codes and single-use links.
         pass
 
+    @property
+    def lang(self):
+        try:
+            chosen = SimpleCookie(self.headers.get("Cookie", "")).get(i18n.COOKIE)
+        except CookieError:
+            chosen = None
+        return i18n.choose(chosen.value if chosen else "", self.headers.get("Accept-Language", ""))
+
     def send(self, data="", status=200, mime="text/html", **headers):
         if isinstance(data, dict):
-            data, mime = dump(data), "application/json"
+            data, mime = dump(i18n.payload(data, self.lang)), "application/json"
+        elif isinstance(data, str) and mime == "text/html" and "<body data-translate" not in data:
+            # Pages with the language menu translate themselves.
+            data = i18n.page(data, self.lang)
         if isinstance(data, str):
             data = data.encode()
         self.send_response(status)
@@ -148,8 +159,13 @@ class Handler(BaseHTTPRequestHandler):
             self.error(exc)
         except (BrokenPipeError, ConnectionResetError):
             return  # The client disconnected before the response could be sent.
-        except (OSError,sqlite3.Error,RuntimeError,LookupError,ValueError,TypeError,ArithmeticError):
-            self.error(Problem("服務暫時無法處理，請檢查本機設定。", 500))
+        except (OSError,sqlite3.Error,RuntimeError,LookupError,ValueError,TypeError,ArithmeticError) as exc:
+            lifecycle.record(exc, self.r.home)
+            message = (
+                "程式遇到沒有預期的狀況。請重試一次。"
+                "如果仍然失敗，請到 GitHub 回報，附上資料目錄裡 service.log 的最後一行。"
+            )
+            self.error(Problem(message, 500))
 
     do_POST = do_GET
 
@@ -215,7 +231,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(
                     page(
                         "在本機開啟看板",
-                        "<p>請讓你的 Agent 重新取得檢視連結，或在專案目錄執行下方指令。</p><code>python open_agent_dashboard.py open</code>",
+                        "<p>Windows 請再雙擊一次 OpenAgentDashboard.cmd。</p>"
+                        "<p>其他系統請在專案資料夾執行：</p><code>uv run --frozen open_agent_dashboard.py open</code>"
+                        "<p>要給別人看，請在看板上選「匯出」。這個網址只能在這台電腦開啟。</p>",
                     ),
                     401,
                 )
@@ -299,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/propose":
             return self.send(automation.propose(r, body))
         if path == "/api/automate":
-            return self.send(automation.create(r, body))
+            return self.send(automation.create(r, body, check=True))
         if path == "/api/open":
             return self.send({"url": r.viewer_url()})
         if path == "/api/demo":

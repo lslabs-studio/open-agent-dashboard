@@ -154,10 +154,16 @@
     return block('ta-target',block('ta-pane',heading(tx('最新值占高峰比例')),n('p','',rowName(row)+' · '+range(row.points)),meter,
       n('p','',pct===100?tx('最新值為區間最高值'):text)),footer);
   }
+  // One day has no peak or trend yet. Say so instead of drawing a full gauge.
+  function beginning(row){
+    return block('ta-target',block('ta-pane',heading(tx('剛開始記錄')),n('p','',rowName(row)+' · '+range(row.points)),
+      block('ta-meter ta-begin',n('b','',value(row.values[0].value,row.m))),
+      n('p','',tx('每次更新會多一天的數字。從第二天起會畫出走勢。'))));
+  }
   function growth(ctx,pick,inspect){
     const row=ctx.focus;
     if(!row?.values.length)return block('ta-none');
-    return block('ta-overview',dailyColumns(row,inspect),meter(row));
+    return block('ta-overview',dailyColumns(row,inspect),row.values.length>1?meter(row):beginning(row));
   }
   function journal(ctx,pick,inspect){
     const row=ctx.focus;

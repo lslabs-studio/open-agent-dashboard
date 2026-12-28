@@ -8,9 +8,10 @@ import re
 from html import escape
 from urllib.parse import urlencode
 
+from . import settings
 from .onboarding import _consent, _drawer, _form, _input, _page, _url
 from .planner import SOCIAL_FIELDS
-from .spec import BUILTIN
+from .spec import BUILTIN, PUBLIC
 
 _CSS = """
 body.guide{min-height:100dvh;display:flex;flex-direction:column}
@@ -118,7 +119,7 @@ _MORE = {
 
 def linkable(automation):
     """Public GitHub sources read themselves, so they never become a step."""
-    return [role for role in automation["roles"] if role["kind"] != "github"]
+    return [role for role in automation["roles"] if role["kind"] not in PUBLIC]
 
 
 def sequence(automation):
@@ -362,11 +363,11 @@ class _Guide:
     def without(self):
         github = ""
         if self.options.get("owner"):
-            github = self.link("改追蹤公開 GitHub 專案", "/home")
+            github = self.link("改看免登入的公開資料", "/home")
         return (
             '<div class="aside"><h2>都沒有？</h2>'
             "<p>按「稍後再做」就能先用看板，這個數字會留空，之後隨時可以回來連結。"
-            "也可以先看模擬資料做成的示範，或改追蹤不用登入的公開 GitHub 專案。</p>"
+            "也可以先看模擬資料做成的示範，或改看免登入的公開資料，例如維基百科、npm 和 GitHub。</p>"
             f'<div class="actions">{_form(self.action, "看示範", action="sample")}{github}</div></div>'
         )
 
@@ -401,6 +402,7 @@ class _Guide:
             return (
                 "<p>在檔案總管對檔案按右鍵，選「複製路徑」，再貼到這裡。"
                 f"檔案第一列要有「日期」和「{escape(_numbers(role))}」欄位，存成 UTF-8。只會讀取這個檔案。</p>"
+                f"<p>內容像這樣：</p><code>{settings.example(role)}</code>"
                 + _input("path", "CSV 檔的完整路徑", r"C:\Reports\social.csv"),
                 "連結這個檔案",
             )
@@ -651,6 +653,8 @@ class _Guide:
         waiting = "" if role.get("ready") or error else (
             "<p>已連結。第一筆數字核對成功後，看板就會顯示。可以先繼續下一步。</p>"
         )
+        if role["kind"] in settings.DELAY and not error:
+            waiting += f'<p>{settings.DELAY[role["kind"]]}</p>'
         if source["status"] == "error":
             problem += (
                 "<p>修正後會自動再試，不必重新建立看板。已經收到的歷史數字會保留。"
@@ -783,10 +787,13 @@ class _Guide:
             more += f"<article>{self.grok_controls(item)}</article>"
         if mailbox := self.personal.get("mailbox"):
             more += f"<article>{self.mailbox(mailbox)}</article>"
+        more += settings.rename(self.action, self.board["title"])
+        if self.options.get("owner"):
+            more += settings.delete(self.action)
         return title, (
             f'{told}<section class="linked"><h2>資料來源</h2>{rows}<div class="space">{extend}</div></section>'
             '<section class="linked"><h2>看板設定</h2>'
-            f'<article><div class="row"><div><h3>更新</h3><p>{note}</p></div>{toggle}</div></article>'
+            f'<article><div class="row"><div><h3>更新</h3><p>{note}</p></div>{toggle}</div>{settings.schedule(self.action, self.auto)}</article>'
             '<article><div class="row"><div><h3>版面</h3><p>更換圖表和排列，不影響資料。</p></div>'
             f'{_form(self.action, "編輯看板模板", action="edit_layout")}</div></article>{more}</section>'
         )
@@ -814,7 +821,7 @@ class _Guide:
         error = source.get("last_error")
         problem = f'<p class="danger">{escape(error)}</p>' if error else ""
         control = ""
-        if role["kind"] != "github":
+        if role["kind"] not in PUBLIC:
             label = "管理" if role.get("bound") else "連結"
             subject = escape(_subject(role))
             control = (
@@ -830,7 +837,7 @@ class _Guide:
 def _state(role):
     if role.get("ready"):
         return "運作中"
-    if role["kind"] != "github" and not role.get("bound"):
+    if role["kind"] not in PUBLIC and not role.get("bound"):
         return "尚未連結"
     return role["status"]
 

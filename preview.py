@@ -20,9 +20,7 @@ def bundle(boards):
 
     payload = {"boards": boards, "templates": json.loads(text("templates.json"))}
     payload["covers"] = {
-        name: embed(assets / f"cover-{name}.jpg", "image/jpeg")
-        for name in payload["templates"]["views"]
-        if (assets / f"cover-{name}.jpg").is_file()
+        file.stem.removeprefix("cover-"): embed(file, "image/webp") for file in sorted(assets.glob("cover-*.webp"))
     }
     data = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     html = text("index.html")
@@ -49,7 +47,7 @@ def frontend(target, boards):
     assets = root / "board/static"
     payload = {
         "templates": layouts.CATALOG,
-        "covers": {key: f"assets/cover-{key}.jpg" for key in layouts.VIEWS},
+        "covers": {f.stem.removeprefix("cover-"): f"assets/{f.name}" for f in sorted(assets.glob("cover-*.webp"))},
     }
     html = (assets / "index.html").read_text(encoding="utf-8").replace('"/static/', '"assets/')
     html = html.replace(
@@ -67,7 +65,7 @@ def frontend(target, boards):
             path = "assets/" + name.name
             if name.suffix == ".css":
                 kit.writestr(path, name.read_text(encoding="utf-8").replace("'/static/", "'./"))
-            elif name.suffix in {".woff2", ".js"} or name.name in {f"cover-{k}.jpg" for k in layouts.VIEWS}:
+            elif name.suffix in {".woff2", ".js", ".webp"}:
                 kit.write(name, path)
         for key in layouts.VIEWS:
             config = layouts.normalize({"view": key})

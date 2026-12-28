@@ -48,6 +48,21 @@ class LauncherTest(unittest.TestCase):
             lifecycle.ensure_running()
         spawn.assert_not_called()
 
+    @unittest.skipUnless(os.name == "nt", "Windows console windows")
+    def test_background_start_never_opens_a_console_window(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, OPEN_AGENT_DASHBOARD_HOME=tmp),
+            patch.object(lifecycle, "healthy", side_effect=[False, True]),
+            patch.object(lifecycle, "_check_version"),
+            patch.object(lifecycle.subprocess, "Popen") as spawn,
+        ):
+            lifecycle.ensure_running()
+        flags = spawn.call_args.kwargs["creationflags"]
+        self.assertTrue(flags & subprocess.CREATE_NO_WINDOW)
+        # Windows ignores CREATE_NO_WINDOW when the process is also detached.
+        self.assertFalse(flags & subprocess.DETACHED_PROCESS)
+
     def test_immediate_start_failure_is_reported(self):
         with (
             tempfile.TemporaryDirectory() as tmp,
