@@ -3,8 +3,7 @@
 import unittest
 from html.parser import HTMLParser
 
-from board import onboarding
-from tests.test_onboarding import ACTION, Forms, example, options
+from tests.test_onboarding import Forms, example, options, setup
 
 BASE = "grokbot://app/v1/prompt?text="
 MUSE = "https://www.meta.com/help/superintelligence/1149305437517250/"
@@ -22,9 +21,11 @@ class VisibleText(HTMLParser):
         self.text += data
 
 
-def page(available, board=None, **personal):
-    opts = options(personal={"available": available, **personal})
-    return onboarding.setup(ACTION, board or example(), opts)
+def page(available, board=None, step="a", via="agent", **personal):
+    """Open the personal agent route. The first offered brand serves source "a"."""
+    brands = {"a": next(iter(available))} if available else {}
+    opts = options(personal={"available": available, "brands": brands, **personal})
+    return setup(board or example(), opts, step, via)
 
 
 class AgentFormsTest(unittest.TestCase):
@@ -34,13 +35,15 @@ class AgentFormsTest(unittest.TestCase):
         self.assertIn("required", fields[key])
         self.assertNotIn("checked", fields[key])
 
-    def test_other_routes_are_collapsed_only_before_initial_personal_setup(self):
-        drawer = "<details><summary>其他連線方式</summary>"
-        self.assertIn(drawer, page({"Muse": ["Instagram"]}))
-        self.assertNotIn(drawer, page({"Dots": ["GA4"]}, example("ga4", "ga4")))
-        self.assertNotIn(drawer, page({}, example(status="pending")))
-        offer = options(reusable=1, personal={"available": {"Muse": ["Instagram"]}})
-        self.assertNotIn(drawer, onboarding.setup(ACTION, example(), offer))
+    def test_other_agents_stay_collapsed_behind_the_usual_choices(self):
+        html = page({"Muse": ["Instagram"]}, via=None)
+        values = [radio["value"] for radio in Forms(html).radios]
+        self.assertEqual(values[:2], ["agent", "csv"])
+        drawer = html.index("<summary>其他 Agent 或程式</summary>")
+        self.assertLess(html.index('value="csv"'), drawer)
+        self.assertLess(drawer, html.index('value="local"'))
+        checked = [radio["value"] for radio in Forms(html).radios if "checked" in radio]
+        self.assertEqual(checked, ["agent"])
 
     def test_prefer_oauth_before_permission_to_contact_agent(self):
         html = page(
@@ -51,11 +54,20 @@ class AgentFormsTest(unittest.TestCase):
         self.assertEqual(set(oauth), {"action"})
         self.assertIn(MUSE, forms.links)
         self.assertNotIn(DOTS, forms.links)
-        self.assertNotIn("連結 Dots", html)
-        self.assertLess(html.index("連結 Muse"), html.index("連結我的 Agent"))
+        self.assertIn("整個信箱", html)
         self.assertLess(html.index('value="gmail"'), html.index('value="gmail_app"'))
+        self.assertFalse(forms.matching(action="google_client"))
         self.assertFalse(forms.matching(action="mail_agent"))
         self.assertFalse(forms.matching(action="forget_gmail"))
+
+    def test_gmail_comes_before_the_agent_address(self):
+        html = page({"Muse": ["Instagram"]})
+        self.assertIn("先連結你的 Gmail（1／2）", html)
+        self.assertNotIn('name="recipient"', html)
+        self.assertEqual(html.count('form="main"'), 1)
+        self.assertTrue(Forms(html).matching(action="google_client"))
+        linked = page({"Muse": ["Instagram"]}, mailbox=OWNER)
+        self.assertIn("授權寄信給 Muse（2／2）", linked)
 
     def test_app_password_is_optional_and_requires_broad_permission_disclosure(self):
         html = page({"Dots": ["GA4"]}, gmail_ready=False)
@@ -74,20 +86,16 @@ class AgentFormsTest(unittest.TestCase):
         self.check_consent(fallback, "confirm")
 
     def test_authorize_each_brand_only_after_gmail_is_connected(self):
-        board = example()
-        board["automation"]["roles"][0].update(agent="Dots")
-        html = page(
-            {"Muse": ["Instagram"], "Dots": ["GA4", "<img>"]}, board, mailbox=OWNER
-        )
-        forms = Forms(html)
-        self.assertIn(OWNER["address"], html)
-        self.assertNotIn(OWNER["token"], html)
-        self.assertLess(html.index("連結 Dots"), html.index("連結 Muse"))
-        self.assertFalse(
-            forms.matching(action="gmail") or forms.matching(action="gmail_app")
-        )
-        for brand, help_url in (("Muse", MUSE), ("Dots", DOTS)):
+        for brand, help_url, other in (("Muse", MUSE, DOTS), ("Dots", DOTS, MUSE)):
+            html = page({brand: ["Instagram", "<img>"]}, mailbox=OWNER)
+            forms = Forms(html)
+            self.assertIn(OWNER["address"], html)
+            self.assertNotIn(OWNER["token"], html)
+            self.assertFalse(
+                forms.matching(action="gmail") or forms.matching(action="gmail_app")
+            )
             self.assertIn(help_url, forms.links)
+            self.assertNotIn(other, forms.links)
             (contact,) = forms.matching(action="mail_agent", brand=brand)
             self.assertEqual(
                 set(contact), {"action", "brand", "recipient", "allow_cost"}
@@ -95,10 +103,16 @@ class AgentFormsTest(unittest.TestCase):
             self.assertEqual(contact["recipient"]["type"], "email")
             self.assertIn("required", contact["recipient"])
             self.check_consent(contact, "allow_cost")
-        (disconnect,) = forms.matching(action="forget_gmail")
-        self.assertEqual(set(disconnect), {"action", "confirm"})
-        self.check_consent(disconnect, "confirm")
-        self.assertIn("所有", html)
+
+    def test_disconnecting_gmail_names_the_effect_and_needs_consent(self):
+        for html in (
+            page({"Muse": ["Instagram"]}, step="done", mailbox=OWNER),
+            page({"Muse": ["Instagram"]}, mailbox=dict(OWNER, mode="broken")),
+        ):
+            (disconnect,) = Forms(html).matching(action="forget_gmail")
+            self.assertEqual(set(disconnect), {"action", "confirm"})
+            self.check_consent(disconnect, "confirm")
+            self.assertIn("所有", html)
 
     def test_only_first_grok_target_and_independent_storage_choices(self):
         html = page({"Grok Bot": ["X · @brand", "other-target"]})
@@ -124,9 +138,10 @@ class AgentFormsTest(unittest.TestCase):
             for command in ("setup", "pause", "resume", "stop")
         ]
         item = {"id": "a", "label": "X <img>", "link": links[0][1], "buttons": links}
-        html = page({}, grok=[item])
+        html = page({}, step="done", grok=[item])
         forms = Forms(html)
         self.assertFalse(forms.matching(action="grok"))
+        self.assertIn("不會停止原平台的排程", html)
         self.assertNotIn("secret", VisibleText(html).text)
         self.assertEqual(
             [x for x in forms.links if x.startswith("grokbot:")],
@@ -134,10 +149,10 @@ class AgentFormsTest(unittest.TestCase):
         )
         self.assertNotIn("http-equiv", html)
         self.assertNotIn(
-            "grokbot:", page({}, grok=[{**item, "link": "", "buttons": []}])
+            "grokbot:", page({}, step="done", grok=[{**item, "link": "", "buttons": []}])
         )
         self.assertIn(
-            links[0][1], Forms(page({}, grok=[{**item, "buttons": []}])).links
+            links[0][1], Forms(page({}, step="done", grok=[{**item, "buttons": []}])).links
         )
 
     def test_grok_old_and_current_controls_do_not_block_another_connection(self):
@@ -153,12 +168,30 @@ class AgentFormsTest(unittest.TestCase):
             "link": BASE + "setup",
             "buttons": [],
         }
-        html = page({"Grok Bot": ["Threads"]}, grok=[prior, current])
+        offer = {"Grok Bot": ["Threads"]}
+        html = page(offer, grok=[prior, current])
+        self.assertEqual(len(Forms(html).matching(action="grok")), 2)
+        self.assertIn("Threads", VisibleText(html).text)
+        html = page(offer, step="done", grok=[prior, current])
         forms = Forms(html)
-        self.assertEqual(len(forms.matching(action="grok")), 2)
         self.assertIn(BASE + "stop", forms.links)
         self.assertIn(BASE + "setup", forms.links)
-        self.assertIn("Threads", VisibleText(html).text)
+        # Removing the local link must still show how to stop the original routine.
+        removed = page(offer, via=None, grok=[dict(prior, id="a")])
+        self.assertIn(BASE + "stop", Forms(removed).links)
+
+    def test_grok_connection_continues_in_the_original_app(self):
+        board = example(status="pending")
+        board["automation"]["roles"][0]["bound"] = True
+        item = {"id": "a", "label": "X", "link": BASE + "go", "buttons": []}
+        html = page({}, board, via=None, grok=[item])
+        dock = html[html.index('class="dock"'):]
+        self.assertIn(BASE + "go", dock)
+        self.assertIn("繼續下一步", html)
+        # Linking the folder is not success. Only the first delivered file is.
+        done = page({}, board, step="done", grok=[item])
+        self.assertIn("還差在 Grok Bot 送出", done)
+        self.assertNotIn("設定完成", done)
 
     def test_reject_extra_parameters_and_unknown_schemes(self):
         for value in (
@@ -178,13 +211,14 @@ class AgentFormsTest(unittest.TestCase):
                     "link": value,
                     "buttons": [("stop", value)],
                 }
-                self.assertEqual(Forms(page({}, grok=[item])).links, ["/enter/example"])
+                links = Forms(page({}, step="done", grok=[item])).links
+                self.assertTrue(all(link.startswith("/") for link in links), links)
 
     def test_demo_and_missing_brands_never_prompt(self):
         for payload in (
             page({"X": ["X"]}, gmail_ready=True),
-            page({"Dots": ["GA4"]}, dict(example(), demo=True), mailbox=OWNER),
+            page({}, gmail_ready=True),
         ):
             self.assertFalse(Forms(payload).matching(action="gmail_app"))
             self.assertFalse(Forms(payload).matching(action="mail_agent"))
-            self.assertNotIn(OWNER["address"], payload)
+            self.assertNotIn("請 X 每天回報", payload)

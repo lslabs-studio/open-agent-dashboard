@@ -51,6 +51,11 @@ _HEADERS = {
 
 
 def _regular_file(location):
+    if isinstance(location, str):
+        location = location.strip()
+        # Windows Explorer's "Copy as path" adds quotation marks.
+        if len(location) > 1 and location[0] == location[-1] == '"':
+            location = location[1:-1]
     if not isinstance(location, str) or location.startswith(("//", "\\")) or "\x00" in location:
         raise Problem("請選擇本機磁碟上的 CSV 檔。")
     path = Path(location)

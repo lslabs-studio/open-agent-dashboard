@@ -1,9 +1,22 @@
 """Short-lived owner forms. Browser inputs never select a board or a role's scope."""
 
+import re
 import secrets
 from functools import partial
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from . import automation, connectors, delivery, gmail, layouts, onboarding, personal
+from . import (
+    automation,
+    connectors,
+    delivery,
+    gmail,
+    layouts,
+    lifecycle,
+    onboarding,
+    personal,
+    wizard,
+    workflow,
+)
 from .spec import Problem, check_keys
 
 _FIELDS = {
@@ -31,6 +44,50 @@ def home(request):
     return request.send(onboarding.locked_home(), 401)
 
 
+def setup_url(relay, bid, step=None, via=None):
+    """A fresh setup ticket opened at one step. The step only selects what to show."""
+    query = {key: value for key, value in (("step", step), ("via", via)) if value}
+    return automation.setup_url(relay, bid) + ("?" + urlencode(query) if query else "")
+
+
+def _next(relay, bid, step=None):
+    """Where the owner continues after finishing a step."""
+    return setup_url(relay, bid, wizard.upcoming(relay.read(bid)["automation"], step))
+
+
+def _view(request):
+    """Which step the address asks for. Anything unexpected shows the default step."""
+    query = dict(parse_qsl(urlsplit(request.path).query))
+    step, via = query.get("step", ""), query.get("via", "")
+    return (
+        step if re.fullmatch("[a-f0-9]{1,64}|notify|done", step) else None,
+        via if re.fullmatch("[a-z_]{1,20}", via) else None,
+    )
+
+
+def _returning(request):
+    """The board and step this browser had open in setup, while that visit is recent."""
+    try:
+        return request.r.tickets.get("return", request.setup_token, once=False)
+    except Problem:
+        return None, None
+
+
+def may_manage(request, bid):
+    """Owners, or a browser already inside this board's setup. Never a plain viewer."""
+    return request.owner or _returning(request)[0] == bid
+
+
+def manage(request, bid):
+    """Send an authorized browser back to setup with a new one-time ticket."""
+    if not may_manage(request, bid):
+        return request.send(onboarding.locked_home(), 401)
+    board = request.r.read(bid)
+    if board["demo"] or not board.get("automation"):
+        raise Problem("示範看板不需要設定。")
+    return request.redirect(setup_url(request.r, bid, *_view(request)))
+
+
 def _boards(relay):
     boards = relay.boards()["boards"]
     with relay.db() as db:
@@ -40,6 +97,7 @@ def _boards(relay):
         item["url"] = relay.viewer_url(bid)
         if not item["demo"] and bid in plans:
             item["setup_url"] = automation.setup_url(relay, bid)
+            item["progress"] = wizard.progress(relay.read(bid)["automation"])
     return boards
 
 
@@ -66,7 +124,7 @@ def _welcome(request, endpoint):
     return request.redirect(result["setup_url"])
 
 
-def _page(request, endpoint, board):
+def _page(request, endpoint, board, view):
     relay = request.r
     info = board["automation"]
     bid = board["id"]
@@ -75,7 +133,11 @@ def _page(request, endpoint, board):
         for role in info["roles"]
         if role["kind"] != "github" and not role["preferred"]
     }
+    with relay.db() as db:
+        reusable = set(workflow.matches(db, bid, relay.clock()))
     options = {
+        "origin": relay.origin,
+        "owner": request.owner,
         "personal": personal.options(relay, bid),
         "url": relay.viewer_url(bid),
         "google_ready": connectors.google_ready(),
@@ -83,11 +145,11 @@ def _page(request, endpoint, board):
         "channels": ["local", "telegram"] if info["notify"] else [],
         "providers": list(_FIELDS),
         "channel": info["channel"],
-        "reusable": info.get("reusable", 0),
+        "reusable": reusable,
     }
-    token = relay.tickets.issue("return", bid)
+    token = relay.tickets.issue("return", (bid, view[0]))
     return request.send(
-        onboarding.setup(endpoint, board, options),
+        wizard.render(endpoint, board, options, *view),
         Set_Cookie="oad_setup="
         + token
         + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=900",
@@ -96,14 +158,10 @@ def _page(request, endpoint, board):
 
 def native_return(request, bid):
     """Only a browser which visited this board's setup may return to its owner controls."""
-    if not request.setup_token:
-        return
-    try:
-        permitted = request.r.tickets.get("return", request.setup_token, once=False)
-    except Problem:
-        return  # An expired setup cookie must not break a standalone consent flow.
+    permitted, step = _returning(request)
     if permitted == bid:
-        request.retry = partial(automation.setup_url, request.r, bid)
+        request.retry = partial(setup_url, request.r, bid, step)
+        request.forward = partial(_next, request.r, bid, step)
 
 
 def epoch(relay, sid):
@@ -133,12 +191,17 @@ def _authorize(request, bid, sid):
     return request.redirect(dest, "oad_auth=" + entry["browser"])
 
 
-def _gmail(request, bid, form):
+def _gmail(request, bid, form, view):
     check_keys(form, "action")
     relay = request.r
     if request.grant[0]:
         raise Problem("請先解除原有 Gmail。", 409)
-    entry = {"board": bid, "grant": request.grant, "browser": secrets.token_urlsafe(24)}
+    entry = {
+        "board": bid,
+        "grant": request.grant,
+        "browser": secrets.token_urlsafe(24),
+        "view": view,
+    }
     state = relay.tickets.issue("gmail", entry)
     dest, entry["session"] = gmail.start_auth(relay.origin + "/oauth/gmail", state)
     return request.redirect(dest, "oad_auth=" + entry["browser"])
@@ -151,7 +214,7 @@ def gmail_return(request, params):
     if request.sid != entry["browser"] or "session" not in entry:
         raise Problem("請回原本開啟授權的瀏覽器。", 403)
     relay.tickets.get("gmail", state)
-    request.retry = partial(automation.setup_url, relay, entry["board"])
+    request.retry = partial(setup_url, relay, entry["board"], *entry["view"])
     if params.get("error") or not params.get("code"):
         raise Problem("未完成 Gmail 授權。")
     creds = gmail.finish_auth(entry["session"], params["code"])
@@ -168,7 +231,7 @@ def callback(request, params):
     if request.sid != entry["browser"] or "session" not in entry:
         raise Problem("請回原本的瀏覽器重新連線。", 403)
     relay.tickets.get("perplexity", state)
-    request.retry = partial(automation.setup_url, relay, entry["board"])
+    request.retry = partial(setup_url, relay, entry["board"], entry["source"])
     if params.get("error") or not params.get("code"):
         raise Problem("未完成 Perplexity 授權。")
     sid = entry["source"]
@@ -176,7 +239,19 @@ def callback(request, params):
     credentials = remote.finish_auth(entry["session"], params["code"])
     check_epoch(relay, sid, entry["epoch"])
     automation.bind(relay, sid, dict(credentials, allow_cost=True))
-    return request.redirect(request.retry())
+    return request.redirect(_next(relay, entry["board"], sid))
+
+
+def _google_client(relay, form):
+    check_keys(form, "action client_id client_secret")
+    if connectors.google_ready():
+        raise Problem("這台電腦已有 Google 登入設定。", 409)
+    client_id, secret = (form.get(key, "").strip() for key in ("client_id", "client_secret"))
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,200}\.apps\.googleusercontent\.com", client_id):
+        raise Problem("Client ID 應以 .apps.googleusercontent.com 結尾，請重新複製。")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", secret):
+        raise Problem("Client secret 格式不符，請重新複製。")
+    lifecycle.save_google(relay.home, client_id, secret)
 
 
 def _notify(relay, board, form):
@@ -223,14 +298,19 @@ def _role(relay, board, sid):
     raise Problem("此來源不需連線。", 403)
 
 
-def _submit(request, board, form):
+def _submit(request, board, form, view):
     relay = request.r
     bid = board["id"]
     action = form.get("action")
     if action == "gmail":
-        return _gmail(request, bid, form)
+        return _gmail(request, bid, form, view)
+    if action == "sample":
+        check_keys(form, "action")
+        return request.redirect(automation.sample(relay)["url"])
     if action in ("gmail_app", "mail_agent", "grok", "forget_gmail"):
-        personal.process_form(relay, bid, request.grant, form)
+        view = (personal.process_form(relay, bid, request.grant, form) or view[0], view[1])
+    elif action == "google_client":
+        _google_client(relay, form)
     elif action in ("pause", "resume"):
         check_keys(form, "action")
         automation.control(relay, bid, action, {})
@@ -261,9 +341,23 @@ def _submit(request, board, form):
         if provider == "perplexity":
             return _authorize(request, bid, sid)
         automation.bind(relay, sid, credentials, multi=form.get("multi") == "yes")
+        view = (sid, None)
     else:
         raise Problem("請選擇設定頁提供的操作。")
-    return request.redirect(request.retry())
+    return request.redirect(_after(relay, bid, action, view))
+
+
+def _after(relay, bid, action, view):
+    step, via = view
+    if action in ("gmail_app", "forget_gmail", "google_client"):
+        return setup_url(relay, bid, step, via)  # More to do on the same route.
+    if action in ("grok", "unbind"):
+        return setup_url(relay, bid, step)
+    if action in ("pause", "resume"):
+        return setup_url(relay, bid, "done")
+    if action == "extend":
+        return _next(relay, bid)
+    return _next(relay, bid, step)
 
 
 def form(request, kind, ticket):
@@ -275,6 +369,13 @@ def form(request, kind, ticket):
             if not request.post:
                 return home(request)  # The browser's Back button returns to a spent link.
             request.retry, request.retry_label = lambda: "/home", "回首頁，重新填寫"
+        bid, _ = _returning(request)
+        if kind == "setup" and bid:
+            step, via = _view(request)
+            if step in {source["id"] for source in request.r.read(bid)["sources"]} | {"notify", "done", None}:
+                if not request.post:
+                    return request.redirect(setup_url(request.r, bid, step, via))
+                request.retry = partial(setup_url, request.r, bid, step, via)
         raise
     endpoint = "/" + kind + "/" + ticket
     if kind == "welcome":
@@ -282,7 +383,7 @@ def form(request, kind, ticket):
     if kind == "layout":
         if not request.post:
             return request.send(onboarding.layout_editor(endpoint, request.r.read(value)))
-        request.retry = partial(automation.setup_url, request.r, value)
+        request.retry = partial(setup_url, request.r, value, "done")
         data = request.data(True)
         if data == {"action": "cancel"}:
             return request.redirect(request.retry())
@@ -296,7 +397,8 @@ def form(request, kind, ticket):
     board = request.r.read(value)
     if board["demo"] or not board.get("automation"):
         raise Problem("請選擇正式自動看板。")
+    view = _view(request)
     if not request.post:
-        return _page(request, endpoint, board)
-    request.retry = partial(automation.setup_url, request.r, value)
-    return _submit(request, board, request.data(True))
+        return _page(request, endpoint, board, view)
+    request.retry = partial(setup_url, request.r, value, *view)
+    return _submit(request, board, request.data(True), view)

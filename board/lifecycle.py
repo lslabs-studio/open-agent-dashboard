@@ -45,6 +45,20 @@ def settings():
             os.environ.setdefault(key, val.strip())
 
 
+def save_google(folder, client_id, client_secret):
+    """Keep the owner's Google client beside the other local keys, then use it now."""
+    values = {"GOOGLE_CLIENT_ID": client_id, "GOOGLE_CLIENT_SECRET": client_secret}
+    file = folder / "settings.env"
+    rows = file.read_text(encoding="utf-8-sig").splitlines() if file.exists() else []
+    rows = [row for row in rows if row.strip().partition("=")[0] not in values]
+    rows += [key + "=" + value for key, value in values.items()]
+    draft = folder / "settings.env.new"
+    with os.fdopen(os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as out:
+        out.write("\n".join(rows) + "\n")
+    draft.replace(file)
+    os.environ.update(values)
+
+
 def api(path, payload=None):
     conn = http.client.HTTPConnection("127.0.0.1", port(), timeout=1 if path == "/health" else 15)
     try:

@@ -2,7 +2,7 @@
 
 import re
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -133,6 +133,115 @@ class ConsentTest(unittest.TestCase):
             for hint in ("雙擊一次 OpenAgentDashboard.cmd", "open_agent_dashboard.py welcome", "Agent"):
                 self.assertIn(hint, panel)
 
+    def test_only_the_owner_or_this_setup_visit_can_resume(self):
+        bid, sid, setup = self.plan()
+        other, _, _ = self.plan("每天看 X 的瀏覽量")
+        path = "/manage/" + bid
+        single = self.cookies(self.req(self.r.viewer_url(bid), expect=303)[1])
+        every = self.cookies(self.req(self.admin("open")["url"], expect=303)[1])
+        api = "/api/boards/" + bid
+        for headers in ({}, single, every):
+            panel, received = self.req(path, headers=headers, expect=401)
+            self.assertNotIn("/setup/", panel + str(received))
+        for headers in (single, every):
+            self.assertNotIn("setup", self.req(api, headers=headers)[0])
+        owner = self.cookies(self.req(self.admin("welcome")["url"])[1])
+        visit = self.cookies(self.req(setup)[1])
+        for headers in (owner, visit):
+            both = {"Cookie": single["Cookie"] + "; " + headers["Cookie"]}
+            self.assertEqual(self.req(api, headers=both)[0]["setup"], path)
+            links = {
+                self.req(path + "?step=" + sid, headers=headers, expect=303)[1]["Location"]
+                for _ in range(2)
+            }
+            self.assertEqual(len(links), 2)
+            for link in links:
+                self.assertTrue(link.endswith("?step=" + sid))
+                self.req(link)
+        self.req("/manage/" + other, headers=visit, expect=401)
+        demo = self.admin("sample")["id"]
+        self.req("/manage/" + demo, headers=owner, expect=400)
+
+    def test_steps_advance_and_survive_leaving(self):
+        goal = "每天八點看 IG、Threads、X 的瀏覽量，週比下降 20% 就通知我"
+        bid, _, setup = self.plan(goal)
+        sids = [r["source_id"] for r in self.r.read(bid)["automation"]["roles"]]
+        link = setup
+        for index, sid in enumerate(sids):
+            page, _ = self.req(link)
+            self.assertIn(f"第 {index + 2} 步，共 6 步", page)
+            report = self.r.home / f"{index}.csv"
+            report.write_text("日期,瀏覽\n2026-12-01,3\n", encoding="utf-8")
+            form = {"action": "bind", "provider": "csv", "source_id": sid, "path": f'"{report}"'}
+            _, headers = self.submit(link, form)
+            link = headers["Location"]
+            # Leaving now and asking for setup again opens the same unfinished step.
+            again = self.admin(f"boards/{bid}/setup")["url"]
+            step = link.split("?step=")[1]
+            self.assertIn(f'step={step}" aria-current="step"', self.req(again)[0])
+        self.assertTrue(link.endswith("?step=notify"))
+        _, headers = self.submit(link, {"action": "delivery", "channel": "local"})
+        self.assertTrue(headers["Location"].endswith("?step=done"))
+        self.assertIn("設定完成", self.req(headers["Location"])[0])
+
+    def test_a_source_that_stops_updating_leads_to_its_repair_step(self):
+        now = datetime(2026, 12, 27, 1, tzinfo=UTC)
+        self.r.clock = lambda: now
+        bid, sid, setup = self.plan("每天八點看 IG 的瀏覽量")
+        report = self.r.home / "daily.csv"
+        rows = "".join(f"{row['day']},{row['values']['views']}\n" for row in days(now))
+        report.write_text("日期,瀏覽\n" + rows, encoding="utf-8")
+        form = {"action": "bind", "provider": "csv", "source_id": sid, "path": str(report)}
+        self.submit(setup, form)
+        self.r.tick()
+        self.assertEqual(self.r.read(bid)["automation"]["ready"], 1)
+        report.unlink()
+        now += timedelta(days=1)
+        self.r.tick()
+        board = self.r.read(bid)
+        self.assertEqual(board["sources"][0]["status"], "error")
+        self.assertTrue(board["metrics"][0]["points"])
+        done, _ = self.req(self.admin(f"boards/{bid}/setup")["url"])
+        self.assertIn("有 1 個來源沒有更新成功", done)
+        self.assertNotIn("設定完成", done)
+        repair = re.search(r'href="([^"]+)"[^>]*>檢查連線', done)[1].replace("&amp;", "&")
+        self.assertIn("Instagram 沒有更新成功", self.req(repair)[0])
+
+    def test_back_to_a_spent_setup_link_reopens_only_this_board(self):
+        bid, sid, setup = self.plan()
+        other, foreign, _ = self.plan("每天看 X 的瀏覽量")
+        visit = self.cookies(self.req(setup)[1])
+        self.submit(setup, {"action": "pause"}, headers=visit)
+        _, headers = self.req(setup + "?step=" + sid, headers=visit, expect=303)
+        self.assertIn(self.r.read(bid)["title"], self.req(headers["Location"])[0])
+        self.req(setup + "?step=" + foreign, headers=visit, expect=403)
+        self.req(setup, expect=403)
+        panel, _ = self.submit(setup, {"action": "resume"}, 403, visit)
+        self.assertIn("/setup/", panel)
+        self.assertTrue(self.r.read(bid)["automation"]["paused"])
+        self.assertFalse(self.r.read(other)["automation"]["paused"])
+
+    def test_google_client_is_validated_saved_and_never_replaced(self):
+        _, _, setup = self.plan("每天查看 Google 搜尋點擊")
+        good = {
+            "action": "google_client",
+            "client_id": "123-abc.apps.googleusercontent.com",
+            "client_secret": "GOCSPX-test_secret",
+        }
+        (self.r.home / "settings.env").write_text("GITHUB_TOKEN=keep\n", encoding="utf-8")
+        with patch.dict("os.environ", {"GOOGLE_CLIENT_ID": "", "GOOGLE_CLIENT_SECRET": ""}):
+            link = setup
+            for bad in ({"client_id": "abc"}, {"client_secret": "a\nGITHUB_TOKEN=x"}):
+                panel, _ = self.submit(link, good | bad, 400)
+                self.assertNotIn(good["client_secret"], panel)
+                link = re.search(r'href="([^"]*/setup/[^"]+)"', panel)[1]
+            _, headers = self.submit(link, good)
+            saved = (self.r.home / "settings.env").read_text(encoding="utf-8")
+            self.assertIn("GITHUB_TOKEN=keep", saved)
+            self.assertEqual(saved.count("GOOGLE_CLIENT_SECRET=GOCSPX-test_secret"), 1)
+            self.assertNotIn(good["client_secret"], self.req(headers["Location"])[0])
+            self.submit(headers["Location"], good, 409)
+
     def test_propose_controls_and_sample(self):
         proposal = self.admin("propose", {"goal": GOAL})
         self.assertEqual(proposal["needs"][0]["kind"], "instagram")
@@ -250,7 +359,7 @@ class ConsentTest(unittest.TestCase):
 
     def test_native_link_from_setup_keeps_owner_navigation(self):
         _, sid, setup = self.plan()
-        html, headers = self.req(setup)
+        html, headers = self.req(setup + "?step=" + sid + "&via=inbox")
         native = re.search(r'href="([^"]*/connect/[^"]+)"', html)[1]
         cookie = {"Cookie": headers["Set-Cookie"].split(";")[0]}
         panel, _ = self.submit(native, {"approve": "yes"}, 200, cookie)
@@ -291,7 +400,7 @@ class ConsentTest(unittest.TestCase):
                 {"GOOGLE_CLIENT_ID": "offline", "GOOGLE_CLIENT_SECRET": "test"},
             ),
         ):
-            html, headers = self.req(setup)
+            html, headers = self.req(setup + "?step=" + sid + "&via=google")
             original = headers["Set-Cookie"].split(";")[0]
             native = re.search(r'href="([^"]*/connect/[^"]+)"', html)[1]
             _, auth = self.submit(
