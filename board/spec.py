@@ -146,7 +146,7 @@ def source_spec(src):
     else:
         interval = src.get("interval_minutes", 1440)
         lower = 15 if p in ("github", "github_report", "inbox") else 60
-        if type(interval) != int or not lower <= interval <= 43200:
+        if type(interval) is not int or not lower <= interval <= 43200:
             raise Problem(f"更新間隔需為 {lower} 到 43200 分鐘。")
         spec["interval_minutes"] = interval
     return spec

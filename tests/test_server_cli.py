@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import Request
 
 import open_agent_dashboard as cli
-from board import connectors, demo, onboarding
+from board import connectors, demo, onboarding, spec
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -69,3 +69,9 @@ class ServerCLI(unittest.TestCase):
         welcome = onboarding.welcome("/welcome/demo", [])
         self.assertIn("最多 60 天", welcome)
         self.assertNotIn("馬上", welcome)
+
+    def test_schedule_intervals_must_be_json_integers(self):
+        for interval in (True, 60.0, "60"):
+            with self.subTest(interval=interval), self.assertRaises(spec.Problem):
+                spec.source_spec({"provider": "ga4", "interval_minutes": interval})
+        self.assertEqual(spec.source_spec({"provider": "ga4", "interval_minutes": 60})["interval_minutes"], 60)
