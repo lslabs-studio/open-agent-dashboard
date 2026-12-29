@@ -7,6 +7,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from board import connectors, handoff
+from tests import assert_report_get
 
 
 def row(day, views):
@@ -38,9 +39,7 @@ class AgentHandoffTest(unittest.TestCase):
         self.wire = self.enterContext(patch.object(connectors._HTTP, "open", side_effect=self.respond))
 
     def respond(self, request, timeout):
-        self.assertEqual(request.get_method(), "GET")
-        self.assertEqual(request.get_header("Authorization"), "Bearer " + self.creds["read_token"])
-        self.assertIsNone(request.data)
+        assert_report_get(self, request, timeout, self.creds["read_token"])
         base = "https://api.github.com/repos/team/reports"
         if request.full_url == base:
             data = self.repo

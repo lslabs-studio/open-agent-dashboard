@@ -251,16 +251,20 @@ class TestBridge(unittest.TestCase):
                     report,
                 ),
             ]
-            for action in ("setup", "pause", "resume"):
-                cases.append(("dashboard_manage", {"board_id": "b_17", "action": action},
-                              "POST", "/api/boards/b_17/" + action, {}))
-            for changes in (
+            cases.extend(
+                ("dashboard_manage", {"board_id": "b_17", "action": action}, "POST", "/api/boards/b_17/" + action, {})
+                for action in ("setup", "pause", "resume")
+            )
+            revisions = (
                 {"layout": "auto"}, {"layout": mixed["layout"]},
                 {"notify": False, "weekday": 0}, {"weekday": None, "drop_pct": None},
                 {"add_goal": "再加入 X 瀏覽數"},
-            ):
-                cases.append(("dashboard_manage", {"board_id": "b_17", "action": "revise", "changes": changes},
-                              "POST", "/api/boards/b_17/revise", changes))
+            )
+            cases.extend(
+                ("dashboard_manage", {"board_id": "b_17", "action": "revise", "changes": changes},
+                 "POST", "/api/boards/b_17/revise", changes)
+                for changes in revisions
+            )
             self.assertEqual(names, {c[0] for c in cases})
             for name, args, verb, route, expected in cases:
                 result = await client.call_tool(name, args)

@@ -64,12 +64,13 @@ class Names(unittest.TestCase):
 class Readings(unittest.TestCase):
     def read(self, kind, target, answers):
         def answer(url):
+            decoded = unquote(url)
             for part, value in answers.items():
-                if part in unquote(url):
+                if part in decoded:
                     if isinstance(value, Exception):
                         raise value
                     return value
-            self.fail(url)
+            raise self.failureException(f"Unexpected public source URL: {url}")
 
         public._article.cache_clear()
         with patch.object(public, "_once", side_effect=answer):

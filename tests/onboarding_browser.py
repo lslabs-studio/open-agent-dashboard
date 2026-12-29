@@ -319,17 +319,8 @@ class SetupFlow(unittest.TestCase):
         page.get_by_label("CSV 檔的完整路徑").fill(f'"{self.report}"')
         page.get_by_role("button", name="連結這個檔案").click()
 
-    def test_social_journey_none_partial_all_and_returning(self):
-        page = self.browser.new_page()
-        page.set_default_timeout(9000)
-        failures = []
-        page.on("response", lambda res: failures.append(res.url) if res.status >= 400 else None)
-        page.on("pageerror", lambda error: failures.append(str(error)))
-        self.create(page, "每天早上八點看 Instagram、Threads 和 X 的瀏覽量")
-        self.check_step(page, "第 2 步，共 5 步", "連結 Instagram")
-        expect(page.get_by_role("status")).to_contain_text("看板已經建立")
-
-        # Nothing linked: the dashboard explains it and leads back to the same step.
+    def check_empty_dashboard_resume(self, page):
+        """Every Studio view should lead back to the same unfinished setup step."""
         page.get_by_role("link", name="查看看板").click()
         resume = page.locator("#resume")
         expect(resume).to_contain_text("已連結 0 / 3")
@@ -341,6 +332,17 @@ class SetupFlow(unittest.TestCase):
                 self.assertTrue(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, view))
         resume.get_by_role("link", name="繼續設定").click()
         expect(page.locator("h1")).to_have_text("連結 Instagram")
+
+    def test_social_journey_none_partial_all_and_returning(self):
+        page = self.browser.new_page()
+        page.set_default_timeout(9000)
+        failures = []
+        page.on("response", lambda res: failures.append(res.url) if res.status >= 400 else None)
+        page.on("pageerror", lambda error: failures.append(str(error)))
+        self.create(page, "每天早上八點看 Instagram、Threads 和 X 的瀏覽量")
+        self.check_step(page, "第 2 步，共 5 步", "連結 Instagram")
+        expect(page.get_by_role("status")).to_contain_text("看板已經建立")
+        self.check_empty_dashboard_resume(page)
 
         # Skip one, link the next with the keyboard, then see a partial dashboard.
         page.get_by_role("link", name="稍後再做").click()
@@ -359,6 +361,7 @@ class SetupFlow(unittest.TestCase):
         page.get_by_role("link", name="稍後再做").click()
         self.check_step(page, "第 5 步，共 5 步", "看板可以用了，還有 2 個來源沒連結")
         page.get_by_role("link", name="查看看板").click()
+        resume = page.locator("#resume")
         expect(resume).to_contain_text("已連結 1 / 3")
         expect(resume).to_contain_text("Instagram、X")
         self.assertEqual(failures, [])

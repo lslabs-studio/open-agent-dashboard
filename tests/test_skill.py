@@ -285,8 +285,16 @@ class Keys(Case):
         with self.assertRaisesRegex(Oops, "evil.example"):
             work.headers(moved)
 
+
+class PrivateRequests(unittest.TestCase):
     def test_keys_never_follow_a_redirect(self):
-        self.assertIs(net._Stay().redirect_request(None, None, 302, "", {}, "https://evil.example"), None)
+        # Exercise urllib's redirect handling too, even for a second path on the approved host.
+        first = mock.Mock()
+        first.makefile.return_value = io.BytesIO(b"HTTP/1.1 302 Moved\r\nLocation: /other\r\n\r\n")
+        with mock.patch.object(net, "public_tls", side_effect=[first]) as tls, self.assertRaises(net.Refused) as caught:
+            net.fetch("https://api.stripe.com/path", follow=True, private=True, hosts=["api.stripe.com"])
+        self.assertEqual(caught.exception.code, 302)
+        tls.assert_called_once()
         for url in ("http://api.stripe.com/", "https://api.stripe.com.evil.example/", "https://a@api.stripe.com/", "https://api.stripe.com:8443/",
                     "https://evil.example%2fapi.stripe.com/"):
             with self.assertRaises(Oops, msg=url):

@@ -22,6 +22,7 @@ builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
 TODAY = date(2026, 12, 29)
+DEC = [date(2026, 12, n) for n in range(15, 29)]
 
 
 def rows(count, make, start=TODAY):
@@ -43,23 +44,24 @@ SHEETS = {
     "negative money": [["Date", "Net", "Refunds"], *rows(20, lambda d, i: [d.isoformat(), f"${i}.00" if i % 3 else f"-${i}.50", f"($ {i}.25)"])],
     "no year": [["日期", "營業額"], *rows(40, lambda d, i: [f"{d.month}/{d.day}（{'一二三四五六日'[d.weekday()]}）", f"{i * 10}元"])],
     "words": [["Date", "Sales"], *rows(20, lambda d, i: [d.strftime("%a, %b %d"), f"{i} USD"])],
-    "weekly": [["Week ending", "Visits", "Conversion"], *rows(10, lambda d, i: [(TODAY - timedelta(days=i * 7 - 5)).isoformat(), str(5000 + i * 37), f"{i / 4}%"])],
+    "weekly": [["Week ending", "Visits", "Conversion"], *[
+        [(TODAY - timedelta(days=i * 7 - 5)).isoformat(), str(5000 + i * 37), f"{i / 4}%"]
+        for i in range(10, 0, -1)
+    ]],
     "monthly": [["Date", "Revenue"], *[[f"2026-{m:02}-01", str(m * 900 % 5000)] for m in range(1, 13)]],
     "crowds": [["Date", "Subscribers", "Stars", "Followers", "Reactions"], *rows(20, lambda d, i: [d.isoformat(), str(5 + i * 7 % 9), str(449 - i), str(900 + i % 2), str(3000 - i)])],
     "names": [["Date", "Order ID", "Billing Zip", "Operating cost", "Order number", "Paid"], *rows(20, lambda d, i: [d.isoformat(), str(7 ** 9 + i), "90210", str(i), str(i), "9.50"])],
     "unreadable": [["Date", "Sales"], *rows(20, lambda d, i: [d.isoformat(), "about 5" if i == 3 else str(i)])],
-    "fewer days": [["Date", "Sales"], *[r for i, r in enumerate(rows(14, lambda d, i: [d.isoformat(), "100"])) if i not in (8, 10, 12)]],
+    "fewer days": [["Date", "Sales"], *[[d.isoformat(), "100"] for i, d in enumerate(DEC) if i not in (8, 10, 12)]],
     "future": [["Date", "Sales"], *rows(20, lambda d, i: [d.isoformat(), str(i)], TODAY + timedelta(days=5))],
 }
-
-# Sheets that once gave a wrong number without a warning, with the answer worked out by hand: value, previous, change.
-DEC = [date(2026, 12, n) for n in range(15, 29)]
 
 
 def european(value, dot=".", comma=","):
     return f"{value:,.2f}".replace(",", "_").replace(".", comma).replace("_", dot)
 
 
+# Sheets that once gave a wrong number without a warning, with the answer worked out by hand: value, previous, change.
 # The same two weeks as people in other places write them.
 WORLD = {
     "Taiwan": ("日期", "營業額", lambda d: f"{d.year - 1911}/{d.month}/{d.day}", lambda v: f"NT${v:,.2f}"),

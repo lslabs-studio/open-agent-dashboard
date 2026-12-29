@@ -15,6 +15,14 @@ from board import connectors, public
 mock.patch.object(public, "_once", side_effect=connectors.ConnectorError("offline in tests")).start()
 
 
+def assert_report_get(case, request, timeout, token):
+    """Each private GitHub report read must be a bounded, bodyless GET."""
+    case.assertGreater(timeout, 0)
+    case.assertEqual(request.get_method(), "GET")
+    case.assertEqual(request.get_header("Authorization"), "Bearer " + token)
+    case.assertIsNone(request.data)
+
+
 def open_browser(tools):
     """Chromium that reads Traditional Chinese. macOS ignores the --lang switch."""
     path = os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH")

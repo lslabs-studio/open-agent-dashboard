@@ -31,13 +31,13 @@ MUSE = {
 DOTS = dict(MUSE, brand="Dots", recipient="mydot@dotmail.com")
 
 
+def message_task(message):
+    return json.loads(next(line for line in message.get_content().splitlines() if line.startswith("{")))
+
+
 def response(sent, rows):
     message = message_from_bytes(sent, policy=policy.default)
-    task = json.loads(
-        next(
-            line for line in message.get_content().splitlines() if line.startswith("{")
-        )
-    )
+    task = message_task(message)
     reply = EmailMessage(policy=policy.SMTP)
     reply["From"] = message["To"]
     reply["To"] = message["From"]
@@ -103,9 +103,15 @@ class PersonalTest(unittest.TestCase):
         board = self.r.read(bid)
         self.assertEqual(board["automation"]["ready"], 0)
         self.assertEqual(self.r.refresh(bid)["queued"], 0)
-        self.replies.side_effect = lambda _, recipient, *args: [
-            response(sent[recipient], days(self.now))
-        ]
+
+        def replies(account, recipient, job, thread):
+            self.assertEqual(account["address"], GMAIL["address"])
+            self.assertEqual(thread, self.send.return_value["threadId"])
+            message = message_from_bytes(sent[recipient], policy=policy.default)
+            self.assertEqual(job, message_task(message)["job_id"])
+            return [response(sent[recipient], days(self.now))]
+
+        self.replies.side_effect = replies
         self.now += timedelta(minutes=3)
         Relay(self.r.home, clock=self.r.clock).tick()
         self.assertEqual(self.r.read(bid)["automation"]["ready"], 2)

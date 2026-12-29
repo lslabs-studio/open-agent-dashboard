@@ -1,6 +1,7 @@
 """Real loopback workers; no browser, third-party account, or public network."""
 
 import json
+import logging
 import secrets
 import tempfile
 import threading
@@ -18,8 +19,7 @@ from board.spec import Problem
 
 def _handler(agent):
     class Endpoint(BaseHTTPRequestHandler):
-        def log_message(self, *args):
-            return
+        log_message = logging.getLogger(__name__).debug
 
         def reply(self, obj, status=200):
             body = json.dumps(obj, ensure_ascii=False).encode()
@@ -36,12 +36,13 @@ def _handler(agent):
             if not self.authorized():
                 return
             if self.path in agent.overrides:
-                return self.reply(*agent.overrides[self.path])
-            if self.path == "/capabilities":
-                return self.reply(agent.capabilities)
-            if self.path.startswith("/jobs/") and self.path[6:] in agent.accepted:
-                return self.result(agent.accepted[self.path[6:]])
-            self.reply({}, 404)
+                self.reply(*agent.overrides[self.path])
+            elif self.path == "/capabilities":
+                self.reply(agent.capabilities)
+            elif self.path.startswith("/jobs/") and self.path[6:] in agent.accepted:
+                self.result(agent.accepted[self.path[6:]])
+            else:
+                self.reply({}, 404)
 
         def authorized(self):
             if self.headers.get("Authorization") == "Bearer " + agent.creds["token"]:
@@ -56,16 +57,19 @@ def _handler(agent):
             job = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if self.path in agent.overrides:
                 agent.jobs.append(job)
-                return self.reply(*agent.overrides[self.path])
+                self.reply(*agent.overrides[self.path])
+                return
             if self.path != "/jobs" or self.headers.get("Idempotency-Key") != job.get("id"):
-                return self.reply({}, 400)
+                self.reply({}, 400)
+                return
             jid = job["id"]
             if jid not in agent.accepted:
                 agent.accepted[jid] = job
                 agent.jobs.append(job)
             if agent.pending:
-                return self.reply({"status": "pending", "id": jid}, 202)
-            self.result(job)
+                self.reply({"status": "pending", "id": jid}, 202)
+            else:
+                self.result(job)
 
         def result(self, job):
             rows = []
