@@ -1,11 +1,10 @@
 /* All geometry is computed from observed dates. A missing day ends a path. */
 (() => {
   'use strict';
-  const {tx}=window.BoardLocale;
+  const {tx,short}=window.BoardLocale;
   const finite=Number.isFinite;
   const dayMs=86400000;
-  const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
-  const short=d=>d.slice(5).replace('-','/');
+  const compact=window.BoardLocale.compact(2);
   const svg=(tag,attrs={},text)=>{
     const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);

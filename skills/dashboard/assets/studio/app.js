@@ -51,6 +51,7 @@
   let board, active, days=28, mode='line', loading=false, lastData='';
   function format(v,m,withUnit=false) {
     if (!Number.isFinite(v)) return tx('無資料');
+    if(m.currency)return window.BoardLocale.value(v,m);
     const unit=m.format==='percent'?'%':(withUnit && m.unit?' '+m.unit:'');
     return v.toLocaleString(window.BoardLocale.lang,Math.abs(v)<1&&v?{maximumSignificantDigits:4}:{maximumFractionDigits:m.format==='number'?0:2})+unit;
   }
@@ -103,7 +104,7 @@
     $('automation').replaceChildren();
     $('delivery').hidden=!a?.delivery;
     $('delivery').textContent=a?.delivery||'';
-    const notices=(a?.warnings||[]).filter(message=>!board.demo||message!==tx('全部資料與 Agent 均為離線模擬。'));
+    const notices=(a?.warnings||board.warnings||[]).filter(message=>!board.demo||message!==tx('全部資料與 Agent 均為離線模擬。'));
     $('demo').textContent=tx('資料與 Agent 均為模擬');
     $('warnings').replaceChildren(...notices.map(message=>el('p',message,'warning')));
     if(a){
@@ -130,7 +131,7 @@
     const unit=check.unit&&check.unit!=='%'?` ${check.unit}`:check.unit||'';
     const text=Number.isFinite(value)?value.toLocaleString(window.BoardLocale.lang,Math.abs(value)<1&&value?{maximumSignificantDigits:4}:{maximumFractionDigits:2})+unit:tx('無資料');
     cell.append(el('span',name),el('strong',text));
-    if(d1&&d2)cell.append(el('small',tx`${short(d1)} 至 ${short(d2)}`));
+    if(d1&&d2)cell.append(el('small',d1===d2?short(d1):tx`${short(d1)} 至 ${short(d2)}`));
     const base=Math.max(check.previous,check.current);
     if(check.previous>=0&&check.current>=0&&Number.isFinite(base)&&base>0&&Number.isFinite(value)){
       const bar=el('i',null,'total-bar');
@@ -266,9 +267,9 @@
     hero.replaceChildren();
     if(!metric)return;
     if(Number.isFinite(check?.current)){
-      const qty=check.current.toLocaleString(window.BoardLocale.lang,Math.abs(check.current)<1&&check.current?{maximumSignificantDigits:4}:{maximumFractionDigits:2});
-      const label=el('span',tx('本期 ')+(board.insights?.window_days||'')+tx(' 天')+window.BoardLocale.suffix(check.aggregation));
-      const value=el('b',qty+(check.unit==='%'?'%':''));
+      const span=board.insights?.window_days;
+      const label=el('span',check.point_label||(span?tx('本期 ')+span+tx(' 天')+window.BoardLocale.suffix(check.aggregation):check.aggregation));
+      const value=el('b',window.BoardLocale.value(check.current,metric));
       hero.append(value);
       if(Number.isFinite(check.change_pct)){
         const pct=check.change_pct;

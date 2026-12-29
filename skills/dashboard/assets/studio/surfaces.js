@@ -12,7 +12,7 @@
   const signed=v=>finite(v)?(v>0?'+':'')+fmt(v):'—';
   const span=(text,cls='')=>n('span',cls,text);
   const heading=text=>n('h2','',text);
-  const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2});
+  const compact=window.BoardLocale.compact(2);
   const rowName=r=>r?.m.label||tx('指標');
   const focusTrend=(r,pick)=>{
     pick(null,r.m.id);

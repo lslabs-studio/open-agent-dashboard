@@ -34,6 +34,7 @@ SHEETS = {
                                 *rows(20, lambda d, i: [f"{d.year}/{d.month}/{d.day}", f"NT${1200 + i * 31:,}", str(65 + i / 10)])],
     "closed days": [["Day", "Revenue"], *[r for r in rows(28, lambda d, i: [d.strftime("%d %b %Y"), f"${i * 3.5:.2f}"]) if "7" not in r[0][:2]]],
     "levels": [["Date", "Followers", "Balance"], *rows(25, lambda d, i: [d.isoformat(), str(900 - i * 4), f"({i}.5)"])],
+    "level with a gap": [["Date", "Balance"], *[r for r in rows(12, lambda d, i: [d.isoformat(), str(1000 + i)]) if r[1] != "1008"]],
     "day first": [["Date", "Orders"], *rows(25, lambda d, i: [d.strftime("%d/%m/%Y"), str(i)])],
     "several rows a day": [["Date", "Amount", "Price"], *[r for r in rows(20, lambda d, i: [d.isoformat(), str(i), str(i / 4)]) for _ in "ab"]],
     "two days": [["Date", "Sales"], *rows(2, lambda d, i: [d.isoformat(), str(i)])],
@@ -112,6 +113,13 @@ SHEETS.update({name: table for name, (table, _) in KNOWN.items()})
 
 
 class TryPage(unittest.TestCase):
+    def test_try_page_avoids_unverified_host_plan_and_timing_promises(self):
+        html = builder.build()
+        for promise in ("lslabs-studio.github.io", "paid plan", "free plan", "ten seconds",
+                        "十秒", "10秒", "付費方案", "免费方案", "無料プラン"):
+            with self.subTest(promise=promise):
+                self.assertFalse(promise in html, f"obsolete claim {promise!r}")
+
     def test_the_published_page_is_current(self):
         self.assertEqual((ROOT / "docs" / "try" / "index.html").read_text(encoding="utf-8"), builder.build(),
                          "run: python docs/try/build.py")
@@ -163,6 +171,7 @@ class TryPage(unittest.TestCase):
             self.assertEqual(shown["weekly"], {"Visits": ("sum", ""), "Conversion": ("avg", "%")})
             self.assertEqual([browser[n][0][1]["basis"] for n in ("weekly", "monthly", "fewer days")], ["entry", "entry", "perday"])
             self.assertEqual(browser["unreadable"][0][0]["lost"], 1)
+            self.assertEqual(browser["level with a gap"][0][1]["before"], "2026-12-20")
             self.assertEqual([f["good"] for f, _ in browser["good or bad"]], ["up", "down", "down", "up"])
             self.assertEqual([shown[f"yen or yuan, {n}"][h][1] for n, h in (("ja", "売上"), ("zh", "营业额"))], ["currency:JPY", "currency:CNY"])
             for name, (_, answer) in KNOWN.items():
@@ -174,7 +183,7 @@ class TryPage(unittest.TestCase):
                 file.write_bytes(text.encode("utf-8"))
                 skill = sheets.read({"file": str(file)}, TODAY)
                 self.assertEqual(len(browser[name]), len(skill["fields"]), name)
-                for (field, result), (key, expected) in zip(browser[name], skill["fields"].items()):
+                for (field, result), (key, expected) in zip(browser[name], skill["fields"].items(), strict=True):
                     with self.subTest(sheet=name, column=expected["label"]):
                         self.assertEqual({k: field[k] for k in ("label", "kind", "good")}, {k: expected[k] for k in ("label", "kind", "good")})
                         self.assertEqual(field["unit"], expected.get("unit", ""))

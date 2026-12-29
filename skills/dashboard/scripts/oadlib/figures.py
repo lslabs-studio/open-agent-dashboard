@@ -54,7 +54,7 @@ def compare(series, kind, today, size=7, delay=1, weights=None, sparse=False):
         if not before:
             result["why"] = "new"
             return result
-        result["previous"] = done[before[0]]
+        result.update(before=before[0], previous=done[before[0]])
     else:
         now, then = _window(done, end, size), _window(done, end - timedelta(days=size), size)
         result["days"] = len(now)

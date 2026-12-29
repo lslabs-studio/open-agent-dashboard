@@ -6,8 +6,18 @@
   const current = new URL(location.href);
   const boardPage = !!document.getElementById('layout-tools');
   const translated = boardPage || document.body.hasAttribute('data-translate');
+  const skill = window.OPEN_AGENT_DASHBOARD_PREVIEW?.skill;
+  if(skill?.words && !Object.hasOwn(labels,skill.lang)){
+    // Keep the language tag even when the browser lacks its display name.
+    try{labels[skill.lang]=new Intl.DisplayNames(skill.lang,{type:'language'}).of(skill.lang)}
+    catch{labels[skill.lang]=skill.lang}
+  }
   function language(){
     if(!translated)return 'zh-TW';
+    if(skill){
+      const selected=current.searchParams.get('lang');
+      return Object.hasOwn(labels,selected)?selected:skill.lang;
+    }
     let saved;
     try{saved=localStorage.getItem(memoryKey)}catch{saved=null}
     const lang=document.body.dataset.lang || current.searchParams.get('lang') || saved;
@@ -27,7 +37,10 @@
   if(translated&&/^http/.test(location.protocol)){
     document.cookie='oad_lang='+lang+';path=/;max-age=31536000;samesite=strict';
   }
-  const column=Object.keys(labels).indexOf(lang)-1;
+  const custom=skill?.words&&lang===skill.lang?skill.studio:null;
+  const column=custom?2:Object.keys(labels).indexOf(lang)-1;
+  const translatedLabel=text=>custom&&Object.hasOwn(custom,text)?custom[text]:text;
+  // Keep this object valid JSON. The optional translate --studio command reads it directly.
   const messages={
     "全部": ["全部","すべて","All"],
     "自動搭配": ["自动搭配","自動選択","Automatic"],
@@ -561,7 +574,6 @@
     "（截至 ": ["（截至 ","（集計日 "," (as of "],
     "Instagram 瀏覽": ["Instagram 浏览","Instagram 閲覧数","Instagram views"],
     "來源": ["来源","取得元","Source"],
-    // Start page. Goals go to the local planner, which reads Chinese and English only.
     "回首頁": ["回首页","スタート画面へ","Back to start page"],
     "新增看板": ["新建看板","新しいボード","New dashboard"],
     "想追蹤什麼？": ["想追踪什么？","何を追跡しますか？","What do you want to track?"],
@@ -612,11 +624,11 @@
     "其他系統請在專案資料夾執行 uv run --frozen open_agent_dashboard.py welcome，或請 Agent 重新取得連結。": ["其他系统请在项目文件夹执行 uv run --frozen open_agent_dashboard.py welcome，或请 Agent 重新获取链接。","他の OS ではプロジェクトのフォルダで uv run --frozen open_agent_dashboard.py welcome を実行するか、エージェントに新しいリンクを依頼してください。","On other systems, run uv run --frozen open_agent_dashboard.py welcome in the project folder, or ask your agent for a new link."],
     "每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比上週少兩成就提醒我。": ["每天早上八点追踪搜索点击和 Instagram 浏览量，比上周少两成就提醒我。","毎朝8時に検索クリック数と Instagram の閲覧数を追跡し、先週より 20% 下がったら知らせて。","Every day at 08:00, track search clicks and Instagram views. Alert me if any drop by 20% week over week."],
     "每天早上八點追蹤搜尋點擊，週比下降 20% 通知我，用數據週報版面": ["每天早上八点追踪搜索点击，周比下降 20% 通知我，用数据周报样式","毎朝8時に検索クリックを追跡し、前週比 20% 下がったら通知、Weekly Brief スタイル","Every day at 08:00, track search clicks. Alert me if they drop by 20% week over week, use Weekly Brief style"],
-    "每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆": ["每天早上八点看 Instagram、Threads 和 X 的浏览量，用 Grafana 风格","毎朝8時に Instagram、Threads、X の閲覧数を見る、Grafana スタイル","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style"],
+    "每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆": ["每天早上八点看 Instagram、Threads 和 X 的浏览量，用 Grafana 风格","毎朝8時に Instagram、Threads、X の閲覧数を見る、Grafana スタイル","Every day at 08:00, track Instagram views, Threads views and X views, use Grafana style"]
   };
   function tx(key,...args){
     const phrase=Array.isArray(key)?key.join('{}'):key;
-    const text=messages[phrase]?.[column]??phrase;
+    const text=translatedLabel(messages[phrase]?.[column]??phrase);
     let i=0;
     return args.length?text.replaceAll('{}',()=>args[i++]):text;
   }
@@ -626,7 +638,7 @@
   }
   function suffix(unit){
     if(!unit)return '';
-    return (lang==='en'?' ':'')+unit;
+    return (column===2?' ':'')+unit;
   }
   function translateIndex(){
     document.documentElement.lang=lang;
@@ -649,7 +661,7 @@
       for(const key of ['name','description','category'])set[key]=tx(set[key]);
     }
     for(const v of Object.values(data.views)){
-      v.name=[v.cn,v.ja,v.title][column];
+      v.name=translatedLabel([v.cn,v.ja,v.title][column]);
       v.hint=tx(v.hint);
       v.description=tx(v.description);
     }
@@ -685,6 +697,14 @@
     return data;
   }
   function reload(choice,hash){
+    if(skill){
+      // A file remembers a switch in its own URL, independently of other dashboards.
+      const url=new URL(location.href);
+      url.searchParams.set('lang',choice);
+      url.hash=hash;
+      location.replace(url.href);
+      return;
+    }
     let remembered=true;
     try{localStorage.setItem(memoryKey,choice)}catch{remembered=false}
     const url=new URL(location.href);
@@ -726,6 +746,14 @@
     translateIndex();
     mountChooser();
   }
-  const weekdays=lang==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:[...tx('一二三四五六日')];
-  window.BoardLocale={tx,lang,catalog,sample,chooser,weekdays,plural,suffix};
+  const weekday=new Intl.DateTimeFormat(lang,{weekday:column===2?'short':'narrow',timeZone:'UTC'});
+  const weekdays=Array.from({length:7},(_,i)=>weekday.format(Date.UTC(2024,0,i+1)));
+  const dates=new Intl.DateTimeFormat(lang,{month:'2-digit',day:'2-digit',timeZone:'UTC'});
+  const short=day=>day?dates.format(new Date(day)):'—';
+  const decimal=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
+  const small=new Intl.NumberFormat(lang,{maximumSignificantDigits:4});
+  const number=v=>Number.isFinite(v)?(Math.abs(v)<1&&v?small:decimal).format(v):'—';
+  const value=(v,m)=>number(v)+(!Number.isFinite(v)?'':m?.format==='percent'?'%':m?.currency?' '+m.currency:'');
+  const compact=digits=>new Intl.NumberFormat(lang,{notation:'compact',maximumFractionDigits:digits});
+  window.BoardLocale={tx,lang,catalog,sample,chooser,weekdays,plural,suffix,number,value,compact,short};
 })();

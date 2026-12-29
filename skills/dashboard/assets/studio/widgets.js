@@ -1,7 +1,7 @@
 /* The gallery and the board share every renderer. Fixture data is supplied only by the gallery. */
 (() => {
   'use strict';
-  const {tx}=window.BoardLocale;
+  const {tx,number,value:fmt,short:date}=window.BoardLocale;
   const finite = Number.isFinite;
   const dayMs = 86400000;
   const n = (tag, cls='', text=null) => {
@@ -15,9 +15,6 @@
     for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
     return node;
   }
-  const date = value => value?.slice(5).replace('-', '/') || '—';
-  const number = value => finite(value) ? value.toLocaleString('zh-TW',Math.abs(value)<1&&value?{maximumSignificantDigits:4}:{maximumFractionDigits:2}) : '—';
-  const fmt = (value,metric) => number(value) + (metric?.format==='percent' && finite(value) ? '%' : '');
   const signed = value => !finite(value) ? tx('待比較') : (value>0?'+':'')+number(value)+'%';
   function calendar(metric, days) {
     const series = (metric.points || []).filter(p=>Number.isFinite(Date.parse(p.day)))
@@ -92,7 +89,7 @@
   function hero(parent,{focus:r}) {
     rowEl(parent,label(r),chip(r.check.change_pct,r.check.good));
     const value=n('div','wd-big',fmt(r.last,r.m));
-    value.append(n('small','',r.m.format==='percent'?'':window.BoardLocale.suffix(r.m.unit)));
+    if(!r.m.currency&&r.m.format!=='percent')value.append(n('small','',window.BoardLocale.suffix(r.m.unit)));
     parent.append(value,line(r,true));
     title(parent,date(r.points[0].day)+' — '+date(r.points.at(-1).day)+tx(' · 最新日'));
   }
