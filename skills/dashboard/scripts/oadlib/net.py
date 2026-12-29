@@ -1,10 +1,14 @@
 """One careful way to read the web: https only, named hosts only, keys never follow a redirect."""
 
+from __future__ import annotations
+
 import ipaddress
 import json
 import re
 import socket
 import time
+from collections.abc import Sequence
+from dataclasses import dataclass
 from http.client import HTTPException, HTTPSConnection
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
@@ -62,16 +66,16 @@ def public_tls(host, timeout, context):
     records = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     if not records or not all(_public(record[4][0]) for record in records):
         raise Oops("This address does not resolve exclusively to public internet addresses.")
-    for index, (family, kind, protocol, _, address) in enumerate(records):
+    for family, kind, protocol, _, address in records:
         with socket.socket(family, kind, protocol) as plain:
             plain.settimeout(timeout)
             try:
                 plain.connect(address)
-            except OSError:
-                if index == len(records) - 1:
-                    raise
+            except OSError as error:
+                last_error = error
                 continue
             return context.wrap_socket(plain, server_hostname=host)
+    raise last_error
 
 
 class _PublicConnection(HTTPSConnection):
@@ -85,8 +89,12 @@ class _HTTPS(HTTPSHandler):
 
 
 class _Stay(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+    """Give the original response to our policy before urllib processes any redirect."""
+
+    def http_error_302(self, req, fp, code, msg, headers):
+        raise HTTPError(req.full_url, code, msg, headers, fp)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
 # A proxy would resolve the host independently of the address checks above.
@@ -94,7 +102,7 @@ _STAY = build_opener(ProxyHandler({}), _Stay, _HTTPS)
 
 
 def _read(url, data, headers, hosts, follow):
-    for hop in range(MAX_REDIRECTS + 1):
+    for _ in range(MAX_REDIRECTS + 1):
         host = allowed(url, hosts)
         try:
             with _STAY.open(Request(url, data=data, headers=headers), timeout=25) as stream:
@@ -104,35 +112,33 @@ def _read(url, data, headers, hosts, follow):
             if not follow or not location or error.code not in (301, 302, 303, 307, 308):
                 raise
             error.close()
-            if hop == MAX_REDIRECTS:
-                raise Oops("Too many redirects. Give the final HTTPS link directly.") from None
             url = urljoin(url, location)
             continue
         if len(raw) > LIMIT:
             raise Oops(f"{host} sent more data than expected.")
         return raw
+    raise Oops("Too many redirects. Give the final HTTPS link directly.")
 
 
-def fetch(url, *, headers=None, body=None, hosts=None, follow=False, private=False, pauses=(1, 3)):
-    """Return raw bytes. `private` marks requests that carry a key."""
-    host = allowed(url, hosts)
-    if hosts is None:
-        hosts = [host]
-    sent = {"User-Agent": AGENT, "Accept": "*/*", **(headers or {})}
-    data = None
-    if body is not None:
-        data = body if isinstance(body, bytes) else json.dumps(body).encode()
-        sent.setdefault("Content-Type", "application/json")
-    redirect = follow and not private and data is None
-    for pause in (*pauses, None):
+@dataclass(frozen=True)
+class _Policy:
+    hosts: Sequence[str] | None = None
+    follow: bool = False
+    private: bool = False
+    pauses: Sequence[float] = (1, 3)
+
+    def attempt(self, url, data, sent, retry=False):
+        """Return bytes, or None only when another attempt is permitted."""
+        host = allowed(url, self.hosts)
+        hosts = [host] if self.hosts is None else self.hosts
+        redirect = self.follow and not self.private and data is None
         try:
             return _read(url, data, sent, hosts, redirect)
         except HTTPError as error:
             code = error.code
             error.close()
-            if code in (429, 502, 503) and pause:
-                time.sleep(pause)
-                continue
+            if retry and code in (429, 502, 503):
+                return None
             why = {
                 400: "It did not understand the request. A name or id is probably wrong.",
                 401: "The key was not accepted. It may be mistyped, expired or revoked.",
@@ -142,15 +148,29 @@ def fetch(url, *, headers=None, body=None, hosts=None, follow=False, private=Fal
             }.get(code, "The service moved this address." if 300 <= code < 400 else "The service had a problem. Try again later.")
             raise Refused(f"{host} answered {code}. {why}", code) from None
         except (URLError, OSError, ValueError, HTTPException) as error:
-            if pause and not private:
-                time.sleep(pause)
-                continue
+            if retry and not self.private:
+                return None
             hint = ""
             if "CERTIFICATE_VERIFY" in str(error):
                 hint = (" Python cannot check certificates. On a Mac, run 'Install Certificates.command' "
                         "in the Python folder, or use /usr/bin/python3.")
             raise Refused(f"Could not reach {host}.{hint or ' Check the internet connection, or whether this environment blocks it.'}", 0) from None
-    raise Refused(f"Could not reach {host}.", 0)
+
+
+def fetch(url, *, headers=None, body=None, **transport):
+    """Return bytes. Transport keywords are hosts, follow, private (carries a key) and pauses."""
+    policy = _Policy(**transport)
+    sent = {"User-Agent": AGENT, "Accept": "*/*", **(headers or {})}
+    data = None
+    if body is not None:
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        sent.setdefault("Content-Type", "application/json")
+    for pause in policy.pauses:
+        result = policy.attempt(url, data, sent, retry=bool(pause))
+        if result is not None:
+            return result
+        time.sleep(pause)
+    return policy.attempt(url, data, sent)
 
 
 def as_json(raw, host="The service"):

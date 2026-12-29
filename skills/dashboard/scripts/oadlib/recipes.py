@@ -5,13 +5,12 @@ See references/new-source.md for the format.
 
 import math
 import re
-import sys
 import time
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote, urlsplit
 
-from . import Oops, net, store
+from . import Oops, net, say, store
 
 WHOLE = {"BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "VND", "VUV", "XAF", "XOF", "XPF"}
 THOUSANDTHS = {"BHD", "JOD", "KWD", "OMR", "TND"}
@@ -35,7 +34,7 @@ def catalog():
             except Oops as error:
                 if not custom:
                     raise
-                print(f"Skipped {file}. {error}", file=sys.stderr)
+                say(f"Skipped {file}. {error}", error=True)
                 continue
             item["custom"] = custom
             found[item["id"]] = item
@@ -374,6 +373,39 @@ def _one_currency(rows, spec, requested, units, notes):
     return [row for code, row in zip(codes, rows) if code == chosen]
 
 
+def _finish_series(series, spec, first, today):
+    if spec.get("skip_last_zero"):  # npm lists days it has not counted yet as zero.
+        for back in range(1, 4):
+            name = (today - timedelta(days=back)).isoformat()
+            if series.get(name) != 0:
+                break
+            del series[name]
+    if spec.get("events"):  # A complete event list establishes real zeroes.
+        for back in range((today - first).days + 1):
+            series.setdefault((today - timedelta(days=back)).isoformat(), 0)
+    for name, amount in series.items():
+        if isinstance(amount, float):
+            series[name] = round(amount, 6)
+
+
+def _daily(days, rows, spec, first, today):
+    """Resolve each row's calendar day once for all metrics from this request."""
+    current = spec["day"] == "now"
+    dated = []
+    for row in rows:
+        day = today if current else to_day(net.pick(row, spec["day"]), spec.get("day_format"))
+        included = day is not None and day <= today and (current or day >= first)
+        dated.append((day.isoformat() if included else None, row))
+    for key, value in spec["values"].items():
+        series = days.setdefault(key, {})
+        adds = spec.get("events") or (isinstance(value, dict) and value.get("op") in ("sum", "count"))
+        for name, row in dated:
+            amount = _value(row, value)
+            if name is not None and amount is not None:
+                series[name] = series.get(name, 0) + amount if adds else amount
+        _finish_series(series, spec, first, today)
+
+
 def read(recipe, params, headers, start, today):
     """Return {"days": {metric: {day: value}}, "lists": [...], "unit": {...}, "notes": [...]}"""
     names, private = _names(params, start, today), bool(recipe.get("auth"))
@@ -391,28 +423,7 @@ def read(recipe, params, headers, start, today):
         rows = [row for row in rows if _matches(row, spec.get("where"))]
         if spec.get("currency"):
             rows = _one_currency(rows, spec, params.get("currency"), units, notes)
-        for key, value in spec["values"].items():
-            series = days.setdefault(key, {})
-            adds = spec.get("events") or (isinstance(value, dict) and value.get("op") in ("sum", "count"))
-            for row in rows:
-                day = today if spec["day"] == "now" else to_day(net.pick(row, spec["day"]), spec.get("day_format"))
-                amount = _value(row, value)
-                if day is None or amount is None or day > today or (day < first and spec["day"] != "now"):
-                    continue
-                name = day.isoformat()
-                series[name] = series.get(name, 0) + amount if adds else amount
-            if spec.get("skip_last_zero"):  # npm lists days it has not counted yet as zero.
-                for back in range(1, 4):
-                    if series.get((today - timedelta(days=back)).isoformat()) == 0:
-                        del series[(today - timedelta(days=back)).isoformat()]
-                    else:
-                        break
-            if spec.get("events"):  # The full list was read, so a day without entries is a real zero.
-                for back in range((today - first).days + 1):
-                    series.setdefault((today - timedelta(days=back)).isoformat(), 0)
-            for name, amount in series.items():
-                if isinstance(amount, float):
-                    series[name] = round(amount, 6)
+        _daily(days, rows, spec, first, today)
         if spec.get("list"):
             top = {}
             for row in rows:

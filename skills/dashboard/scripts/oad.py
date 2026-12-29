@@ -30,6 +30,7 @@ from oadlib import (
     demo,
     page,
     recipes,
+    say,
     schedule,
     secrets,
     store,
@@ -47,8 +48,20 @@ HARD = {
 }
 
 
-def say(*lines):
-    print("\n".join(str(line) for line in lines))
+def _input_json(source):
+    """Use UTF-8 for files and pipes even when the local console uses a legacy encoding."""
+    try:
+        if source != "-":
+            raw = Path(source).expanduser().read_text(encoding="utf-8-sig")
+        elif sys.stdin is None:
+            raise Oops("No standard input is available. Give the path to a JSON file.")
+        elif hasattr(sys.stdin, "buffer"):
+            raw = sys.stdin.buffer.read().decode("utf-8-sig")
+        else:
+            raw = sys.stdin.read().removeprefix("\ufeff")
+    except (UnicodeError, OSError):
+        raise Oops("Could not read the JSON input. Check the file path and use UTF-8.") from None
+    return work.as_text(raw)
 
 
 def pairs(items):
@@ -104,7 +117,7 @@ def report(board, cards, problems=()):
 
 # --- Commands ----------------------------------------------------------------------------
 
-def start(args):
+def start():
     say(f"OpenAgent Dashboard {VERSION} on {platform.system()}, Python {platform.python_version()}. Ready for local files and public sources.")
     found = store.boards()
     if found:
@@ -329,7 +342,8 @@ def add(args):
     for key in units:
         _check_unit(item["id"], key)
     if args.dry_run:
-        return _preview(fresh, wanted, known, kinds, units)
+        _preview(fresh, wanted, known, kinds, units)
+        return
     board = _open_board(args.board, args.lang)
     subject = next((params[k] for k in params if params[k]), "") if item.get("params") and item["id"] != "csv" else ""
     if item["id"] == "csv" and not params["file"].startswith("http"):
@@ -374,8 +388,7 @@ def translate(args):
     if not tag or page.language(tag) in page.LANGUAGES and tag.partition("-")[0] in ("en", "zh", "ja"):
         raise Oops("Built in: en, zh-TW, zh-CN, ja. For any other language give its code, for example ko, es, pt-BR or ar.")
     if args.json:
-        raw = sys.stdin.read() if args.json == "-" else Path(args.json).expanduser().read_text(encoding="utf-8-sig")
-        page.save_words(tag, work.as_text(raw))
+        page.save_words(tag, _input_json(args.json))
         say(f"Saved. Next: change \"<dashboard>\" --lang {tag}")
         return
     known = page.own_words(tag) or {"names": {}}
@@ -397,8 +410,7 @@ def translate(args):
 
 
 def feed(args):
-    raw = sys.stdin.read() if args.json == "-" else Path(args.json).expanduser().read_text(encoding="utf-8")
-    body = work.as_text(raw)
+    body = _input_json(args.json)
     if not isinstance(body, dict) or not isinstance(body.get("metrics"), dict) or not body["metrics"]:
         raise Oops('Send {"metrics": {"orders": {"label": "Orders", "kind": "sum"}}, "rows": [{"day": "2026-12-01", "orders": 5}]}')
     given = work.check_fields(body["metrics"])
@@ -476,9 +488,7 @@ def _change_metrics(board, args):
                 entry.setdefault("override", {}).setdefault(metric, {})[name] = value
 
 
-def change(args):
-    board = store.board(args.board)
-    drop = None
+def _change_display(board, args):
     if args.title:
         clash = [b for b in store.boards() if store.slug(args.title) == store.slug(b["title"]) and b["slug"] != board["slug"]]
         if clash:
@@ -494,7 +504,10 @@ def change(args):
         if not 1 <= args.compare_days <= 45:
             raise Oops("Compare 1 to 45 days.")
         board["window"] = args.compare_days
-    for given in args.alert:
+
+
+def _change_alerts(board, alerts):
+    for given in alerts:
         where, _, amount = given.rpartition("=")
         try:
             limit = None if amount == "off" else float(amount.rstrip("%"))
@@ -503,9 +516,17 @@ def change(args):
         if limit is not None and not 0 < limit <= 100:
             raise Oops("Give a percentage between 0 and 100, or off.")
         if where:
-            _metric(board, where)[0].setdefault("override", {}).setdefault(where.rpartition(".")[2], {})["alert"] = limit
+            entry, metric = _metric(board, where)
+            entry.setdefault("override", {}).setdefault(metric, {})["alert"] = limit
         else:
             board["alert"] = limit
+
+
+def change(args):
+    board = store.board(args.board)
+    _change_display(board, args)
+    _change_alerts(board, args.alert)
+    drop = None
     if args.remove:
         gone = [e for e in board["sources"] if args.remove in (e["id"], e["name"])]
         if len(gone) != 1:
@@ -540,8 +561,9 @@ def open_page(args):
 def read(args):
     board = store.board(args.board)
     if args.json:
-        print(json.dumps({"title": board["title"], "question": board["question"], "cards": work.cards(board, store.data(board)),
-                          "lists": work.lists(board, store.data(board))}, ensure_ascii=False))
+        saved = store.data(board)
+        say(json.dumps({"title": board["title"], "question": board["question"], "cards": work.cards(board, saved),
+                        "lists": work.lists(board, saved)}, ensure_ascii=False))
         return
     report(board, work.cards(board, store.data(board)))
 
@@ -595,7 +617,7 @@ def learn(args):
         return
     if not args.file:
         raise Oops("Give the file, or --remove ID.")
-    item = recipes.validate(work.as_text(Path(args.file).expanduser().read_text(encoding="utf-8")))
+    item = recipes.validate(_input_json(args.file))
     if (store.SKILL / "sources" / (item["id"] + ".json")).exists():
         raise Oops(f"{item['id']} is a built-in source. Choose another id.")
     store.private(store.home())
@@ -639,6 +661,13 @@ def parser():
         return made
 
     command("start", start, "What this computer can do right now")
+    _source_commands(command)
+    _board_commands(command)
+    _maintenance_commands(command)
+    return top
+
+
+def _source_commands(command):
     command("sources", sources, "Find a source by everyday words, in any language").add_argument("words", nargs="*")
     c = command("guide", guide, "What to tell the person about one source, and how to sign in to it")
     c.add_argument("source")
@@ -655,6 +684,7 @@ def parser():
     c.add_argument("source")
     c.add_argument("--account")
     c = command("add", add, "Read a source for real and put it on a dashboard")
+    add_command = c
     c.add_argument("board", help="dashboard name; created when new")
     c.add_argument("source")
     c.add_argument("settings", nargs="*", help="name=value")
@@ -670,9 +700,12 @@ def parser():
     c.add_argument("board")
     c.add_argument("name")
     c.add_argument("json", help="a file, or - for standard input")
-    for item in (commands.choices["add"], c):
+    for item in (add_command, c):
         item.add_argument("--lang", help="their language: en, zh-TW, zh-CN, ja, or another code after translate; used when the dashboard is created")
         item.add_argument("--no-open", action="store_true")
+
+
+def _board_commands(command):
     c = command("translate", translate, "Write the page in a language that is not built in")
     c.add_argument("--studio", action="store_true", help="also include optional controls for the nine Studio looks")
     c.add_argument("lang", help="ko, es, pt-BR, ar ...")
@@ -696,6 +729,9 @@ def parser():
     c.add_argument("--unit", action="append", default=[], help="source-id.metric=kg")
     c.add_argument("--good", action="append", default=[], help="source-id.metric=up|down|none, decides red and green")
     command("open", open_page, "Open the page").add_argument("board", nargs="?")
+
+
+def _maintenance_commands(command):
     c = command("schedule", plan, "Refresh every day without a chat open")
     c.add_argument("--at", metavar="HH:MM", help="turns it on. Without any option this only says whether it is on")
     c.add_argument("--hourly", action="store_true")
@@ -713,7 +749,6 @@ def parser():
     c.add_argument("--lang")
     c.add_argument("--look", default="today")
     c.add_argument("--no-open", action="store_true")
-    return top
 
 
 def main(argv=None):
@@ -725,9 +760,12 @@ def main(argv=None):
         if getattr(args, name + "_folder"):
             os.environ["OAD_" + name.upper()] = getattr(args, name + "_folder")
     try:
-        args.run(args)
+        if args.command == "start":
+            args.run()
+        else:
+            args.run(args)
     except Oops as error:
-        print(f"Not done: {error}", file=sys.stderr or sys.stdout)
+        say(f"Not done: {error}", error=True)
         return 1
     return 0
 

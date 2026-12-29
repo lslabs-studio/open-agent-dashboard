@@ -98,6 +98,19 @@ def _load(where):
         raise Oops(f"{path} cannot be opened. If it is open in Excel, close it and try again.") from None
 
 
+def _excel_cell(cell, tag, shared, dated):
+    value, kind = cell.find(tag + "v"), cell.get("t")
+    if kind == "inlineStr":
+        return "".join(t.text or "" for t in cell.iter(tag + "t"))
+    if value is None or value.text is None or kind == "e":
+        return ""
+    if kind == "s":
+        return shared[int(value.text)]
+    if cell.get("s") in dated and kind in (None, "n"):
+        return (datetime(1899, 12, 30) + timedelta(days=float(value.text))).date().isoformat()
+    return value.text
+
+
 def _excel(raw):
     """The first sheet of an .xlsx, which is a zip of XML."""
     tag = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -136,18 +149,7 @@ def _excel(raw):
                     column = 0
                     for letter in letters:
                         column = column * 26 + ord(letter) - 64
-                    value, kind = cell.find(tag + "v"), cell.get("t")
-                    if kind == "inlineStr":
-                        text = "".join(t.text or "" for t in cell.iter(tag + "t"))
-                    elif value is None or value.text is None or kind == "e":
-                        text = ""
-                    elif kind == "s":
-                        text = shared[int(value.text)]
-                    elif cell.get("s") in dated and kind in (None, "n"):
-                        text = (datetime(1899, 12, 30) + timedelta(days=float(value.text))).date().isoformat()
-                    else:
-                        text = value.text
-                    line[column - 1] = text
+                    line[column - 1] = _excel_cell(cell, tag, shared, dated)
                 rows.append([line.get(i, "") for i in range(max(line) + 1)] if line else [])
             return rows
     except (zipfile.BadZipFile, KeyError, IndexError, ElementTree.ParseError, ValueError, OverflowError):
@@ -283,6 +285,11 @@ def _plain(text):
         if match[2].startswith(".") and second <= 12:  # 03.04.2026 is only ever written day first.
             return year, second, first, "mdy"
         return year, first, second, None
+    return _optional_year(text)
+
+
+def _optional_year(text):
+    """Month names and short month/day forms may rely on the sheet's reporting year."""
     if match := re.fullmatch(r"(\d{1,2})\s+(?:thg|tháng)\s+(\d{1,2})(?:,?\s+(?:năm\s+)?(\d{4}))?", text, re.IGNORECASE):
         return int(match[3]) if match[3] else None, int(match[2]), int(match[1]), "mdy"
     if match := re.fullmatch(rf"(?:{_LETTERS},?\s+)?(\d{{1,2}})(?:er|[.ºª°])?[-\s]*(?:de\s+)?({_LETTERS})(?:[-,\s]+(?:del?\s+)?(\d{{4}}|\d{{2}}))?(?:\s*[гр]\.?)?", text):
@@ -352,8 +359,9 @@ def _header(rows):
                  and any(_parts(c) for r in rows[i + 1:i + 6] for c in r) and not any(_parts(c) for c in row)), None)
 
 
-def _usable(rows, head, when, wanted, days, notes):
+def _usable(rows, head, when, wanted, days):
     """Decide which rows count: merged date cells, a second table underneath, failed payments, total rows."""
+    notes = []
     days, kept, block = list(days), set(), set()
     counted = [any(_amount(row[i]) is not None for i in wanted) for row in rows]
     total = [not row[when] and any(_TOTAL.search(c) for c in row) for row in rows]
@@ -388,7 +396,7 @@ def _usable(rows, head, when, wanted, days, notes):
         notes.append("There is more than one table in this file. Only the first was read.")
     if failed:
         notes.append(f"{failed} rows marked as failed or cancelled were left out.")
-    return days, nothing
+    return days, nothing, notes
 
 
 def _sheet_rows(where):
@@ -474,7 +482,8 @@ def read(params, today):
     days, guessed = _dates([row[when] for row in body], params.get("dates"), today)
     skipped = sum(1 for d, row in zip(days, body) if d is None and row[when] and row[when].lower() != head[when].lower()
                   and any(_amount(row[i]) is not None for i in wanted) and not any(_TOTAL.search(c) for c in row))
-    days, nothing = _usable(body, head, when, wanted, days, notes)
+    days, nothing, row_notes = _usable(body, head, when, wanted, days)
+    notes.extend(row_notes)
     used = [d for d in days if d]
     items = len(used) >= 1.3 * len(set(used)) and any(_ITEM.search(title) for title in head)  # A list of purchases.
     future = sum(1 for d in days if d and d > today)
@@ -503,8 +512,8 @@ def read(params, today):
                       for day, v in buckets.items()}
         if kind == "sum":  # A day with only failed payments earned nothing. It is not a missing day.
             found[key].update({day: 0 for day in nothing if day not in found[key] and day <= today.isoformat()})
-    for title in swapped:
-        notes.append(f"In {title}, the dot was read as a thousands mark: 1.150 is one thousand one hundred and fifty. Check one number with them.")
+    notes.extend(f"In {title}, the dot was read as a thousands mark: 1.150 is one thousand one hundred and fifty. Check one number with them."
+                 for title in swapped)
     if guessed:
         notes.append("The dates have no year, so each one was taken as the most recent.")
     if skipped:

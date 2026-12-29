@@ -60,7 +60,7 @@ def connect(recipe, text, account=None):
 def fetch(recipe, params, account=None, before=None, today=None):
     today = today or date.today()
     if recipe.get("adapter"):
-        result = adapters.ALL[recipe["adapter"]](params, today, (before or {}).get("memory"))
+        result = adapters.read(recipe["adapter"], params, today, (before or {}).get("memory"))
     else:
         span = recipe.get("days", 60)
         # Old Stripe boards predate the currency setting. Continue only the unit they already show.

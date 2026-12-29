@@ -5,7 +5,7 @@ import os
 import re
 import ssl
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 from xml.etree import ElementTree
@@ -57,7 +57,7 @@ def youtube(params, today, before):
             "unit": {}, "notes": [], "called": root.findtext(atom + "title"), "memory": {"videos": {"base": base, "gained": gained}}}
 
 
-def website(params, today, before):
+def website(params, today):
     url = params["url"] if "://" in params["url"] else "https://" + params["url"]
     host = net.allowed(url)
     began = time.perf_counter()
@@ -77,13 +77,16 @@ def website(params, today, before):
     return {"days": days, "lists": [], "unit": {}, "notes": notes, "called": host}
 
 
+def _modified_since(file, since):
+    try:
+        return file.stat().st_mtime >= since
+    except OSError:
+        return False  # A session can be archived while the directory is being read.
+
+
 def _recent_logs(folder, pattern, since):
-    for file in folder.rglob(pattern) if folder.is_dir() else []:
-        try:
-            if file.stat().st_mtime >= since:
-                yield file
-        except OSError:
-            continue  # A session can be archived while the directory is being read.
+    if folder.is_dir():
+        yield from (file for file in folder.rglob(pattern) if _modified_since(file, since))
 
 
 def _log_rows(file, *marks):
@@ -101,7 +104,14 @@ def _log_rows(file, *marks):
         return
 
 
-def ai_usage(params, today, before):
+def _human_prompt(row, message):
+    if row.get("isSidechain") or row.get("isMeta"):
+        return False
+    content = message.get("content")
+    return isinstance(content, str) or any(isinstance(c, dict) and c.get("type") == "text" for c in content or [])
+
+
+def ai_usage(today):
     """Count your own Claude Code and Codex activity from the logs already on this computer.
 
     Only dates, model names and token counts are kept. Conversation text is never stored or shown.
@@ -122,9 +132,7 @@ def ai_usage(params, today, before):
             if not day or not isinstance(message, dict):
                 continue
             if row.get("type") == "user":
-                content = message.get("content")
-                typed = isinstance(content, str) or any(isinstance(c, dict) and c.get("type") == "text" for c in content or [])
-                if typed and not row.get("isSidechain") and not row.get("isMeta") and row.get("uuid") not in seen:
+                if _human_prompt(row, message) and row.get("uuid") not in seen:
                     seen.add(row.get("uuid"))
                     prompts[day] = prompts.get(day, 0) + 1
                     sessions.setdefault(day, set()).add(row.get("sessionId"))
@@ -149,18 +157,28 @@ def ai_usage(params, today, before):
                 amount = net.pick(payload, "info.last_token_usage.output_tokens") or 0
                 tokens[day] = tokens.get(day, 0) + amount
                 models["Codex"] = models.get("Codex", 0) + amount
-    if not prompts and not tokens:
-        raise Oops("No Claude Code or Codex activity from the last 60 days is stored on this computer.")
-    first = min([*prompts, *tokens])
-    every = [(today - timedelta(days=i)).isoformat() for i in range(61) if (today - timedelta(days=i)).isoformat() >= first]
+    every = _activity_days(today, prompts, tokens)
     return {"days": {"prompts": {d: prompts.get(d, 0) for d in every}, "tokens": {d: tokens.get(d, 0) for d in every},
                      "sessions": {d: len(sessions.get(d, ())) for d in every}},
             "lists": [{"title": "Output by model", "unit": "", "items": sorted(models.items(), key=lambda p: -p[1])[:8]}],
             "unit": {}, "notes": [f"{packed} compressed Codex sessions could not be counted."] if packed else []}
 
 
-def spreadsheet(params, today, before):
-    return sheets.read(params, today)
+def _activity_days(today, prompts, tokens):
+    if not prompts and not tokens:
+        raise Oops("No Claude Code or Codex activity from the last 60 days is stored on this computer.")
+    first = date.fromisoformat(min([*prompts, *tokens]))
+    return [(today - timedelta(days=i)).isoformat() for i in range((today - first).days + 1)]
 
 
-ALL = {"youtube": youtube, "website": website, "ai-usage": ai_usage, "csv": spreadsheet}
+def read(adapter, params, today, before):
+    """Only the YouTube feed needs state from an earlier read."""
+    if adapter == "youtube":
+        return youtube(params, today, before)
+    if adapter == "website":
+        return website(params, today)
+    if adapter == "ai-usage":
+        return ai_usage(today)
+    if adapter == "csv":
+        return sheets.read(params, today)
+    raise Oops(f"No built-in reader is available for {adapter}.")

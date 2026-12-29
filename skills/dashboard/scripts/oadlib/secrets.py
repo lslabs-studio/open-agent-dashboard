@@ -49,16 +49,19 @@ def clear_clipboard(expected=None):
         if expected is not None and copied() != expected:
             return False
         if os.name == "nt":
-            return _run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
-                         "Set-Clipboard -Value ' ' -ErrorAction Stop"]).returncode == 0
-        if sys.platform == "darwin":
-            return _run(["pbcopy"], b"").returncode == 0
-        tool = _paste_command()[0]
-        if tool == "wl-paste":
-            return _run(["wl-copy", "--clear"]).returncode == 0
-        if tool == "xclip":
-            return _run(["xclip", "-selection", "clipboard"], b"").returncode == 0
-        return _run(["xsel", "-bc"]).returncode == 0
+            result = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                           "Set-Clipboard -Value ' ' -ErrorAction Stop"])
+        elif sys.platform == "darwin":
+            result = _run(["pbcopy"], b"")
+        else:
+            tool = _paste_command()[0]
+            if tool == "wl-paste":
+                result = _run(["wl-copy", "--clear"])
+            elif tool == "xclip":
+                result = _run(["xclip", "-selection", "clipboard"], b"")
+            else:
+                result = _run(["xsel", "-bc"])
+        return result.returncode == 0
     except (Oops, OSError, subprocess.SubprocessError):
         return False
 
