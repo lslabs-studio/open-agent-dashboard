@@ -8,10 +8,11 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "dashboard" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 from oadlib import demo, page, work
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @unittest.skipUnless(os.environ.get("OAD_BROWSER_TESTS") == "1", "requires the browser test environment")

@@ -6,11 +6,12 @@ import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/dashboard"
-sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 from oadlib import Oops, recipes
+from oadlib.store import SKILL
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def files():

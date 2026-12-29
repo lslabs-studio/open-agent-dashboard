@@ -12,8 +12,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "dashboard" / "scripts"
-sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 import oad
 from oadlib import figures, net
@@ -25,7 +24,7 @@ class PortableContract(unittest.TestCase):
         data = {"metrics": {"sales": {"label": "昨日營收"}}, "rows": [{"day": day, "sales": 25}]}
         with tempfile.TemporaryDirectory() as tmp:
             env = {**os.environ, "PYTHONIOENCODING": "cp1252", "OAD_HOME": tmp, "OAD_PAGES": tmp}
-            command = [sys.executable, "-B", "-S", str(SCRIPTS / "oad.py")]
+            command = [sys.executable, "-B", "-S", oad.__file__]
             sent = subprocess.run([*command, "feed", "東京", "店鋪", "-", "--no-open"], env=env, timeout=30, check=False,
                                   input=json.dumps(data, ensure_ascii=False).encode("utf-8-sig"), capture_output=True)
             self.assertEqual(sent.returncode, 0, sent.stderr)

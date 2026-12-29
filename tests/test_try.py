@@ -12,10 +12,11 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "dashboard" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 from oadlib import figures, sheets
+
+ROOT = Path(__file__).resolve().parents[1]
 
 spec = importlib.util.spec_from_file_location("try_build", ROOT / "docs" / "try" / "build.py")
 builder = importlib.util.module_from_spec(spec)

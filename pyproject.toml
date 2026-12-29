@@ -40,7 +40,16 @@ dev-mode-dirs = ["."]
 "tests/test_skill*.py" = "py39"
 
 [tool.ruff.lint]
-extend-select = ["B", "PIE", "RUF100", "FIX", "ERA", "S110", "S112", "C90"]
+select = [
+    "F", "E4", "E7", "E9", "B", "C90", "SIM", "ERA", "T20", "ARG", "S110", "S112", "BLE",
+    "FIX", "PIE", "RET", "PERF", "RUF100", "PLR0911", "PLR0912", "PLR0913", "PLR0915",
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 20
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 12
+max-returns = 6
+max-statements = 50

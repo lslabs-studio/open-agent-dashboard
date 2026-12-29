@@ -9,11 +9,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-SKILL = HERE.parents[1] / "skills" / "dashboard"
-sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/dashboard/scripts"))
 
 from oadlib import REPO, page, sheets
+from oadlib.store import SKILL
+
+HERE = Path(__file__).resolve().parent
 
 
 def words():

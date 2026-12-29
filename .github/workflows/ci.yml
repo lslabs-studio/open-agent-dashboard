@@ -47,6 +47,17 @@ jobs:
         env:
           OAD_KEYS: file
         run: uv run --no-project --isolated --python 3.9 python -m unittest discover -s tests -p "test_skill*.py"
+      - name: Exercise the extracted skill without installed packages
+        shell: bash
+        env:
+          OAD_KEYS: file
+          OAD_HOME: ${{ runner.temp }}/skill-home
+          OAD_PAGES: ${{ runner.temp }}/skill-pages
+        run: |
+          set -euo pipefail
+          uv run --no-sync python scripts/pack_skill.py skill.zip
+          uv run --no-sync python -m zipfile -e skill.zip "standalone skill"
+          uv run --no-project --isolated --python 3.9 python -I -S "standalone skill/skills/dashboard/scripts/oad.py" example shop --lang en --no-open
       - name: Start the app the way a new user does
         shell: bash
         env:

@@ -8,6 +8,7 @@ import zipfile
 from datetime import date, datetime, timedelta
 from itertools import zip_longest
 from pathlib import Path
+from statistics import median_high
 from xml.etree import ElementTree
 
 from . import Oops, net, recipes
@@ -339,8 +340,10 @@ def _kind(title, series):
     """Whether days are added up, averaged, or only the newest counts."""
     values = [series[d] for d in sorted(series)]
     steps = [b - a for a, b in zip(values, values[1:])]
-    middle = lambda v: sorted(v)[len(v) // 2]
-    small = lambda part: bool(steps) and middle([abs(s) for s in steps]) <= part * abs(middle(values))
+
+    def small(part):
+        return bool(steps) and median_high(map(abs, steps)) <= part * abs(median_high(values))
+
     if _LEVEL.search(title):
         return "level"
     if _NOT_ADDED.search(title):

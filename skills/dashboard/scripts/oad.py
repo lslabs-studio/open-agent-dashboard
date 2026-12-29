@@ -17,9 +17,8 @@ import webbrowser
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-MIN_VERSION = (3, 9)
-if sys.version_info < MIN_VERSION:
-    sys.exit("Python {}.{} or newer is needed. This is ".format(*MIN_VERSION) + platform.python_version())
+if sys.version_info < (3, 9):
+    sys.exit("Python 3.9 or newer is needed. This is " + platform.python_version())
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

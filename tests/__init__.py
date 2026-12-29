@@ -10,9 +10,14 @@ os.environ.pop("OPEN_AGENT_DASHBOARD_KEY_HOME", None)
 # macOS reaches its temporary folder through a link, which file sources refuse on purpose.
 tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
 
-from board import connectors, public
 
-mock.patch.object(public, "_once", side_effect=connectors.ConnectorError("offline in tests")).start()
+def _offline_public_sources():
+    from board import connectors, public
+
+    mock.patch.object(public, "_once", side_effect=connectors.ConnectorError("offline in tests")).start()
+
+
+_offline_public_sources()
 
 
 def assert_report_get(case, request, timeout, token):

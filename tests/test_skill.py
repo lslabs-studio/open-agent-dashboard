@@ -15,8 +15,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qs
 
-SKILL = Path(__file__).resolve().parents[1] / "skills" / "dashboard"
-sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 import oad
 from oadlib import (
@@ -33,6 +32,7 @@ from oadlib import (
     work,
 )
 
+SKILL = store.SKILL
 TODAY = date.today()
 CUSTOM = {
     "id": "acme", "name": "Acme", "about": "Orders", "hosts": ["api.acme.com"], "called": "{store}",

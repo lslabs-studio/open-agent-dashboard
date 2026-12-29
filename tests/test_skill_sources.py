@@ -17,8 +17,7 @@ from urllib.error import HTTPError
 from urllib.request import OpenerDirector
 from xml.etree import ElementTree
 
-SKILL = Path(__file__).resolve().parents[1] / "skills" / "dashboard"
-sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 import oad
 from oadlib import Oops, google, net, recipes, schedule, secrets, sheets, store, work
