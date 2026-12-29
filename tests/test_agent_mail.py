@@ -75,7 +75,7 @@ class TestCompose(unittest.TestCase):
         msg = message_from_bytes(raw, policy=policy.default)
         self.assertEqual(str(msg["From"]), OWNER)
         self.assertEqual(str(msg["To"]), AGENT)
-        self.assertEqual(msg["Message-ID"], "<open-agent-dashboard." + JOB + "@example.org>")
+        self.assertEqual(str(msg["Message-ID"]).strip(" \t"), "<open-agent-dashboard." + JOB + "@example.org>")
         self.assertEqual(msg["Subject"], "OpenAgent Dashboard " + JOB)
         self.assertIsNotNone(msg["Date"])
         self.assertTrue(raw.isascii())
@@ -120,6 +120,19 @@ class TestCompose(unittest.TestCase):
 
 
 class TestReply(unittest.TestCase):
+    def test_folded_parent_still_requires_one_exact_message_id(self):
+        msg = message()
+        parent = str(msg["In-Reply-To"])
+        msg.replace_header("In-Reply-To", parent + " \t")
+        self.assertEqual(parse(msg)["status"], "complete")
+        duplicate = b"In-Reply-To: " + parent.encode() + b"\r\n" + msg.as_bytes()
+        self.assertIsNone(parse_reply(duplicate, OWNER, AGENT, TASK))
+        for wrong in (parent + " " + parent, parent.replace("@", " @")):
+            with self.subTest(wrong=wrong):
+                msg = message()
+                msg.replace_header("In-Reply-To", wrong)
+                self.assertIsNone(parse(msg))
+
     def test_legacy_reply_requires_consistent_subject_and_parent(self):
         msg = message()
         msg.replace_header("Subject", "Re: Relay " + JOB)

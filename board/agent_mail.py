@@ -92,6 +92,12 @@ def message_id(owner, job, name=BRAND):
     return f"<{slug}.{job}@{owner.split('@')[1]}>"
 
 
+def exact_id(headers, expected):
+    # Some versions of email.policy retain the space at the start of a
+    # continuation line. Strip only outer folding whitespace, never the ID.
+    return len(headers) == 1 and str(headers[0]).strip(" \t") == expected
+
+
 def reply_brand(subject, job):
     """Accept pending pre-rename mail without widening the job correlation."""
     for name in (BRAND, LEGACY):
@@ -146,7 +152,7 @@ def _matches(msg, owner, recipient, job):
     if not name:
         return False
     parent = msg.get_all("In-Reply-To", [])
-    return not parent or parent == [message_id(owner, job, name)]
+    return not parent or exact_id(parent, message_id(owner, job, name))
 
 
 def _auth_fields(clause, method, keys):

@@ -14,7 +14,14 @@ from email import policy
 from email.errors import MessageError
 from email.parser import BytesHeaderParser
 
-from .agent_mail import BRAND, LEGACY, check_recipient, message_id, reply_brand
+from .agent_mail import (
+    BRAND,
+    LEGACY,
+    check_recipient,
+    exact_id,
+    message_id,
+    reply_brand,
+)
 from .spec import Problem
 
 _TIMEOUT = 10
@@ -114,7 +121,9 @@ def _envelope(owner, raw):
             raise Problem(_INVALID)
         recipient = _recipient(str(msg["To"]))
         match = re.fullmatch(re.escape(BRAND) + r" ([0-9a-f]{32})", str(msg["Subject"]))
-        if str(msg["From"]).lower() != owner or not match or msg["Message-ID"] != message_id(owner, match[1]):
+        if str(msg["From"]).lower() != owner or not match:
+            raise Problem(_INVALID)
+        if not exact_id(msg.get_all("Message-ID", []), message_id(owner, match[1])):
             raise Problem(_INVALID)
         return recipient, message_id(owner, match[1])
     except _HEADER_ERRORS:
@@ -197,7 +206,7 @@ def _direct_reply(raw, owner, sender, job_id, name):
         return (
             len(subjects) == 1
             and reply_brand(subjects[0], job_id) == name
-            and msg.get_all("In-Reply-To", []) == [message_id(owner, job_id, name)]
+            and exact_id(msg.get_all("In-Reply-To", []), message_id(owner, job_id, name))
         )
     except _HEADER_ERRORS:
         return False
