@@ -14,6 +14,7 @@ DEMO = {
 
 
 def demo_rows(provider, now):
+    fields = next((source["metrics"] for source in DEMO["sources"] if source["provider"] == provider), None)
     rows = []
     for i in range(28):
         day = now.date() - timedelta(days=28 - i)
@@ -25,5 +26,7 @@ def demo_rows(provider, now):
             "users": round(base * 1.54 + 166 * math.sin(d * 0.75)),
             "views": round(base * 3.4 + 355 * math.cos(d * 0.76)),
         }
+        if fields is not None:
+            values = {key: values[key] for key in fields}
         rows.append({"day": day.isoformat(), "values": values})
     return rows

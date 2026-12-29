@@ -417,15 +417,15 @@ class Relay:
                         "daily_at": spec.get("daily_at"),
                     }
                 )
-                for m in spec["metrics"]:
-                    metrics.append(
-                        dict(
-                            **m,
-                            id=s["id"] + "_" + m["key"],
-                            source_id=s["id"],
-                            points=[{"day": d, "value": v[m["key"]]} for d, v in data],
-                        )
+                metrics.extend(
+                    dict(
+                        **m,
+                        id=s["id"] + "_" + m["key"],
+                        source_id=s["id"],
+                        points=[{"day": d, "value": v[m["key"]]} for d, v in data],
                     )
+                    for m in spec["metrics"]
+                )
             item = {
                 **{k: b[k] for k in ("id", "title", "goal", "timezone")},
                 "demo": bool(b["demo"]),

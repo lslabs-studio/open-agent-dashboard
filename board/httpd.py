@@ -208,46 +208,56 @@ class Handler(BaseHTTPRequestHandler):
         self.identify()
         url = urlsplit(self.path)
         path = url.path
-        if not self.post and path == "/health":
-            return self.send({"service": "open-agent-dashboard", "protocol": 1})
         if path.startswith("/api/"):
             return self.api(path)
         if match := re.fullmatch("/(welcome|setup|layout)/([A-Za-z0-9_-]+)", path):
             return consent.form(self, *match.groups())
-        if not self.post and path == "/home":
-            return consent.home(self)
-        if not self.post and (match := re.fullmatch("/manage/([a-f0-9]{24})", path)):
-            return consent.manage(self, match[1])
-        if not self.post and path == "/oauth/perplexity":
-            return consent.callback(self, parse_form(url.query))
-        if not self.post and path == "/oauth/gmail":
-            return consent.gmail_return(self,parse_form(url.query))
-        if not self.post and path in {"/static/" + file for file in MIME}:
-            name = path.split("/")[-1]
-            return self.send((STATIC / name).read_bytes(), mime=MIME[name])
-        if not self.post and path.startswith("/enter/"):
-            return self.enter(path[7:])
-        if not self.post and (path == "/" or re.fullmatch("/b/[a-f0-9]+", path)):
-            if not self.viewer and not self.grants:
-                return self.send(
-                    page(
-                        "在本機開啟看板",
-                        "<p>Windows 請再雙擊一次 OpenAgentDashboard.cmd。</p>"
-                        "<p>其他系統請在專案資料夾執行：</p><code>uv run --frozen open_agent_dashboard.py open</code>"
-                        "<p>要給別人看，請在看板上選「匯出」。這個網址只能在這台電腦開啟。</p>",
-                    ),
-                    401,
-                )
-            if not self.viewer and path[3:] not in self.grants:
-                raise Problem("這個檢視連結不包含此看板。", 403)
-            return self.send((STATIC / "index.html").read_bytes())
         if path.startswith("/connect/"):
             return self.connect(path[9:])
-        if not self.post and path == "/oauth/callback":
-            return self.oauth(parse_form(url.query))
-        if self.post and path.startswith("/choose/"):
+        if not self.post:
+            return self._get_page(path, url.query)
+        if path.startswith("/choose/"):
             return self.choose(path[8:])
         raise Problem("找不到此頁。", 404)
+
+    def _get_page(self, path, query):
+        """Only GET routes reach the file, callback and viewer handlers."""
+        if path == "/health":
+            self.send({"service": "open-agent-dashboard", "protocol": 1})
+        elif path == "/home":
+            consent.home(self)
+        elif match := re.fullmatch("/manage/([a-f0-9]{24})", path):
+            consent.manage(self, match[1])
+        elif path == "/oauth/perplexity":
+            consent.callback(self, parse_form(query))
+        elif path == "/oauth/gmail":
+            consent.gmail_return(self, parse_form(query))
+        elif path == "/oauth/callback":
+            self.oauth(parse_form(query))
+        elif path.startswith("/static/") and path[8:] in MIME:
+            name = path[8:]
+            self.send((STATIC / name).read_bytes(), mime=MIME[name])
+        elif path.startswith("/enter/"):
+            self.enter(path[7:])
+        elif path == "/" or re.fullmatch("/b/[a-f0-9]+", path):
+            self._viewer_page(path)
+        else:
+            raise Problem("找不到此頁。", 404)
+
+    def _viewer_page(self, path):
+        if not self.viewer and not self.grants:
+            return self.send(
+                page(
+                    "在本機開啟看板",
+                    "<p>Windows 請再雙擊一次 OpenAgentDashboard.cmd。</p>"
+                    "<p>其他系統請在專案資料夾執行：</p><code>uv run --frozen open_agent_dashboard.py open</code>"
+                    "<p>要給別人看，請在看板上選「匯出」。這個網址只能在這台電腦開啟。</p>",
+                ),
+                401,
+            )
+        if not self.viewer and path[3:] not in self.grants:
+            raise Problem("這個檢視連結不包含此看板。", 403)
+        return self.send((STATIC / "index.html").read_bytes())
 
     def data(self, form=False):
         allowed = "application/x-www-form-urlencoded" if form else "application/json"
@@ -278,6 +288,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.admin_post(path, self.data())
         if not self.admin and not self.viewer:
             return self.scoped_read(path)
+        return self._full_read(path)
+
+    def _full_read(self, path):
+        """Routes available to a full viewer or an administrator."""
+        r = self.r
         if path == "/api/catalog":
             return self.send(r.catalog())
         if path == "/api/boards":
@@ -310,40 +325,49 @@ class Handler(BaseHTTPRequestHandler):
         return item
 
     def admin_post(self, path, body):
-        r = self.r
-        if path == "/api/welcome":
-            return self.send({"url": consent.welcome_url(r)})
-        if path == "/api/sample":
-            return self.send(automation.sample(r))
-        if path == "/api/propose":
-            return self.send(automation.propose(r, body))
-        if path == "/api/automate":
-            return self.send(automation.create(r, body, check=True))
-        if path == "/api/open":
-            return self.send({"url": r.viewer_url()})
-        if path == "/api/demo":
-            return self.send(r.demo())
-        if path == "/api/boards":
-            return self.send(r.create(body))
         if path == "/api/stop":
             self.send({"stopped": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
         if match := re.fullmatch("/api/boards/([a-f0-9]+)/(sources|refresh|setup|pause|resume|revise)", path):
-            bid, action = match.groups()
-            if action == "setup":
-                return self.send({"url": automation.setup_url(r, bid)})
-            if action == "sources":
-                return self.send(r.add_source(bid, body.get("source")))
-            if action == "refresh":
-                return self.send(r.refresh(bid))
-            return self.send(automation.control(r, bid, action, body))
-        if match := re.fullmatch("/api/sources/([a-f0-9]+)/(connect|unbind)", path):
+            result = self._board_action(*match.groups(), body)
+        elif match := re.fullmatch("/api/sources/([a-f0-9]+)/(connect|unbind)", path):
             if match[2] == "connect":
-                return self.send(r.connect(match[1]))
-            r.unbind(match[1])
-            return self.send({"disconnected": True})
-        raise Problem("沒有此 API。", 404)
+                result = self.r.connect(match[1])
+            else:
+                self.r.unbind(match[1])
+                result = {"disconnected": True}
+        else:
+            result = self._server_action(path, body)
+        self.send(result)
+
+    def _board_action(self, bid, action, body):
+        if action == "setup":
+            return {"url": automation.setup_url(self.r, bid)}
+        if action == "sources":
+            return self.r.add_source(bid, body.get("source"))
+        if action == "refresh":
+            return self.r.refresh(bid)
+        return automation.control(self.r, bid, action, body)
+
+    def _server_action(self, path, body):
+        if path == "/api/welcome":
+            result = {"url": consent.welcome_url(self.r)}
+        elif path == "/api/sample":
+            result = automation.sample(self.r)
+        elif path == "/api/propose":
+            result = automation.propose(self.r, body)
+        elif path == "/api/automate":
+            result = automation.create(self.r, body, check=True)
+        elif path == "/api/open":
+            result = {"url": self.r.viewer_url()}
+        elif path == "/api/demo":
+            result = self.r.demo()
+        elif path == "/api/boards":
+            result = self.r.create(body)
+        else:
+            raise Problem("沒有此 API。", 404)
+        return result
 
     def connect(self, ticket):
         r = self.r

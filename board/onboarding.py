@@ -1,5 +1,6 @@
 """Server-rendered local setup. Links and actions are issued by the loopback service."""
 
+from dataclasses import dataclass
 from html import escape
 from urllib.parse import urlsplit
 
@@ -87,22 +88,31 @@ _LOGO = """<a class="brand" href="/home" title="回首頁"><svg viewBox="0 0 32 
 <path d="m16.5 23 5-9 3.5 6-1.8 3Z" fill="#9cfff0"/></svg>OpenAgent Dashboard <span>LS-Labs</span></a>"""
 
 
-def _page(title, nav, body, studio=False, translate=False, lead="", style="", shell="", after=""):
-    """Pages marked translate offer the language menu. Credential pages stay script-free."""
-    assets = """<link rel="stylesheet" href="/static/studio.css">
+@dataclass(frozen=True)
+class PageFrame:
+    """The wizard adds progress and navigation around the same page content."""
+
+    lead: str = ""
+    style: str = ""
+    shell: str = ""
+    after: str = ""
+
+    def render(self, title, nav, body, *, studio=False, translate=False):
+        """Credential pages stay script-free unless a page opts into interactive controls."""
+        assets = """<link rel="stylesheet" href="/static/studio.css">
 <script src="/static/locale.js" defer></script>""" if studio or translate else ""
-    if studio:
-        assets += """
+        if studio:
+            assets += """
 <script src="/static/widgets.js" defer></script><script src="/static/studio.js" defer></script>"""
-    if translate:
-        nav = f'<div class="actions"><span class="local-label">{escape(nav)}</span><span id="language"></span></div>'
-    marker = (" data-translate" if translate else "") + (f' class="{shell}"' if shell else "")
-    return f"""<!doctype html><html lang="zh-Hant-TW"><head>
+        if translate:
+            nav = f'<div class="actions"><span class="local-label">{escape(nav)}</span><span id="language"></span></div>'
+        marker = (" data-translate" if translate else "") + (f' class="{self.shell}"' if self.shell else "")
+        return f"""<!doctype html><html lang="zh-Hant-TW"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>{escape(title)} · OpenAgent Dashboard</title>
-<style>{_CSS}{style}</style>{assets}
+<style>{_CSS}{self.style}</style>{assets}
 </head><body{marker}><header><div class="wrap bar">{_LOGO}{nav}</div></header>
-<main class="wrap">{lead}<h1>{escape(title)}</h1>{body}</main>{after}</body></html>"""
+<main class="wrap">{self.lead}<h1>{escape(title)}</h1>{body}</main>{self.after}</body></html>"""
 
 
 def _url(value):
@@ -170,10 +180,10 @@ def welcome(action: str, boards: list[dict], goal: str = "", problem: str = "") 
         )
     alert = f'<p id="problem" class="problem" role="alert" data-user>{escape(problem)}</p>' if problem else ""
     described = "problem hint" if problem else "hint"
-    body = f"""<p class="intro-copy">寫下想看的數字和時間，看板會馬上建立，再一步一步帶你連結資料。</p>
+    body = f"""<p class="intro-copy">寫下想看的數字和更新時間，建立看板後再逐一連結資料。</p>
 <div class="goal-examples" aria-label="填入範例">
-<button hidden type="button" class="goal-example" data-goal="每天早上八點看維基百科「人工智慧」和「機器學習」的瀏覽量"><span>話題熱度</span><small>免登入，馬上看到 60 天走勢</small></button>
-<button hidden type="button" class="goal-example" data-goal="每天早上八點看 npm react 和 vue 的下載量，還有 GitHub facebook/react 的星數"><span>開源專案</span><small>免登入，馬上有數字</small></button>
+<button hidden type="button" class="goal-example" data-goal="每天早上八點看維基百科「人工智慧」和「機器學習」的瀏覽量"><span>話題熱度</span><small>免登入，最多 60 天走勢</small></button>
+<button hidden type="button" class="goal-example" data-goal="每天早上八點看 npm react 和 vue 的下載量，還有 GitHub facebook/react 的星數"><span>開源專案</span><small>免登入，讀取公開數據</small></button>
 <button hidden type="button" class="goal-example" data-goal="每天早上八點追蹤搜尋點擊，週比下降 20% 通知我，用數據週報版面"><span>搜尋週報</span><small>需要 Google 帳號或報表檔</small></button>
 <button hidden type="button" class="goal-example" data-goal="每天早上八點看 Instagram、Threads 和 X 的瀏覽量，用 Grafana 風格，搭配社群對照和活躍日曆"><span>社群追蹤</span><small>需要 AI 助理帳號或報表檔</small></button>
 </div>
@@ -187,7 +197,7 @@ placeholder="每天早上八點追蹤搜尋點擊和 Instagram 瀏覽量，比�
 {_form(action, "先看示範", action="sample")}</div></section>
 {existing}<div id="template-gallery" hidden></div>
 <footer>關閉此頁後，看板仍會在這台電腦上更新。電腦休眠或服務停止時，更新會暫停。</footer>"""
-    return _page("想追蹤什麼？", "本機版", body, studio=True, translate=True)
+    return PageFrame().render("想追蹤什麼？", "本機版", body, studio=True, translate=True)
 
 
 def locked_home() -> str:
@@ -195,7 +205,7 @@ def locked_home() -> str:
     reopen, elsewhere = REOPEN.split("。", 1)
     body = f"""<section><p>首頁可以建立和管理看板，需要從這台電腦的啟動程式開啟。</p>
 <p>{reopen}。</p><p>{elsewhere}</p></section>"""
-    return _page("從這台電腦開啟首頁", "本機版", body, translate=True)
+    return PageFrame().render("從這台電腦開啟首頁", "本機版", body, translate=True)
 
 
 def layout_editor(endpoint, board):
@@ -204,7 +214,7 @@ def layout_editor(endpoint, board):
 <form method="post" id="layout-editor" data-style="{style}" action="{_url(endpoint)}" hidden>
 <input type="hidden" name="action" value="layout"><input type="hidden" name="layout" id="chosen-layout"></form>
 {_form(endpoint, "返回管理連線", action="cancel")}"""
-    return _page(board["title"], "共用版面", body, studio=True)
+    return PageFrame().render(board["title"], "共用版面", body, studio=True)
 
 
 def _input(key, label, hint="", kind="text", pattern=None):

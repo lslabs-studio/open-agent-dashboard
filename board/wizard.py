@@ -9,7 +9,7 @@ from html import escape
 from urllib.parse import urlencode
 
 from . import settings
-from .onboarding import _consent, _drawer, _form, _input, _page, _url
+from .onboarding import PageFrame, _consent, _drawer, _form, _input, _url
 from .planner import SOCIAL_FIELDS
 from .spec import BUILTIN, PUBLIC
 
@@ -238,15 +238,13 @@ class _Guide:
         )
         position = f"第 {self.position + 2} 步，共 {len(self.steps) + 1} 步"
         nav = "" if self.step == "done" else self.link("查看看板", self.options["url"])
-        return _page(
-            title,
-            nav,
-            f"{body}{warnings}",
+        frame = PageFrame(
             lead=f'{lead}{self.trail()}<p class="kicker">{position}</p>',
             style=_CSS + ".hush{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}",
             shell="guide",
             after=self.bar(),
         )
+        return frame.render(title, nav, f"{body}{warnings}")
 
     # Sources
 
@@ -612,10 +610,11 @@ class _Guide:
 
     def grok_controls(self, item, main=False):
         """The owner opens a prefilled action explicitly. Never print the underlying command."""
-        links = {}
-        for title, link in item.get("buttons", ()):
-            if isinstance(link, str) and _GROK_LINK.fullmatch(link):
-                links[link] = title
+        links = {
+            link: title
+            for title, link in item.get("buttons", ())
+            if isinstance(link, str) and _GROK_LINK.fullmatch(link)
+        }
         start = item.get("link")
         if not (isinstance(start, str) and _GROK_LINK.fullmatch(start)):
             start = None
