@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from datetime import date, datetime, timedelta
 
 from . import Oops, adapters, figures, google, net, page, recipes, secrets, store
@@ -29,9 +30,9 @@ def headers(recipe, account=None, secret=None):
         record = secrets.read(key_name(group, account))
         if not record:
             raise Oops(f"{recipe['name']} is not connected yet. Start with: guide {recipe['id']}")
-        if auth["type"] != "google" and set(recipe["hosts"]) - set(record["hosts"]):
+        if set(recipe["hosts"]) - set(record.get("hosts", [])):
             raise Oops(f"The file for {recipe['name']} now wants to contact {', '.join(recipe['hosts'])}, but the key was given for "
-                       f"{', '.join(record['hosts'])}. Ask the owner before connecting again.")
+                       f"{', '.join(record.get('hosts', [])) or 'no recorded hosts'}. Ask the owner before connecting again.")
         secret = record["key"]
     if auth["type"] == "google":
         project = {"x-goog-user-project": secret["quota_project_id"]} if secret.get("quota_project_id") else {}
@@ -40,26 +41,20 @@ def headers(recipe, account=None, secret=None):
     return {name: value.replace("{key}", secret)}
 
 
-def connect(recipe, text, account=None, clear=False):
-    """Check the shape, try it for real, and only then keep it."""
+def connect(recipe, text, account=None):
+    """Check the format, probe when the source supports it, then save."""
     auth = recipe["auth"]
     if auth["type"] == "google":
         secret, group, hosts = google.understand(text), "google", ["oauth2.googleapis.com", "www.googleapis.com",
                                                                    "analyticsdata.googleapis.com", "analyticsadmin.googleapis.com"]
     else:
         secret, group, hosts = secrets.check(auth, text.strip(), recipe["hosts"]), recipe["id"], recipe["hosts"]
+    name = key_name(group, account)
+    secrets.check_storage(name)
     signed = headers(recipe, secret=secret)
-    tested = True
-    if recipe.get("choices"):
-        recipes.choices(recipe, signed)
-    elif recipe.get("test"):
-        net.fetch(recipe["test"], headers={**(recipe.get("headers") or {}), **signed}, hosts=recipe["hosts"], private=True)
-    else:
-        tested = False
-    where = secrets.save(key_name(group, account), {"key": secret, "hosts": hosts, "since": date.today().isoformat()})
-    if clear:
-        secrets.clear_clipboard()
-    return where, tested, secret
+    tested, found = recipes.probe(recipe, signed)
+    where = secrets.save(name, {"key": secret, "hosts": hosts, "since": date.today().isoformat()})
+    return where, tested, found, secret.get("client_email") if group == "google" else None
 
 
 def fetch(recipe, params, account=None, before=None, today=None):
@@ -68,6 +63,11 @@ def fetch(recipe, params, account=None, before=None, today=None):
         result = adapters.ALL[recipe["adapter"]](params, today, (before or {}).get("memory"))
     else:
         span = recipe.get("days", 60)
+        # Old Stripe boards predate the currency setting. Continue only the unit they already show.
+        if recipe["id"] == "stripe" and not params.get("currency"):
+            unit = ((before or {}).get("unit") or {}).get("revenue", "")
+            if unit.startswith("currency:"):
+                params = {**params, "currency": unit.removeprefix("currency:")}
         if (before or {}).get("days"):  # Later reads only need to correct the recent past.
             newest = max((max(v) for v in before["days"].values() if v), default=None)
             if newest:
@@ -98,24 +98,14 @@ def fields(recipe, saved):
     return (saved or {}).get("fields") or recipe["metrics"]
 
 
-def recipe_of(entry):
-    if entry["source"] == "agent":
-        return {"id": "agent", "name": entry["name"], "metrics": entry["fields"], "hosts": [], "delay": 1}
-    return recipes.get(entry["source"])
-
-
 def cards(board, saved, today=None):
     today = today or date.today()
+    catalog = recipes.catalog()
     found = []
     for entry in board["sources"]:
         state = saved.get(entry["id"]) or {"days": {}, "unit": {}, "ok": False}
-        recipe = recipe_of(entry)
+        recipe = {"metrics": entry["fields"]} if entry["source"] == "agent" else recipes.get(entry["source"], catalog)
         known = fields(recipe, state)
-        names = {}
-        for other in board["sources"]:
-            for key in other["metrics"]:
-                label = other.get("labels", {}).get(key) or fields(recipe_of(other), saved.get(other["id"])).get(key, {}).get("label")
-                names[label] = names.get(label, 0) + 1
         for key in entry["metrics"]:
             spec = {**known.get(key, {"label": key, "kind": "sum"}), **entry.get("override", {}).get(key, {})}
             series = state["days"].get(key, {})
@@ -125,11 +115,13 @@ def cards(board, saved, today=None):
             card.update(name=custom or (spec["label"] if entry["source"] in ("csv", "agent") else page.word(spec["label"], board["lang"])), source=entry["name"], about=entry.get("about", ""),
                         kind=spec["kind"], good=spec.get("good", "up"), unit=entry.get("override", {}).get(key, {}).get("unit") or (state.get("unit") or {}).get(key) or spec.get("unit", ""),
                         points=sorted(series.items())[-90:], id=f"{entry['id']}.{key}", at=state.get("at"),
-                        error=None if state.get("ok") else state.get("error") or "waiting", provider=entry["source"],
-                        shared_name=names.get(custom or spec["label"], 1) > 1)
+                        error=None if state.get("ok") else state.get("error") or "waiting", provider=entry["source"])
             card["limit"] = entry.get("override", {}).get(key, {}).get("alert", board.get("alert"))
             card["alert"] = figures.tripped(card, card["limit"])
             found.append(card)
+    names = Counter(card["name"] for card in found)
+    for card in found:
+        card["shared_name"] = names[card["name"]] > 1
     return found
 
 

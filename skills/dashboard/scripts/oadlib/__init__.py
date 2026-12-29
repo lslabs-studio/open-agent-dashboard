@@ -1,6 +1,6 @@
-"""OpenAgent Dashboard, the part an AI agent drives. Standard library only, Python 3.9+."""
+"""OpenAgent Dashboard for Python 3.9+. Only Google service account signing needs cryptography."""
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 REPO = "https://github.com/lslabs-studio/open-agent-dashboard"
 
 

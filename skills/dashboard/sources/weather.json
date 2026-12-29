@@ -1,7 +1,7 @@
 {
  "id": "weather",
  "name": "Weather",
- "about": "Daily high, low and rain so far for any city. It looks back, it is not a forecast",
+ "about": "Daily high, low and total precipitation from Open-Meteo. Today can include forecast values",
  "called": "{city}",
  "words": [
   "weather",
@@ -50,7 +50,7 @@
    "unit": "°C"
   },
   "rain": {
-   "label": "Rain",
+   "label": "Precipitation",
    "kind": "sum",
    "good": "none",
    "unit": "mm"

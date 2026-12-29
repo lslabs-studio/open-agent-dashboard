@@ -1,7 +1,7 @@
 {
  "id": "analytics",
  "name": "Google Analytics",
- "about": "Visitors, visits and page views of your website",
+ "about": "GA4 daily active users, sessions and screen or page views",
  "words": [
   "google",
   "analytics",
@@ -30,7 +30,7 @@
    "Read references/google.md first. It has a shorter way for most people."
   ],
   "can": "see visitor statistics for sites you share with it",
-  "cannot": "change anything. The permission is read-only.",
+  "cannot": "change Analytics through its requested read-only scope. Existing credentials may carry additional grants.",
   "revoke": "remove the robot address from the users list, or delete the key in Google Cloud"
  },
  "delay": 2,
@@ -57,17 +57,17 @@
  },
  "metrics": {
   "visitors": {
-   "label": "Visitors per day",
+   "label": "Daily active users",
    "kind": "avg",
    "good": "up"
   },
   "visits": {
-   "label": "Visits",
+   "label": "Sessions",
    "kind": "sum",
    "good": "up"
   },
   "views": {
-   "label": "Page views",
+   "label": "Screen and page views",
    "kind": "sum",
    "good": "up"
   }

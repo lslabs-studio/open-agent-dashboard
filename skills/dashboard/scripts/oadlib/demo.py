@@ -13,7 +13,7 @@ _SETS = {
     "creator": ("My channel", [("YouTube", "New views", "sum", "", "up", 5200, .004, .35, .28), ("YouTube totals", "Subscribers", "level", "", "up", 8120, .0021, 0, 0),
                                ("Gumroad", "Revenue", "sum", "currency:USD", "up", 64, -.002, .5, -.08)],
                 ("Newest videos by views", [("I tried 5 cheap microphones", 48210), ("My desk, one year later", 31940), ("Editing on a phone", 22705), ("Q&A", 9120)])),
-    "website": ("example.com", [("Google Analytics", "Visitors per day", "avg", "", "up", 830, .002, .18, .07), ("Google Search Console", "Clicks from Google", "sum", "", "up", 310, -.001, .15, -.14),
+    "website": ("example.com", [("Google Analytics", "Daily active users", "avg", "", "up", 830, .002, .18, .07), ("Google Search Console", "Clicks from Google", "sum", "", "up", 310, -.001, .15, -.14),
                                 ("Website check", "Time to answer", "avg", "ms", "down", 420, 0, .12, .02)], None),
     "life": ("My life in numbers", [("Spreadsheet", "Weight", "level", "kg", "down", 74.6, -.0006, .004, 0), ("Spreadsheet", "Spending", "sum", "currency:USD", "down", 46, -.001, .6, -.18),
                                     ("My AI usage", "Messages I sent", "sum", "", "none", 34, .003, .5, .3)], None),

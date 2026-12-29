@@ -1,7 +1,7 @@
 {
  "id": "github",
  "name": "GitHub project",
- "about": "Stars, forks and open issues of any public GitHub project",
+ "about": "Stars, forks and the combined count of open issues and pull requests on a public GitHub project",
  "called": "{repo}",
  "words": [
   "github",
@@ -65,5 +65,5 @@
    }
   }
  ],
- "note": "Only today's total is public, so the trend starts today."
+ "note": "This source takes a snapshot at each refresh. Its trend starts on the first successful read."
 }

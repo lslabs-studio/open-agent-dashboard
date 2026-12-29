@@ -4,7 +4,6 @@ Accepts a service account key, or the credential file that `gcloud auth applicat
 """
 
 import base64
-import hashlib
 import json
 import time
 from urllib.parse import urlencode
@@ -12,58 +11,46 @@ from urllib.parse import urlencode
 from . import Oops, net
 
 _TOKEN = "https://oauth2.googleapis.com/token"
-_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")  # SHA-256, from RFC 8017
 
 
 def _b64(raw):
     return base64.urlsafe_b64encode(raw).rstrip(b"=")
 
 
-def _der(data, at=0):
-    """Read one DER element: (tag, content, position after it)."""
-    tag, size, at = data[at], data[at + 1], at + 2
-    if size & 0x80:
-        count = size & 0x7F
-        size, at = int.from_bytes(data[at:at + count], "big"), at + count
-    return tag, data[at:at + size], at + size
-
-
-def _numbers(data):
-    found, at = [], 0
-    while at < len(data):
-        tag, content, at = _der(data, at)
-        found.append((tag, content))
-    return found
-
-
 def sign(pem, message):
-    """RS256. Python's standard library has no RSA, and this needs only one modular power."""
-    raw = base64.b64decode("".join(line for line in pem.strip().splitlines() if "-----" not in line))
-    inner = _numbers(_der(raw)[1])
-    body = next(content for tag, content in inner if tag == 4) if inner[1][0] == 0x30 else raw
-    parts = [int.from_bytes(content, "big") for tag, content in _numbers(_der(body)[1]) if tag == 2]
-    modulus, secret = parts[1], parts[3]
-    size = (modulus.bit_length() + 7) // 8
-    digest = _PREFIX + hashlib.sha256(message).digest()
-    block = b"\x00\x01" + b"\xff" * (size - len(digest) - 3) + b"\x00" + digest
-    return pow(int.from_bytes(block, "big"), secret, modulus).to_bytes(size, "big")
+    """Use the optional signing library only for Google service accounts."""
+    try:
+        from cryptography.exceptions import UnsupportedAlgorithm
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    except ImportError:
+        raise Oops('Google service accounts need the optional cryptography package. In this Python environment run '
+                   'python -m pip install "cryptography>=44" or use a CSV export instead.') from None
+    try:
+        key = serialization.load_pem_private_key(pem.encode("ascii"), password=None)
+        if not isinstance(key, rsa.RSAPrivateKey) or key.key_size < 2048:
+            raise ValueError("unsupported signing key")
+        return key.sign(message, padding.PKCS1v15(), hashes.SHA256())
+    except (ValueError, TypeError, AttributeError, UnsupportedAlgorithm):
+        raise Oops("Google service accounts require a valid RSA private key from the downloaded JSON file.") from None
 
 
 def understand(text):
     """Keep only the fields needed, and say who the person must invite."""
+    fields = {"service_account": ("type", "client_email", "private_key", "private_key_id"),
+              "authorized_user": ("type", "client_id", "client_secret", "refresh_token")}
     try:
         data = json.loads(text)
-        kind = data.get("type")
-        if kind == "service_account":
-            keep = {k: data[k] for k in ("type", "client_email", "private_key", "private_key_id")}
-            sign(keep["private_key"], b"check")
-            return keep
-        if kind == "authorized_user":
-            keep = {k: data[k] for k in ("type", "client_id", "client_secret", "refresh_token")}
-            return {**keep, **({"quota_project_id": data["quota_project_id"]} if data.get("quota_project_id") else {})}
-    except (ValueError, KeyError, IndexError, AttributeError, StopIteration, OverflowError):
-        pass
-    raise Oops("That is not a Google key file. It should be the .json file Google downloaded when the key was created.")
+        keep = {k: data[k] for k in fields[data["type"]]}
+        if keep["type"] == "authorized_user" and data.get("quota_project_id"):
+            keep["quota_project_id"] = data["quota_project_id"]
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise Oops("That is not a Google key file. Use the downloaded JSON or application-default credentials file.") from None
+    if not all(isinstance(v, str) and v.strip() for v in keep.values()):
+        raise Oops("Required fields are missing from the Google key file.")
+    if keep["type"] == "service_account":
+        sign(keep["private_key"], b"check")
+    return keep
 
 
 def token(record, scope):
@@ -84,4 +71,6 @@ def token(record, scope):
         if error.code in (400, 401):
             raise Oops("Google no longer accepts this key. It may be deleted or expired, or this computer's clock is wrong.") from None
         raise
+    if not isinstance(answer, dict) or not isinstance(answer.get("access_token"), str) or not answer["access_token"]:
+        raise Oops("Google returned no access token. Check the sign-in and try again.")
     return answer["access_token"]

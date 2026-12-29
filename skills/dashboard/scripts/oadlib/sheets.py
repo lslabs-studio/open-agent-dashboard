@@ -10,7 +10,7 @@ from itertools import zip_longest
 from pathlib import Path
 from xml.etree import ElementTree
 
-from . import Oops, net
+from . import Oops, net, recipes
 
 # Month names as people write them, by month. A short form is the start of a name.
 _MONTHS = (
@@ -73,10 +73,12 @@ def _load(where):
     if re.match(r"https?://", where):
         if not where.startswith("https://"):
             raise Oops("Use an https link.")
+        google = net.allowed(where) == "docs.google.com"
         try:
-            raw = net.fetch(_google(where), follow=True)
+            hosts = recipes.get("csv")["hosts"] if google else None
+            raw = net.fetch(_google(where), follow=True, hosts=hosts)
         except net.Refused:
-            if "docs.google.com" in where:
+            if google:
                 raise Oops("Google did not hand over the sheet. In the sheet: Share, General access, "
                            "'Anyone with the link', Viewer. Tell them this makes it readable by anyone who has the link. "
                            "If they do not want that, use File, Download, CSV and point to the file.") from None
@@ -389,8 +391,8 @@ def _usable(rows, head, when, wanted, days, notes):
     return days, nothing
 
 
-def read(params, today):
-    rows = [[c.strip() for c in row] for row in table(params["file"]) if any(c.strip() for c in row)]
+def _sheet_rows(where):
+    rows = [[c.strip() for c in row] for row in table(where) if any(c.strip() for c in row)]
     top = _header(rows)
     if top is None and any(sum(_parts(c) is not None for c in row) >= 3 for row in rows[:15]):  # Dates across the top.
         rows = [list(row) for row in zip_longest(*rows, fillvalue="")]
@@ -412,7 +414,10 @@ def read(params, today):
                 row[i] = re.sub(r"(?<=\d)\.(?=\d{3}(?!\d))", "", row[i])
             if not certain:
                 swapped.append(title)
+    return head, body, swapped
 
+
+def _columns(params, head, body, notes):
     def column(name):
         for index, title in enumerate(head):
             if title.lower() == name.strip().lower():
@@ -439,13 +444,34 @@ def read(params, today):
         wanted = [i for i in range(len(head)) if i != when and i not in dated and not _NAMES.search(head[i]) and share(i, lambda c: _amount(c) is not None) > 0.6]
     if not wanted:
         raise Oops("No column of numbers was found. There is: " + ", ".join(head))
-    days, guessed = _dates([row[when] for row in body], params.get("dates"), today)
-    fields, found, notes, groups = {}, {}, [], {}
     for i, title in enumerate(head):
         if not params.get("columns") and i != when and i not in dated and i not in wanted and not _NAMES.search(title) \
                 and share(i, lambda c: bool(_LOOKS.match(c))) > 0.6:
             notes.append(f"Column {title} was left out, because its values could not be read as numbers.")
     label = column(params["by"]) if params.get("by") else None
+    return when, wanted, label
+
+
+def _field(title, buckets, unit, items):
+    kind = "avg" if unit == "%" else _kind(title, {d: v[-1] for d, v in buckets.items()})
+    if kind == "avg" and items and _PRICE.search(title) and not re.search("unit|each", title, re.IGNORECASE):
+        kind = "sum"
+    field = {"label": title, "kind": kind, "good": "down" if _LESS.search(title) else "up" if _MORE.search(title) else "none"}
+    if kind == "sum" and (items or _LESS.search(title)):
+        field["sparse"] = True  # A day without a purchase cost nothing.
+    if inside := _UNIT.match(title):  # "Weight (kg)"
+        code = _CODES.get(inside[2].lower())
+        field.update(label=inside[1], unit="currency:" + code if code else inside[2])
+    elif unit:
+        field["unit"] = unit
+    return field
+
+
+def read(params, today):
+    fields, found, notes, groups = {}, {}, [], {}
+    head, body, swapped = _sheet_rows(params["file"])
+    when, wanted, label = _columns(params, head, body, notes)
+    days, guessed = _dates([row[when] for row in body], params.get("dates"), today)
     skipped = sum(1 for d, row in zip(days, body) if d is None and row[when] and row[when].lower() != head[when].lower()
                   and any(_amount(row[i]) is not None for i in wanted) and not any(_TOTAL.search(c) for c in row))
     days, nothing = _usable(body, head, when, wanted, days, notes)
@@ -468,17 +494,8 @@ def read(params, today):
         if lost:
             notes.append(f"{lost} cells in {title} could not be read as numbers and were left out.")
         unit = _cell_unit([c for c in cells if _amount(c) is not None], " ".join(head))
-        kind = "avg" if unit == "%" else _kind(title, {d: v[-1] for d, v in buckets.items()})
-        if kind == "avg" and items and _PRICE.search(title) and not re.search("unit|each", title, re.IGNORECASE):
-            kind = "sum"
-        fields[key] = {"label": title, "kind": kind, "good": "down" if _LESS.search(title) else "up" if _MORE.search(title) else "none"}
-        if kind == "sum" and (items or _LESS.search(title)):
-            fields[key]["sparse"] = True  # A day without a purchase cost nothing.
-        if inside := _UNIT.match(title):  # "Weight (kg)"
-            code = _CODES.get(inside[2].lower())
-            fields[key].update(label=inside[1], unit="currency:" + code if code else inside[2])
-        elif unit:
-            fields[key]["unit"] = unit
+        fields[key] = _field(title, buckets, unit, items)
+        kind = fields[key]["kind"]
         everything = [a for v in buckets.values() for a in v]
         if _LESS.search(title) and everything and max(everything) <= 0:  # Refunds written as -12.50. More of them is not "down".
             buckets = {day: [-a for a in v] for day, v in buckets.items()}

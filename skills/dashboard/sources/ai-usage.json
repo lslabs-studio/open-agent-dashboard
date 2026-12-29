@@ -1,7 +1,7 @@
 {
  "id": "ai-usage",
  "name": "My AI usage",
- "about": "Your own Claude Code and Codex activity: messages, sessions and words written, from logs already on this computer",
+ "about": "Claude Code and Codex messages, sessions and output tokens from local logs",
  "words": [
   "ai",
   "claude",
@@ -30,16 +30,16 @@
    "good": "none"
   },
   "tokens": {
-   "label": "Words and code AI wrote",
+   "label": "Output tokens",
    "unit": "tokens",
    "kind": "sum",
    "good": "none"
   },
   "sessions": {
-   "label": "Sessions",
+   "label": "Chat sessions",
    "kind": "sum",
    "good": "none"
   }
  },
- "note": "Reads dates, model names and token counts only. Say so and get a yes before reading, because these logs also hold their conversations."
+ "note": "Ask before scanning logs. They may contain private messages and other people's sessions under the same login. The dashboard keeps dates, model names and counts. Missing or compressed logs can leave gaps."
 }

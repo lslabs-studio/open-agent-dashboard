@@ -22,6 +22,8 @@
  "auth": {
   "type": "key",
   "header": "Authorization: Bearer {key}",
+  "pattern": "[\\x21-\\x7e]{8,4096}",
+  "looks_like": "a single Plausible Stats API key without spaces",
   "open": "https://plausible.io/settings/api-keys",
   "steps": [
    "Sign in to Plausible if asked. Open Account settings, then API keys.",
@@ -75,6 +77,6 @@
    }
   }
  ],
- "note": "Plausible includes the Stats API in its Business plan and trial.",
+ "note": "Check that your current plan includes Stats API access before creating a key.",
  "docs": "https://plausible.io/docs/stats-api"
 }

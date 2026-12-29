@@ -1,5 +1,6 @@
 """The skill in skills/dashboard: what a person gets after giving their AI the link. No network, no real keys."""
 
+import base64
 import contextlib
 import io
 import json
@@ -12,6 +13,7 @@ import zipfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
+from urllib.parse import parse_qs
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "dashboard"
 sys.path.insert(0, str(SKILL / "scripts"))
@@ -115,6 +117,46 @@ class Journey(Case):
             html = (self.folder / "pages" / "example-life.html").read_text(encoding="utf-8")
             self.assertIn("default-src 'none'", html, look)
             self.assertNotIn('src="/static', html, look)
+
+    def test_examples_cannot_replace_or_become_a_personal_dashboard(self):
+        self.run_cli("example", "shop", "--no-open")
+        sample = store.pages() / "example-shop.html"
+        before = sample.read_bytes()
+        self.run_cli("add", "Example shop", "csv", f"file={self.sales()}", "--no-open")
+        self.assertEqual(sample.read_bytes(), before)
+        real = store.page(store.board("Example shop"))
+        self.assertNotEqual(real, sample)
+        original = real.read_bytes()
+        self.run_cli("example", "shop", "--lang", "ja", "--no-open")
+        self.assertEqual(real.read_bytes(), original)
+
+    def test_legacy_example_and_share_names_stay_private(self):
+        for slug in ("example-shop", "shop-share"):
+            legacy = {"slug": slug, "title": slug, "created": "", "sources": []}
+            store.save_board(legacy)
+            store.write(store.page(legacy), "personal")
+        self.run_cli("example", "shop", "--no-open")
+        self.run_cli("add", "Shop", "csv", f"file={self.sales()}", "--no-open")
+        self.run_cli("change", "Shop", "--look", "wall")
+        self.run_cli("share", "Shop")
+        self.run_cli("forget", "--board", "Shop")
+        for slug in ("example-shop", "shop-share"):
+            self.assertEqual(store.page(store.board(slug)).read_text(), "personal")
+
+    def test_numbered_sources_translate_but_user_names_and_labels_stay(self):
+        for _ in range(3):
+            self.run_cli("add", "Shop", "csv", f"file={self.sales()}", "--lang", "en", "--no-open")
+        self.run_cli("add", "Shop", "csv", f"file={self.sales()}", "--name", "My numbers", "--label", "sales=Sold", "--no-open")
+        self.run_cli("change", "Shop", "--lang", "ja")
+        names = [e["name"] for e in store.board("Shop")["sources"]]
+        base = page.word("Spreadsheet", "ja")
+        self.assertEqual(names, [base, f"{base} 2", f"{base} 3", "My numbers"])
+        self.assertIn("Sold", self.run_cli("read", "Shop"))
+
+    def test_zero_compare_days_is_rejected(self):
+        self.run_cli("add", "Shop", "csv", f"file={self.sales()}", "--no-open")
+        self.run_cli("change", "Shop", "--compare-days", "0", fails=True)
+        self.assertEqual(store.board("Shop")["window"], 7)
 
     def test_numbers_read_by_the_agent(self):
         rows = self.folder / "rows.json"
@@ -316,7 +358,7 @@ class Sources(Case):
 
         self.answers({"has_more": True, "data": [charge(1, 1, 5000), charge(2, 1, 2050, refunded=1000), charge(3, 2, 900, status="failed")]},
                      {"has_more": False, "data": [charge(4, 3, 700, currency="jpy"), charge(5, 4, 100)]})
-        found = recipes.read(recipes.get("stripe"), {}, {}, TODAY - timedelta(days=10), TODAY)
+        found = recipes.read(recipes.get("stripe"), {"currency": "USD"}, {}, TODAY - timedelta(days=10), TODAY)
         self.assertIn("starting_after=ch_3", self.web.call_args_list[1].args[0])
         self.assertEqual(found["days"]["revenue"][ago(1)], 60.5)
         self.assertEqual(found["days"]["revenue"][ago(2)], 0)  # The list was complete, so this is a real zero.
@@ -430,16 +472,34 @@ class Figures(unittest.TestCase):
 
 
 class Signing(unittest.TestCase):
-    def test_same_signature_as_a_well_known_library(self):
+    def test_service_account_request_has_verifiable_signature_and_read_only_scope(self):
         try:
             from cryptography.hazmat.primitives import hashes, serialization
         except ImportError:
             self.skipTest("cryptography is not installed")
         from cryptography.hazmat.primitives.asymmetric import padding, rsa
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        scope = "https://www.googleapis.com/auth/analytics.readonly"
+
+        def decode(encoded):
+            return base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+
         for form in (serialization.PrivateFormat.PKCS8, serialization.PrivateFormat.TraditionalOpenSSL):
             pem = key.private_bytes(serialization.Encoding.PEM, form, serialization.NoEncryption()).decode()
-            self.assertEqual(google.sign(pem, b"hello"), key.sign(b"hello", padding.PKCS1v15(), hashes.SHA256()))
+            record = google.understand(json.dumps({"type": "service_account", "client_email": "test@example.org",
+                                                   "private_key_id": "example", "private_key": pem}))
+            with mock.patch.object(net, "fetch", return_value=b'{"access_token":"example"}') as request:
+                self.assertEqual(google.token(record, scope), "example")
+            self.assertTrue(request.call_args.kwargs["private"])
+            form_data = parse_qs(request.call_args.kwargs["body"].decode())
+            header, claim, signature = form_data["assertion"][0].split(".")
+            self.assertEqual(json.loads(decode(header)), {"alg": "RS256", "typ": "JWT", "kid": "example"})
+            fields = json.loads(decode(claim))
+            self.assertEqual(fields["iss"], "test@example.org")
+            self.assertEqual(fields["aud"], "https://oauth2.googleapis.com/token")
+            self.assertEqual(fields["scope"], scope)
+            self.assertLessEqual(fields["exp"] - fields["iat"], 3600)
+            key.public_key().verify(decode(signature), f"{header}.{claim}".encode(), padding.PKCS1v15(), hashes.SHA256())
 
 
 class Instructions(unittest.TestCase):

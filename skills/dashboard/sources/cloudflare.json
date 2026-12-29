@@ -88,6 +88,6 @@
   }
  ],
  "days": 30,
- "note": "Counted at Cloudflare, so it includes some robots and is higher than Google Analytics.",
+ "note": "These counts come from Cloudflare. Traffic definitions can differ from Google Analytics.",
  "docs": "https://developers.cloudflare.com/analytics/graphql-api/"
 }

@@ -39,7 +39,8 @@ def _program():
         shutil.copytree(store.SKILL, fresh, ignore=shutil.ignore_patterns("__pycache__", "evals"))
         shutil.rmtree(target, ignore_errors=True)
         fresh.rename(target)
-    python = Path(getattr(sys, "_base_executable", None) or sys.executable)
+    # Stay in the same environment as the interactive run, including any Google signer.
+    python = Path(sys.executable)
     quiet = python.with_name("pythonw.exe")
     return str(quiet if quiet.exists() else python), str(target / "scripts" / "oad.py")
 

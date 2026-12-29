@@ -22,7 +22,7 @@
   "looks_like": "AIza followed by many letters",
   "open": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
   "steps": [
-   "Sign in with any Google account. If asked, agree to the terms and create a project with any name.",
+   "Sign in with an authorized account. Choose an approved project and check API limits before enabling access.",
    "Press Enable.",
    "Open https://console.cloud.google.com/apis/credentials , press Create credentials, then API key.",
    "Under API restrictions choose YouTube Data API v3, press Create, then copy the key."

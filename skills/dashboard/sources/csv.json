@@ -54,7 +54,8 @@
  "effort": "file",
  "minutes": 1,
  "hosts": [
-  "docs.google.com or the link you give"
+  "docs.google.com",
+  "*.googleusercontent.com"
  ],
  "adapter": "csv",
  "params": {
@@ -85,5 +86,5 @@
   }
  },
  "metrics": {},
- "note": "The file is read again at every refresh, so they keep updating it the way they do now."
+ "note": "The file is read again at every refresh. A direct HTTPS download stays on the host you give. Google Sheets exports can also use Google's listed download hosts. Use a local file for private data."
 }

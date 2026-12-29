@@ -1,7 +1,7 @@
 {
  "id": "wikipedia",
  "name": "Wikipedia",
- "about": "Daily readers of any Wikipedia article: how interested the world is in a topic, person, city or team",
+ "about": "Daily page views for a Wikipedia article. Multiple views may come from the same reader",
  "called": "{article}",
  "words": [
   "wikipedia",
@@ -37,7 +37,7 @@
  },
  "metrics": {
   "views": {
-   "label": "Readers",
+   "label": "Page views",
    "kind": "sum",
    "good": "up"
   }

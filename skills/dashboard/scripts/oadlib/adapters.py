@@ -3,33 +3,33 @@
 import json
 import os
 import re
-import socket
 import ssl
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 from xml.etree import ElementTree
 
-from . import Oops, net, sheets
+from . import Oops, net, recipes, sheets
 
 
 def youtube(params, today, before):
     """The public feed lists the newest 15 videos with their view counts. No key needed."""
     who = params["channel"].strip()
+    hosts = recipes.get("youtube")["hosts"]
     match = re.search(r"(UC[\w-]{22})", who)
     if match:
         channel = match[1]
     else:
         handle = re.sub(r"^(?:https?://)?(?:www\.|m\.)?youtube\.com/", "", who).split("?")[0].strip("/")
         path = handle if handle.startswith(("@", "c/", "user/")) else "@" + handle
-        page = net.fetch("https://www.youtube.com/" + quote(path, safe="@/"), hosts=["www.youtube.com"], follow=True,
+        page = net.fetch("https://www.youtube.com/" + quote(path, safe="@/"), hosts=hosts, follow=True,
                          headers={"Cookie": "SOCS=CAI", "Accept-Language": "en"}).decode("utf-8", "replace")
         found = re.search(r'"(?:externalId|channelId)":"(UC[\w-]{22})"|/channel/(UC[\w-]{22})', page)
         if not found:
             raise Oops(f"YouTube has no channel at {path}. Ask for the link of their channel page.")
         channel = found[1] or found[2]
-    feed = net.fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={channel}", hosts=["www.youtube.com"])
+    feed = net.fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={channel}", hosts=hosts)
     if b"<!DOCTYPE" in feed or b"<!ENTITY" in feed:
         raise Oops("YouTube sent an unexpected answer. Try again later.")
     atom, media = "{http://www.w3.org/2005/Atom}", "{http://search.yahoo.com/mrss/}"
@@ -59,25 +59,46 @@ def youtube(params, today, before):
 
 def website(params, today, before):
     url = params["url"] if "://" in params["url"] else "https://" + params["url"]
-    host = urlsplit(url).hostname or ""
-    if not url.startswith("https://") or "." not in host:
-        raise Oops("Give the address of a public website, for example https://your-shop.com")
+    host = net.allowed(url)
     began = time.perf_counter()
     page = net.fetch(url, follow=True, pauses=(2,), headers={"Accept": "text/html"})
     took = round((time.perf_counter() - began) * 1000)
-    days = {"load_ms": {today.isoformat(): took}}
+    days, notes = {"load_ms": {today.isoformat(): took}}, []
     try:
-        with socket.create_connection((host, 443), timeout=10) as plain, \
-                ssl.create_default_context().wrap_socket(plain, server_hostname=host) as secure:
+        with net.public_tls(host, 10, ssl.create_default_context()) as secure:
             ends = datetime.fromtimestamp(ssl.cert_time_to_seconds(secure.getpeercert()["notAfter"]), timezone.utc)
         days["cert_days"] = {today.isoformat(): (ends - datetime.now(timezone.utc)).days}
     except (OSError, KeyError, ValueError):
-        pass
+        notes.append("The certificate expiry date was unavailable at this check.")
     title = re.search(r"<title[^>]*>\s*([^<]{1,120}?)\s*<", page.decode("utf-8", "replace") if isinstance(page, bytes) else str(page), re.IGNORECASE)
-    notes = [f"The site is up: it answered at the last check{f' with a page called {title[1]!r}' if title else ''}."]
+    notes.append(f"The site is up: it answered at the last check{f' with a page called {title[1]!r}' if title else ''}.")
     if re.search(r"(?:^|\.)example\.(?:com|net|org)$", host):
         notes.append("This is an address reserved for examples, so it is not their website. Ask for the real one.")
     return {"days": days, "lists": [], "unit": {}, "notes": notes, "called": host}
+
+
+def _recent_logs(folder, pattern, since):
+    for file in folder.rglob(pattern) if folder.is_dir() else []:
+        try:
+            if file.stat().st_mtime >= since:
+                yield file
+        except OSError:
+            continue  # A session can be archived while the directory is being read.
+
+
+def _log_rows(file, *marks):
+    try:
+        with open(file, encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                if any(m in line for m in marks):
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue  # The writer may still be appending the final record.
+                    if isinstance(row, dict):
+                        yield row
+    except OSError:
+        return
 
 
 def ai_usage(params, today, before):
@@ -87,35 +108,15 @@ def ai_usage(params, today, before):
     """
     start = today - timedelta(days=60)
     since = datetime(start.year, start.month, start.day).timestamp()
-    prompts, tokens, sessions, models, seen, packed = {}, {}, {}, {}, set(), 0
-
-    def files(folder, pattern):
-        for file in folder.rglob(pattern) if folder.is_dir() else []:
-            try:
-                if file.stat().st_mtime >= since:
-                    yield file
-            except OSError:
-                continue
+    prompts, tokens, sessions, models, seen = {}, {}, {}, {}, set()
 
     def local(text):
         stamp = datetime.fromisoformat(re.sub(r"(\.\d+)?Z$", "+00:00", text)).astimezone().date()
         return stamp.isoformat() if start <= stamp <= today else None
 
-    def lines(file, *marks):
-        try:
-            with open(file, encoding="utf-8", errors="replace") as stream:
-                for line in stream:
-                    if any(m in line for m in marks):
-                        try:
-                            yield json.loads(line)
-                        except ValueError:
-                            continue
-        except OSError:
-            return
-
     claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
-    for file in files(claude, "*.jsonl"):
-        for row in lines(file, '"type":"user"', '"usage"'):
+    for file in _recent_logs(claude, "*.jsonl", since):
+        for row in _log_rows(file, '"user"', '"usage"'):
             day = local(row.get("timestamp") or "2000-01-01T00:00:00Z")
             message = row.get("message")
             if not day or not isinstance(message, dict):
@@ -135,9 +136,9 @@ def ai_usage(params, today, before):
                 if model and not model.startswith("<"):
                     models[model] = models.get(model, 0) + amount
     codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    packed = sum(1 for _ in files(codex, "rollout-*.jsonl.zst"))
-    for file in [*files(codex / "sessions", "rollout-*.jsonl"), *files(codex / "archived_sessions", "rollout-*.jsonl")]:
-        for row in lines(file, '"token_count"', '"user_message"'):
+    packed = sum(1 for _ in _recent_logs(codex, "rollout-*.jsonl.zst", since))
+    for file in [*_recent_logs(codex / "sessions", "rollout-*.jsonl", since), *_recent_logs(codex / "archived_sessions", "rollout-*.jsonl", since)]:
+        for row in _log_rows(file, '"token_count"', '"user_message"'):
             payload, day = row.get("payload") or {}, local(row.get("timestamp") or "2000-01-01T00:00:00Z")
             if not day:
                 continue

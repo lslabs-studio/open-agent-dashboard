@@ -1,10 +1,10 @@
 # Google Search Console and Google Analytics
 
-Google makes this harder than it should be. Take the first route that fits. Do not start with route 4.
+Start with a connector or export. Use a saved credential only when the person wants this computer to refresh the data on its own. Check `guide search-console` or `guide analytics` before creating a key.
 
 ## 1. You already have a connector
 
-If a tool in this session can read Search Console or Analytics, read the last 60 days by date and use `feed` (see [other-ways.md](other-ways.md)). No key, done in a minute.
+If an authorized tool in this session can read Search Console or Analytics, read the available days by date and use `feed` (see [other-ways.md](other-ways.md)). The skill needs no separate key.
 
 ## 2. A download, when a picture of the last months is enough
 
@@ -13,39 +13,28 @@ If a tool in this session can read Search Console or Analytics, read the last 60
 
 Tell them it will not update by itself. They would download it again.
 
-## 3. `gcloud` is installed (`start` tells you)
+## 3. Existing application-default credentials
 
-They sign in with their own Google account, so nobody has to be invited.
+If the person already uses `gcloud`, ask whether they have an application-default credential authorized for the requested API. The skill accepts a Google `authorized_user` JSON file. This token can carry broader grants than the dashboard needs. Never change a shared login or assume a successful read proves the token's limits.
 
-```
-gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/webmasters.readonly,https://www.googleapis.com/auth/analytics.readonly
-```
-
-- Ask first: this replaces an existing application-default sign-in that other programs on this computer may use.
-- Google may show "This app is blocked" for these permissions. Then this route needs `--client-id-file` with their own OAuth client, or use route 4.
-- It also needs a project with the APIs switched on: `gcloud services enable searchconsole.googleapis.com analyticsdata.googleapis.com analyticsadmin.googleapis.com --project PROJECT`, then `gcloud auth application-default set-quota-project PROJECT`.
-- Then `connect search-console --file <path>`. The path is `~/.config/gcloud/application_default_credentials.json`, on Windows `%APPDATA%\gcloud\application_default_credentials.json`. The file also works for `analytics`.
+With permission, use `connect search-console --file <path>` or `connect analytics --file <path>`. Check `~/.config/gcloud/application_default_credentials.json`, or `%APPDATA%\gcloud\application_default_credentials.json` on Windows. Pass the file path without reading its contents into the conversation. Check that the relevant API is enabled on the intended project and that the account has read access. If access is blocked, use an export.
 
 ## 4. A robot account ("service account")
 
-A Google identity for the program only. It can see just the sites that invite it. About ten minutes.
+A dedicated identity can be limited to one site or property. Confirm that the organization permits downloaded keys and invitations before creating anything. If sharing fails, use a connector or export.
 
-**Check first that the invitation works.** Since late 2026 people report that Search Console and Analytics answer "Email not found" for new robot accounts, and Google has not explained it. If that happens, do not let them repeat it. Go back to route 1 or 2.
+Only this route requires an extra Python package. Use a persistent virtual environment, activate it, then run `python -m pip install "cryptography>=44"`. Run `oad.py` with that same Python for `connect`, `refresh` and `schedule`. With uv, use `uv venv` and `uv pip install "cryptography>=44"` and run the virtual environment's Python directly. Keep that environment on disk. If an older job points at a different Python, ask before scheduling it again.
 
-1. Open https://console.cloud.google.com/projectcreate , any name, Create.
+1. Choose a Google Cloud project approved for this use. Get approval before creating a project, enabling services or using quota.
 2. Open https://console.cloud.google.com/apis/library/searchconsole.googleapis.com and press Enable. For Analytics also enable https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com and https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com
 3. Open https://console.cloud.google.com/iam-admin/serviceaccounts , Create service account, name it `dashboard`, Done. It needs no roles.
 4. Open it, Keys, Add key, Create new key, JSON. A file downloads. Company accounts often block this step.
-5. Run `connect search-console --file <the file>`. It prints the robot's address. Then offer to delete the downloaded file, because the key is now stored safely.
-6. They invite that address. **Search Console**: Settings, Users and permissions, Add user, permission Restricted. **Analytics**: Admin, Account access management, plus sign, Add users, role Viewer.
-7. `choices search-console` and `choices analytics` list what it can see.
+5. Have the person invite the service account email on the intended site or property. Use Restricted in Search Console or Viewer on the individual Analytics property. Avoid broader account roles.
+6. Run `connect search-console --file <path>` or `connect analytics --file <path>`. Check the storage confirmation before deciding with them what to do with the download. The file contains a private key. Do not share it.
+7. Use `choices search-console` or `choices analytics` to find the intended property. Compare an actual day with the provider. Check dates and reporting delays before drawing conclusions.
 
-With `gcloud`, steps 1 to 4 are yours to run instead of theirs: `gcloud projects create`, `gcloud services enable`, `gcloud iam service-accounts create`, `gcloud iam service-accounts keys create`. Tell them what you are about to create and get a yes.
-
-## Do not suggest
-
-An OAuth app left in "Testing". Google ends its sign-in after 7 days, so the dashboard would stop every week.
+Search Console and Analytics share one Google credential per `--account` name. Use a different name for each if they should stay separate. Forgetting one shared credential affects both. To revoke a service account key, delete it in Google Cloud and remove unnecessary site access.
 
 ## What was tested
 
-Signing and reading were tested against simulated answers, not a real Google account. If something differs, trust what Google shows and please open an issue.
+Offline tests generate a temporary RSA key, verify the signed Google token request and parse simulated responses. They do not verify access to a live Google account, project permissions or quotas. See Google's [service account guide](https://developers.google.com/identity/protocols/oauth2/service-account) for the token exchange.
