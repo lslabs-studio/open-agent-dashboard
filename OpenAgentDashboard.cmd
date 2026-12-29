@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0" || exit /b 1
 if exist ".venv\Scripts\pythonw.exe" (
-  ".venv\Scripts\python.exe" -I -c "import cryptography, httpx, tzdata" >nul 2>&1
+  ".venv\Scripts\python.exe" -I -c "import cryptography, httpx, mcp, pydantic, tzdata, win32crypt" >nul 2>&1
   if not errorlevel 1 goto launch
 )
 set "PATH=%PATH%;%USERPROFILE%\.local\bin;%LOCALAPPDATA%\Microsoft\WinGet\Links"

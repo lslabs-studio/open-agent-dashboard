@@ -1,5 +1,6 @@
 """Exercise the actual loopback routes. OAuth and credential discovery stay offline."""
 
+import os
 import re
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -270,8 +271,8 @@ class ConsentTest(unittest.TestCase):
                 link = re.search(r'href="([^"]*/setup/[^"]+)"', panel)[1]
             _, headers = self.submit(link, good)
             saved = (self.r.home / "settings.env").read_text(encoding="utf-8")
-            self.assertIn("GITHUB_TOKEN=keep", saved)
-            self.assertEqual(saved.count("GOOGLE_CLIENT_SECRET=GOCSPX-test_secret"), 1)
+            self.assertEqual(saved, "GITHUB_TOKEN=keep\n")
+            self.assertEqual(os.environ["GOOGLE_CLIENT_SECRET"], good["client_secret"])
             self.assertNotIn(good["client_secret"], self.req(headers["Location"])[0])
             self.submit(headers["Location"], good, 409)
 

@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -13,42 +14,62 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - {os: ubuntu-latest, python: '3.11', node: 22}
+          - {os: windows-latest, python: '3.13', node: 24}
+          - {os: macos-latest, python: '3.13', node: 24}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen
-      - run: uv run --frozen preview.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.3'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uvx ruff@0.17.6 check --ignore-noqa .
       - name: Unit tests
-        run: uv run --frozen python -m unittest discover -s tests -t .
+        run: uv run --no-sync python -m unittest discover -s tests -t .
+      - run: uv run --no-sync preview.py
+      - name: Install and exercise the server wheel outside the checkout
+        shell: bash
+        run: |
+          uv build --python ${{ matrix.python }}
+          uv run --no-project --isolated --python ${{ matrix.python }} --with dist/*.whl python -I tests/installed_server.py
       - name: The skill on the oldest Python it promises
         env:
           OAD_KEYS: file
-        run: uv run --no-project --python 3.9 python tests/test_skill.py
+        run: uv run --no-project --isolated --python 3.9 python -m unittest discover -s tests -p "test_skill*.py"
       - name: Start the app the way a new user does
         shell: bash
         env:
           OPEN_AGENT_DASHBOARD_HOME: ${{ runner.temp }}/oad
           OPEN_AGENT_DASHBOARD_PORT: "8799"
         run: |
+          trap 'uv run --frozen open_agent_dashboard.py stop' EXIT
           sh start.sh --no-browser | grep -q "http://127.0.0.1:8799/welcome/"
           uv run --frozen open_agent_dashboard.py status
-          uv run --frozen open_agent_dashboard.py automate "npm downloads for react"
-          uv run --frozen open_agent_dashboard.py stop
+          uv run --frozen open_agent_dashboard.py sample --no-browser > /dev/null
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       PYTHONUTF8: "1"
+      OAD_BROWSER_TESTS: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen
-      - run: uv run --frozen preview.py
-      - run: uvx ruff check .
-      - run: uv run --frozen --with playwright playwright install --with-deps chromium
-      - run: uv run --frozen --with playwright python -m unittest tests.dashboard_browser tests.onboarding_browser
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.3'
+      - run: uv sync --locked --python 3.13
+      - run: uv run --frozen --with playwright==1.66.1 playwright install --with-deps chromium
+      - run: uv run --frozen --with playwright==1.66.1 python -m unittest tests.dashboard_browser tests.onboarding_browser tests.test_skill_render_browser

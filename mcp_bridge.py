@@ -9,7 +9,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
-from board.lifecycle import env, home, port
+from board.lifecycle import admin_token, port
 from board.zones import local as local_zone
 
 
@@ -110,12 +110,10 @@ def _id(value: str) -> str:
 
 def _api(path: str, payload: dict | None = None) -> dict[str, Any]:
     service_port = port()
-    token = env("TOKEN", "").strip()
-    if not token:
-        try:
-            token = (home() / "admin.token").read_text(encoding="utf-8").strip()
-        except OSError:
-            raise RuntimeError("Admin token unavailable. Check the local OpenAgent Dashboard service.") from None
+    try:
+        token = admin_token()
+    except OSError:
+        raise RuntimeError("Admin token unavailable. Check the local OpenAgent Dashboard service.") from None
     if not token or not token.isascii() or not token.isprintable():
         raise RuntimeError("Invalid OpenAgent Dashboard admin token.")
     # A direct connection ignores environment proxies and never follows redirects.

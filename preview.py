@@ -2,9 +2,11 @@
 
 import base64
 import json
+import os
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
@@ -78,7 +80,9 @@ def preview(file, gallery=None):
     from board import automation
     from board.core import Relay
 
-    with tempfile.TemporaryDirectory() as tmp:
+    # Preview data and its temporary service token must stay out of an
+    # operator's explicitly configured, persistent key store.
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, OPEN_AGENT_DASHBOARD_KEY_HOME=""):
         engine = Relay(Path(tmp), clock=lambda: datetime(2026, 12, 27, 0, 5, tzinfo=UTC))
         board = engine.read(automation.sample(engine)["id"])
     html = bundle([board])

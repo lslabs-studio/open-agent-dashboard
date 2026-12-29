@@ -1,4 +1,8 @@
 .venv/
+dist/
+build/
+*.egg-info/
+.open-agent-dashboard-keys/
 __pycache__/
 *.py[cod]
 .ruff_cache/

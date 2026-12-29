@@ -1,4 +1,2 @@
--r requirements-mcp.txt
-cryptography>=44
-httpx>=0.28,<1
-tzdata>=2025.1
+# Compatibility entry point. Run pip from the repository root.
+.

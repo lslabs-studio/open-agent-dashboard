@@ -144,7 +144,7 @@ def main():
     return print_json(api(path, payload))
 
 
-if __name__ == "__main__":
+def cli():
     # Windows may default to a legacy code page when output is piped to a host.
     for stream in (sys.stdout, sys.stderr):
         if stream is not None and not stream.isatty():
@@ -154,3 +154,7 @@ if __name__ == "__main__":
     except (OSError, ValueError, RuntimeError) as e:
         print("OpenAgent Dashboard", e, file=sys.stderr)
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    cli()

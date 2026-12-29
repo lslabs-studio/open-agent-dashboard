@@ -158,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
             self.dispatch()
         except (Problem, connectors.ConnectorError) as exc:
             self.error(exc)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             return  # The client disconnected before the response could be sent.
         except (OSError,sqlite3.Error,RuntimeError,LookupError,ValueError,TypeError,ArithmeticError) as exc:
             lifecycle.record(exc, self.r.home)

@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from . import __version__
 from .spec import PUBLIC
 
 _SCOPE = {
@@ -43,7 +44,7 @@ _BAD_DATA = "資料來源的回應格式異常，已保留原有資料。"
 
 
 def _request(url, *, token=None, payload=None, form=None, accept="application/json"):
-    headers = {"User-Agent": "LS-Labs-OpenAgent-Dashboard/0.6.0", "Accept": accept}
+    headers = {"User-Agent": f"LS-Labs-OpenAgent-Dashboard/{__version__}", "Accept": accept}
     if token:
         headers["Authorization"] = "Bearer " + token
     data = None

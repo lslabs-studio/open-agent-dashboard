@@ -5,6 +5,8 @@ import tempfile
 from unittest import mock
 
 os.environ.update(TZ="Asia/Taipei", LC_ALL="zh_TW.UTF-8")
+# Temporary server profiles must never inherit a real shared key directory.
+os.environ.pop("OPEN_AGENT_DASHBOARD_KEY_HOME", None)
 # macOS reaches its temporary folder through a link, which file sources refuse on purpose.
 tempfile.tempdir = os.path.realpath(tempfile.gettempdir())
 

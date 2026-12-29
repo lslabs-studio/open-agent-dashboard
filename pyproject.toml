@@ -1,17 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
 [project]
 name = "open-agent-dashboard"
-version = "0.6.0"
+version = "0.6.1"
 requires-python = ">=3.11"
 license = "MIT"
-license-files = ["LICENSE"]
-description = "Give your AI one link and get a page with your own numbers, on your own computer"
-dependencies = ["cryptography>=44", "httpx>=0.28,<1", "mcp>=1.29.0,<2", "tzdata>=2025.1"]
+license-files = ["LICENSE", "docs/FONTS.txt"]
+description = "Optional local dashboard server with SQLite history, a setup wizard and an MCP bridge"
+dependencies = [
+    "cryptography>=44",
+    "httpx>=0.28,<1",
+    "mcp>=1.29.0,<2",
+    "pydantic>=2.11,<3",
+    "pywin32>=308; sys_platform == 'win32'",
+    "tzdata>=2025.1",
+]
 
-[tool.uv]
-package = false
+[project.urls]
+Repository = "https://github.com/lslabs-studio/open-agent-dashboard"
+
+[project.scripts]
+open-agent-dashboard = "open_agent_dashboard:cli"
+
+# The server and the skill use the same Studio renderer. Keep skill scripts,
+# source recipes, screenshots and the contributor tooling out of the server.
+[tool.hatch.build]
+only-include = ["board", "open_agent_dashboard.py", "mcp_bridge.py", "skills/dashboard/assets/studio"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["board", "open_agent_dashboard.py", "mcp_bridge.py", "skills/dashboard/assets/studio", "docs/FONTS.txt"]
+
+[tool.hatch.build.targets.wheel]
+dev-mode-dirs = ["."]
 
 [tool.ruff.per-file-target-version]
 "skills/**/*.py" = "py39"
+"tests/test_skill*.py" = "py39"
 
-[tool.ruff.lint.per-file-ignores]
-"skills/dashboard/scripts/oad.py" = ["UP036"]  # People may have an older Python; tell them so.
+[tool.ruff.lint]
+extend-select = ["B", "PIE", "RUF100", "FIX", "ERA", "S110", "S112", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 20

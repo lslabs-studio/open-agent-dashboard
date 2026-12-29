@@ -2,27 +2,38 @@
 
 import os
 import re
-import socket
 import subprocess
+import sys
 import tempfile
-import time
+import threading
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from urllib.parse import unquote
+from unittest.mock import patch
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+from board import connectors, httpd, public
+from board.core import Relay
 from tests import open_browser
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def wikipedia(url):
+    if urlsplit(url).path == "/w/api.php":
+        title = parse_qs(urlsplit(url).query)["titles"][0]
+        return {"query": {"pages": [{"title": title}]}}
+    if url.startswith("https://wikimedia.org/api/rest_v1/metrics/pageviews/"):
+        return {"items": [{"timestamp": url.rsplit("/", 1)[1] + "00", "views": 123}]}
+    raise AssertionError("Unexpected public source in offline browser test")
 
 
 class SetupFlow(unittest.TestCase):
     def invoke(self, *args):
         return subprocess.check_output(
-            [str(PYTHON), "open_agent_dashboard.py", *args],
+            [sys.executable, "open_agent_dashboard.py", *args],
             cwd=ROOT,
             env=self.env,
             timeout=30,
@@ -30,27 +41,40 @@ class SetupFlow(unittest.TestCase):
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         ).strip()
 
-    def stop(self):
+    def stop(self, http, server):
         self.invoke("stop")
-        for _ in range(18):
-            time.sleep(0.15)
-            if self.invoke("status") == "Stopped":
-                return
-        self.fail("Temporary background service did not stop")
+        http.join(timeout=5)
+        self.assertFalse(http.is_alive(), "Temporary background service did not stop")
+        server.server_close()
+        self.assertEqual(self.invoke("status"), "Stopped")
 
     def setUp(self):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = str(sock.getsockname()[1])
-        self.env = dict(
-            os.environ,
-            OPEN_AGENT_DASHBOARD_PORT=port,
-            OPEN_AGENT_DASHBOARD_HOME=tmp,
-            OPEN_AGENT_DASHBOARD_TOKEN="",
-        )
+        self.enterContext(patch.dict(os.environ, OPEN_AGENT_DASHBOARD_HOME=tmp, OPEN_AGENT_DASHBOARD_TOKEN=""))
+        for key in ("OPEN_AGENT_DASHBOARD_KEY_HOME", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_TOKEN"):
+            os.environ.pop(key, None)
+        # The detached process escaped tests.__init__'s offline mocks. Keep a
+        # real loopback server, scheduler and CLI with local provider responses.
+        self.enterContext(patch.object(public, "_once", side_effect=wikipedia))
+        self.enterContext(patch.object(connectors, "_request", return_value={
+            "private": False, "stargazers_count": 311, "forks_count": 17, "open_issues_count": 5,
+        }))
+        relay = Relay(Path(tmp), 0)
+        server = self.enterContext(httpd.create_server(relay, 0))
+        relay.origin = f"http://127.0.0.1:{server.server_port}"
+        self.env = dict(os.environ, OPEN_AGENT_DASHBOARD_PORT=str(server.server_port))
+        done = threading.Event()
+        jobs = threading.Thread(target=httpd.work, args=(relay, done), daemon=True)
+        jobs.start()
+        self.addCleanup(jobs.join, 5)
+        self.addCleanup(relay.wake.set)
+        self.addCleanup(done.set)
+        http = threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True)
+        http.start()
+        self.addCleanup(http.join, 5)
+        self.addCleanup(server.shutdown)
         self.link = self.invoke("welcome", "--no-browser")
-        self.addCleanup(self.stop)
+        self.addCleanup(self.stop, http, server)
         self.report = Path(tmp) / "daily.csv"
         today = (datetime.now(UTC) + timedelta(hours=8)).date()
         self.report.write_text(
@@ -382,7 +406,7 @@ class SetupFlow(unittest.TestCase):
         page.get_by_role("button", name="只存到本機").click()
         self.check_step(page, "第 4 步，共 4 步", "設定完成")
 
-    def test_public_github_opens_directly(self):
+    def test_public_wikipedia_opens_directly(self):
         page = self.browser.new_page()
         page.set_default_timeout(9000)
         page.goto(self.link)
@@ -392,6 +416,7 @@ class SetupFlow(unittest.TestCase):
         page.get_by_role("button", name="建立看板").click()
         page.wait_for_url("**/b/*")
         expect(page.locator("#content")).to_be_visible()
+        expect(page.locator("#counts")).to_have_text("已就緒 2 / 2")
         expect(page.locator("#resume")).to_be_hidden()
 
     def test_viewer_sees_progress_without_a_setup_link(self):

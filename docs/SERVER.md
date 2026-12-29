@@ -1,12 +1,12 @@
 # <img src="../screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
 
-This page is about the **always-on edition**: a local server with web setup pages. Most people want [the simple version](../README.md): give your AI one link.
+The **optional local server** has its own setup wizard, sources and schedules. It shares dashboard layouts with the [standalone skill](../README.md). This checkout targets **0.6.1 (unreleased)**. The main branch download and 0.6.0 gallery below do not include this candidate.
 
 [OpenAgent Dashboard on LS-Labs](https://lslabs.tw/en/tools/#open-title)
 
 **English** · [繁體中文](SERVER.zh-TW.md) · [简体中文](SERVER.zh-CN.md) · [日本語](SERVER.ja.md)
 
-**Write one sentence. Get a dashboard that keeps itself up to date.** It runs on your own computer, and you can start without an account or an API key.
+Describe what to track and review the proposed connections. You can start with sample data or a public source without an OpenAgent account.
 
 ![Typing a sentence and getting a dashboard with 28 days of Wikipedia page views](../screenshots/first-dashboard-en.gif)
 
@@ -17,7 +17,7 @@ This page is about the **always-on edition**: a local server with web setup page
 **Windows**
 
 1. [Download the ZIP](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip), then right-click it and choose **Extract All**.
-2. Open the extracted folder and double-click **OpenAgentDashboard.cmd**. If Windows shows a warning, choose **More info**, then **Run anyway**.
+2. Check where the files came from, open the extracted folder and double-click **OpenAgentDashboard.cmd**. If Windows blocks the file, verify it before continuing.
 3. The first start prepares Python for you with [uv](https://docs.astral.sh/uv/). If uv is missing, you are asked before it is installed. Your browser then opens the start page.
 
 **macOS and Linux**
@@ -34,7 +34,7 @@ sh start.sh
 
 ## What to type
 
-These need no sign-in and show numbers right away. Write in English, Chinese or Japanese.
+These English, Chinese and Japanese requests use public APIs. Availability and rate limits affect the first update.
 
 | You want to know | Try this |
 | --- | --- |
@@ -43,14 +43,14 @@ These need no sign-in and show numbers right away. Write in English, Chinese or 
 | How a Python package is doing | `PyPI downloads for pandas` |
 | How an open source project is doing | `Stars and forks of astral-sh/uv` |
 
-Wikipedia, npm and PyPI arrive with up to 60 days of history. GitHub only tells the current total, so its trend starts on the day you create the dashboard.
+The server requests up to 60 days of history from Wikipedia, npm and PyPI. GitHub reports current totals, so its trend starts at the first successful reading.
 
-You can connect more later: Google Search Console, Google Analytics, Instagram, Facebook, Threads and X. Each one gets its own setup page that lists what you need before you begin. A CSV export works if you do not want to connect an account.
+Google Search Console and Google Analytics use Google OAuth. For Instagram, Facebook, Threads or X, provide an exported CSV or authorize an agent that can read the chosen account.
 
 ## Good to know
 
-- **Your data stays with you.** Dashboards, numbers and encrypted keys are stored in a folder on your computer. The app contacts only the sources you ask for. There is no telemetry and no OpenAgent account.
-- **Updates need your computer.** You can close the browser. Updates pause while the computer sleeps and catch up after it wakes.
+- **Local data.** Anyone running as your OS user may access the dashboards and credentials. New server keys use Windows DPAPI or owner-only files on macOS and Linux. Review [storage and backup requirements](../SECURITY.md) before upgrading.
+- **Refresh.** You can close the browser. The server must stay running and the computer must be awake. Some upstream data may be unavailable after an interruption.
 - **Missing stays missing.** The app never fills gaps with estimates. If it cannot track something, it says so and lists what it can.
 - **You stay in control.** Pause, rename, reschedule or delete a dashboard from its settings. Nothing is connected without your approval.
 - **Sharing.** Dashboard links work only on your computer. To show someone your numbers, export a CSV or print the Weekly Brief as a PDF. To share only the design, export the layout as JSON.
@@ -78,11 +78,17 @@ There are also 24 panel sets to mix in. [All layouts and panels](TEMPLATES.md) �
 | Grok Bot | You send a prepared request in the Grok app | A private Drive folder or GitHub repository |
 | Your own local agent | A small [HTTP contract](AGENTS-AND-DATA.md) | A pairing key |
 
-The public sources were tested with live data. The Google, Muse, Dots and Grok Bot routes were tested only with simulated replies, and what they can read depends on your account. Grok Bot schedules must also be stopped in the Grok app. [Agent details](PERSONAL-AGENTS.md) · [Google setup](GOOGLE.md)
+**Experimental connections** require separate authorization. Gmail can send as you and read the whole mailbox. External agents, including Hermes and Perplexity, may use paid quotas. Telegram can receive your report. Stop remote schedules at the provider too. The offline tests use simulated replies. See [agent details](PERSONAL-AGENTS.md), [Google setup](GOOGLE.md) and [validation history](VALIDATION.md).
 
 ## For developers
 
-The same engine has a CLI and an MCP server.
+To try this checkout with Python 3.11+ in a fresh virtual environment, run the following from the repository root. The demo uses simulated data and prints a private local link. Run the last command after viewing it.
+
+```sh
+python -m pip install .
+open-agent-dashboard demo --no-browser
+open-agent-dashboard stop
+```
 
 ```sh
 uv run --frozen open_agent_dashboard.py automate "npm downloads for react"
@@ -91,7 +97,7 @@ uv run --frozen open_agent_dashboard.py config
 
 The first command creates a dashboard and prints its private links. The second prints an MCP snippet for your assistant, which can then use `dashboard_propose`, `dashboard_automate` and `dashboard_read_board`. Start the service separately so it outlives the chat.
 
-Python standard library plus `cryptography`, `httpx`, `mcp` and `tzdata`. No build step, no framework, no database server.
+The server uses SQLite and the dependencies in [pyproject.toml](../pyproject.toml), including `tzdata` on all platforms and `pywin32` on Windows. The wheel includes Studio and the MCP bridge. It excludes the standalone skill scripts.
 
 [CLI and metric definitions](OPERATIONS.md) · [Agent guide](SERVER-AGENT.md) · [What was tested](VALIDATION.md) · [Setup and upgrades](SERVER-START.md)
 

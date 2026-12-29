@@ -13,8 +13,9 @@ from zoneinfo import ZoneInfo
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from . import connectors, layouts, workflow
+from . import __version__, connectors, layouts, workflow
 from .demo import DEMO, demo_rows
+from .keys import private_file
 from .lifecycle import env
 from .spec import (
     BUILTIN,
@@ -38,22 +39,6 @@ def uid():
 
 def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-def private_file(home, name, make):
-    path = home / name
-    if not path.exists():
-        try:
-            with os.fdopen(
-                os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
-            ) as f:
-                f.write(make())
-        except FileExistsError:
-            pass
-    result = path.read_text().strip()
-    if not result:
-        raise RuntimeError("Empty local key file.")
-    return result
 
 
 def utcnow():
@@ -159,7 +144,7 @@ class Relay:
         from .agent_protocol import KINDS
 
         return {
-            "version": "0.6.0",
+            "version": __version__,
             "templates": layouts.CATALOG,
             "automation": {
                 "kinds": {key: list(metrics) for key, metrics in KINDS.items()},

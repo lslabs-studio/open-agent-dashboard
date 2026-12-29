@@ -1,147 +1,62 @@
-<div align="center">
-
-<img src="screenshots/logo.svg" height="64" width="64" alt="">
-
 # OpenAgent Dashboard
-
-**AIにリンクを1つ渡すと、自分の数字が1ページになる。**
-
-売上、動画、サイトの訪問者、何年もつけてきたあの表。<br>Claude や Codex がデータを探し、一緒につないで、ページに仕上げます。
-
-[![MITライセンス](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE) ![Claude Code と Codex に対応](https://img.shields.io/badge/works_with-Claude_Code_%C2%B7_Codex-2563eb) ![25種類の取得元を内蔵](https://img.shields.io/badge/sources-25_built_in-2563eb) ![依存パッケージなし](https://img.shields.io/badge/dependencies-0-2563eb)
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-[**ブラウザで試す**](https://lslabs-studio.github.io/open-agent-dashboard/try/#ja) · [はじめかた](#はじめかた) · [つなげるもの](#つなげるもの) · [よくある質問](#よくある質問)
+パソコン上の AI アシスタントと [Dashboard スキル](skills/dashboard/SKILL.md) を使い、表計算ファイルや指定したデータから 1 ページの HTML ダッシュボードを作れます。日付や通貨を読み取り、前の期間と比較し、データがない日を表示します。保存したページはオフラインでも開けます。
 
-</div>
+[表を使ってオフラインで試す](docs/try/index.html#ja) · [はじめかた](#はじめかた) · [25 種類の取得設定](skills/dashboard/sources) · [常駐版](docs/SERVER.ja.md)
 
-![売上が16%増、店舗売上が7.1%減と書かれた1枚のページ。数字ごとに折れ線が付いている](screenshots/today-ja.png)
+![サンプルデータで表示した売上と来客数の推移](screenshots/today-ja.png)
 
 ## はじめかた
 
-[Claude Code](https://claude.com/download) か [Codex](https://chatgpt.com/download) に、これを貼り付けます。
+**手元の表で試すには**、GitHub の [index.html](docs/try/index.html#ja) で **Download raw file** を選びます。保存したファイルをブラウザで開き、見出し、日付、数値を含む表を貼り付けてください。Python のインストールや AI へのログイン、表のアップロードは不要です。このページは自動更新されません。
+
+**スキルを使うには**、パソコンで Python 3.9 以上を実行できる Claude Code または Codex に、次の文を送ります。
 
 ```text
-https://github.com/lslabs-studio/open-agent-dashboard を読んで、セットアップしてください。
+https://github.com/lslabs-studio/open-agent-dashboard を読み、Dashboard スキルで直近の締め済み 7 日間とその前の 7 日間の売上を比較してください。まず表を受け取り、両方の期間の日付を示してください。
 ```
 
-AIが見たい数字を聞いて、つないで、ページを開きます。最初の本物の数字は、たいてい1分以内に出ます。
+**サンプルを見るには**、展開したプロジェクトのフォルダーで次のコマンドを実行します。架空の数字で作ったページの保存先が表示されます。使うのは Python の標準ライブラリだけです。必要に応じて `python3` と入力してください。この例は独立したプレビューを作成するため、`read` には表示されません。
 
-**Claude も Codex もまだなら、** [ブラウザに表を貼り付けてみてください](https://lslabs-studio.github.io/open-agent-dashboard/try/#ja)。何が増えて何が減ったか、10秒でわかります。登録はいりません。スマートフォンでも使えます。
-
-## なぜ作ったか
-
-AIにダッシュボードを頼むと、見本データの入ったきれいなページが出てきます。そして最後に一言。「次に API キーを設定してください」。
-
-どのキーを？ どの画面で？ 権限はどれを？ たいていのダッシュボードは、ここで止まります。
-
-その先をAIに教えるのが OpenAgent Dashboard です。
-
-| ふつうに頼むと | OpenAgent Dashboard なら |
-| --- | --- |
-| 「`.env` に API キーを書いてください」 | 正しい画面を開いて、押すボタンを教える |
-| 全権限のキーをチャットに貼る | 読み取り専用のキーが、クリップボードからパソコンの暗号化された保管場所へ直接入る |
-| 見本データ | 自分の数字。取得元と一緒に確かめたもの |
-| チャットを閉じたら終わり | パソコンの中の1ファイル。毎朝新しくなる |
-
-## こんなふうに進みます
-
-> **あなた：** 小さなカフェをやってます。毎日の売上を表につけていて、ここにあります
->
-> **AI：** すぐページになりました。この7日間の売上は43万1,700円で、その前の7日間より約14%少なめでした。来客数は約4%減なので、1人あたりの金額が下がったのが大きいです（約1,460円→約1,310円）。
->
-> **あなた：** カードはStripeを使ってるんですけど、それも入れられますか？
->
-> **AI：** 入れられます。3分くらいです。見学者用の入館証のような、見るだけのキーを1つ作ります。支払いは見えますが、お金は動かせません。キーができたらコピーだけして「コピーした」と教えてください。こちらでそのまま読み取ります。
->
-> **あなた：** あ、あと5分で開店だ。手短にお願いします
->
-> **AI：** では、Stripeは閉店後にしましょう。落ち着いたら「Stripeの続き」と送ってください。今日もいい日になりますように。
-
-設定画面も入力フォームもありません。話せば進みます。何語でも大丈夫です。
-
-## 見たいものを、そのまま言う
-
-| こんな人 | こう言えば |
-| --- | --- |
-| お店をやっている | `Stripeの売上と売上表を1ページで見たい。` |
-| 動画を作っている | `新しいYouTube動画の調子を毎朝見たい。` |
-| サイトを運営している | `訪問者数を見せて。2割減ったら教えて。` |
-| ソフトを作っている | `プロジェクトのダウンロード数とスターと訪問者を見たい。` |
-| 週報を書いている | `報告用の表で、今週と先週を比べて。` |
-| 自分の記録をつけている | `体重と支出の表から1ページ作って。` |
-| 旅行の準備中 | `ウォンのレートとソウルの天気を見たい。` |
+```sh
+python skills/dashboard/scripts/oad.py example shop --lang ja --no-open
+```
 
 ## つなげるもの
 
-AIはいちばん楽な方法から試します。だから、ほとんどのページはキーなしで作れます。
-
-| | |
+| データ | 確認すること |
 | --- | --- |
-| **ログイン不要** | YouTubeチャンネル、あらゆるサイト、GitHub、npm、PyPI、Docker Hub、Hugging Face、App Store、Steam、Wikipedia、Bluesky、Hacker News、天気、為替、暗号資産 |
-| **もうパソコンにあるもの** | Excel、CSV、Googleスプレッドシート、自分のGitHubプロジェクトの訪問者、Claude Code と Codex の使用量 |
-| **読み取り専用のキー1本** | Stripe、Gumroad、Plausible、Cloudflare、YouTubeの登録者数 |
-| **Google** | Search Console、Analytics |
-| **AIがすでに持っているコネクター** | Shopify、Notion、Etsy など、AIが読めるものなら何でも |
-| **APIのあるサービス** | AIが資料を読んで、[取得元を自分で書きます](skills/dashboard/references/new-source.md) |
+| CSV、XLSX、共有された Google スプレッドシート | 日付の順序、単位、最初の合計を元の表と照合します。公開リンクを知っている他の人が表を読める場合があります。 |
+| GitHub のスター、パッケージのダウンロード数、公開動画など | 取得範囲と履歴はサービスによって異なります。サイトの接続確認では訪問者数は取得できません。 |
+| Stripe、Plausible、Cloudflare などのアカウント | 各サービスで必要な読み取り権限だけを付与します。スクリプトがすべての権限を検証できるわけではありません。Stripe は通貨ごとに `currency=USD` のように指定して追加します。 |
+| Google Analytics、Search Console | [サービスアカウントの設定](skills/dashboard/references/google.md)では、スキルを実行する Python 環境に `cryptography` が必要です。 |
+| アシスタントの既存のコネクターやエクスポートしたデータ | [日々の数字を渡します](skills/dashboard/references/other-ways.md)。更新には取得元かアシスタントから新しいデータを渡す必要があります。 |
 
-表は、いつもの書き方のまま読めます。`12/28(月)`、`令和8年12月28日`、`¥1,150`、`3万`、結合セル、上に書いたメモがあっても大丈夫です。
+[25 種類の取得設定](skills/dashboard/sources)にはデータの形式が定義されています。オフラインテストだけでは、各サービスに実際に接続できることは確認できません。最初の数値は元のデータと照合してください。売上合計に含まれるカード決済額は、合算せず別々に表示します。比較は日単位なので、個々の取引の確認には元のファイルも残してください。
 
-## 数字は手元に
+## ファイルとアカウントの権限
 
-- **パソコンの中の1ファイル。** アカウントもサーバーも追跡もありません。
-- **読み取り専用。** Stripe の全権限キーは、その場で断ります。
-- **AIにキーは見えません。** わかるのは、つながったかどうかだけです。
-- **キーの行き先は1つだけ。** そのサービス以外には送りません。
+初期設定ではダッシュボードは `~/Dashboards`、作業用データは `~/.open-agent-dashboard/skill` に保存されます。HTML には実際の数字が含まれます。共有用の画像も投稿前に確認してください。アシスタントが読み取った数値は会話履歴に残る可能性があります。
 
-素の Python で約2,900行、依存パッケージはゼロ。[すべてここで読めます](skills/dashboard/scripts)。
+クリップボード経由でキーを渡すと、チャットに貼り付けずに済みます。同じアカウントで動くプログラムはファイルやクリップボードを読めるため、信頼できる環境で使ってください。Windows では DPAPI、macOS ではキーチェーン、Linux では Secret Service と `secret-tool` を使います。保護された保存先が使えないときは保存を拒否します。Windows 以外で `OAD_KEYS=file` を明示した場合に限り、本人だけが読める**暗号化されていないファイル**に保存できます。
 
-## 好きな形に
+自動更新にはスケジュールの登録許可と稼働中のパソコンが必要です。スキルの `schedule --off` で停止できます。日本語、英語、繁体字中国語、簡体字中国語を標準で用意しています。
 
-あとは話しかけるだけです。「メルマガも足して」「毎朝更新して」「売上が2割落ちたら教えて」「壁のテレビ用に大きくして」「印刷できる報告書にして」。同じ数字のまま、見た目を変えることもできます。
+## インストールと開発への参加
 
-![同じ数字の9種類の見た目](screenshots/views.png)
+**バージョン** · このコードのスキル 1.0.1 と常時稼働版 0.6.1 はいずれも未公開の候補版です。次のマーケットプレイスの操作では公開版を使います。今回の変更を試すには手元のファイルを使ってください。
 
-## 見せびらかす
+Claude Code ではプロジェクトのマーケットプレイスからインストールできます。
 
-シェアボタンを押すと、1週間の動きが1枚の画像になります。実際の金額は載りません。一緒に付いてくる文章を友だちが自分のAIに貼れば、友だちの数字で同じページができます。
-
-![割合だけが載ったシェア画像](screenshots/share-ja.png)
-
-## スキルとして入れる
-
-どのチャットでも使えるようにするには：
-
-**Claude Code**
-
-```
+```text
 /plugin marketplace add lslabs-studio/open-agent-dashboard
 /plugin install open-agent-dashboard@lslabs
 ```
 
-**Codex、Cursor、そのほかのエージェント**
+手動でインストールするには、[skills/dashboard](skills/dashboard) をアシスタントのローカルの skills フォルダーにコピーします。`python scripts/pack_skill.py OpenAgentDashboard-Skill.zip` を実行すると、サーバー、画面キャプチャ、ギャラリーの画像とフォントを含まないプラグインを作れます。
 
-```
-npx skills add lslabs-studio/open-agent-dashboard
-```
+[常駐版](docs/SERVER.ja.md)には Web 設定画面、SQLite、MCP ブリッジ、Python 3.11 以上で動く依存パッケージがあります。ルートの Python プロジェクトをインストールすると、この常駐版が入ります。データの取得設定とスケジュールはスキルとは別です。個人向けエージェントとの連携は実験段階で、模擬応答のみでテストしています。
 
-## よくある質問
-
-**無料ですか？** 無料です。MITライセンスで公開しています。いつもの Claude や ChatGPT のアプリの中で動きます。Codex は ChatGPT の無料プランでも使え、Claude Code は Pro プランから使えます。
-
-**自動で更新されますか？** 「毎朝8時に更新して」と言えば、パソコンがついているときに更新します。
-
-**何語に対応していますか？** 何語で話しかけても大丈夫です。ページは英語、繁体字中国語、簡体字中国語、日本語を内蔵し、それ以外はAIがその場で書きます。
-
-**Instagram、TikTok、X は？** ファイルに書き出すか、ログイン済みのAIアシスタントに表をつけてもらいます。[やり方はこちら](skills/dashboard/references/other-ways.md)。
-
-**やめるときは？** AIに「ダッシュボードを消して」と言ってください。元のファイルはそのまま残ります。
-
-**サーバーで動かせますか？** 設定画面が付いた[常時稼働版](docs/SERVER.ja.md)があります。Muse、Dots、Grok Bot に作業を任せることもできます。
-
-## 参加する
-
-新しい取得元は、小さな JSON ファイル1つです。[書いてみる](skills/dashboard/references/new-source.md)か、[ほしいものを教えてください](https://github.com/lslabs-studio/open-agent-dashboard/issues/new?template=source.yml)。そのほかは [CONTRIBUTING.md](CONTRIBUTING.md) に。
-
-[MIT](LICENSE) · [LS-Labs](https://lslabs.tw/en/tools/#open-title) 製作 · AIエージェントは [AGENTS.md](AGENTS.md) から · [フォントのライセンス](docs/FONTS.txt)
+[安全性とバックアップ](SECURITY.md) · [取得設定の追加](CONTRIBUTING.md) · [検証記録](docs/VALIDATION.md) · [MIT](LICENSE) · [フォントのライセンス](docs/FONTS.txt) · [LS-Labs](https://lslabs.tw/ja/tools/#open-title)
