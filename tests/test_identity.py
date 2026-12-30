@@ -12,6 +12,7 @@ from unittest.mock import patch
 from board import lifecycle
 from board.core import Relay
 from board.spec import source_spec
+from preview import preview
 
 
 class IdentityTest(unittest.TestCase):
@@ -56,7 +57,7 @@ class IdentityTest(unittest.TestCase):
         self.assertFalse(first.db_path.exists())
 
     def test_public_names_and_cli(self):
-        self.assertEqual(Relay(self.root).catalog()["version"], "0.6.0")
+        self.assertEqual(Relay(self.root).catalog()["version"], "0.6.1")
         for name in ("OpenAgentDashboard.cmd", "open_agent_dashboard.py"):
             self.assertTrue((lifecycle.ROOT / name).is_file())
         cfg = subprocess.check_output(
@@ -65,8 +66,14 @@ class IdentityTest(unittest.TestCase):
         self.assertEqual(list(json.loads(cfg)["mcpServers"]), ["open-agent-dashboard"])
 
     def test_launch_messages_use_current_name(self):
-        for path in ("OpenAgentDashboard.cmd", "skills/dashboard/assets/studio/index.html", "OpenAgentDashboard-Preview.html"):
-            text = (lifecycle.ROOT / path).read_text(encoding="utf-8")
+        page = self.root / "OpenAgentDashboard-Preview.html"
+        user_keys = self.root / "real-user-keys"
+        os.environ["OPEN_AGENT_DASHBOARD_KEY_HOME"] = str(user_keys)
+        preview(page)
+        self.assertFalse(user_keys.exists())
+        self.assertEqual(os.environ["OPEN_AGENT_DASHBOARD_KEY_HOME"], str(user_keys))
+        for path in (lifecycle.ROOT / "OpenAgentDashboard.cmd", lifecycle.ROOT / "skills/dashboard/assets/studio/index.html", page):
+            text = path.read_text(encoding="utf-8")
             self.assertIn("OpenAgent Dashboard", text)
             self.assertNotIn("Relay", text)
 

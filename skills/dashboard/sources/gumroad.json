@@ -20,11 +20,13 @@
  "auth": {
   "type": "key",
   "header": "Authorization: Bearer {key}",
+  "pattern": "[\\x21-\\x7e]{8,4096}",
+  "looks_like": "a single Gumroad access token without spaces. Its permissions must be checked in Gumroad",
   "open": "https://gumroad.com/settings/advanced",
   "steps": [
    "Sign in to Gumroad if asked. Scroll to Applications.",
    "Create an application: name it Dashboard and put http://127.0.0.1 as the redirect address.",
-   "Open it, choose read-only access if it asks, and press Generate access token.",
+   "Check that read-only sales access is available. If it is not, use an export. Otherwise generate a token limited to reads.",
    "Copy the access token."
   ],
   "can": "see your products and sales",
@@ -84,5 +86,6 @@
    }
   }
  ],
+ "note": "This recipe assumes price is in US cents and excludes sales marked refunded. Check currency and refunds against a real export before relying on totals.",
  "docs": "https://gumroad.com/api"
 }

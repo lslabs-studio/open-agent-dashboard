@@ -43,5 +43,5 @@
    "good": "none"
   }
  },
- "note": "No key. Total subscribers and all-time views need the source youtube-totals (a free Google key)."
+ "note": "No key. New views compare videos present on consecutive daily readings. For channel totals see youtube-totals, which requires a Google API key and uses quota."
 }

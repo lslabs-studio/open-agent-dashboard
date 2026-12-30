@@ -91,6 +91,7 @@
   }
   const viewOf=spec=>spec?.view||catalog.presets[spec?.templates[0]]?.view;
   function screen(view){
+    if(offline?.skill)return thumb(catalog.views[view].starter);
     const cover=n('div','st-screen');
     const file=view+'-'+window.BoardLocale.lang;
     const url=offline?offline.covers?.[file]:'/static/cover-'+file+'.webp';
@@ -483,6 +484,7 @@
     download.disabled=!selected.length;
     download.title=tx('只匯出版面設定，不含資料與授權');
     head.append(n('h3','',tx('我的組合')),...importButton(),download);
+    removeThumbs(right);
     right.replaceChildren(head);
     save.disabled=!selected.length;
     if(!selected.length){

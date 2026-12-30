@@ -102,6 +102,25 @@ def native(texts, locale):
     return not any(HAN.search(t) for t in texts)
 
 
+def submit_goal(page, sentence, keyboard):
+    button = page.locator(".compose .primary")
+    if keyboard:
+        page.locator("#goal").focus()
+        page.keyboard.type(sentence)
+        button.focus()
+    else:
+        page.fill("#goal", sentence)
+    begin = time.monotonic()
+    with page.expect_navigation():
+        if keyboard:
+            page.keyboard.press("Enter")
+        else:
+            button.click()
+    page.wait_for_load_state()
+    page.wait_for_timeout(300)
+    return begin
+
+
 def visit(browser, app, persona, shots):
     name, locale, zone, (width, height), sentence, sources, aim = persona
     context = browser.new_context(
@@ -114,20 +133,7 @@ def visit(browser, app, persona, shots):
         page.goto(app.run("welcome", "--no-browser"))
         page.wait_for_timeout(800)
         row["start_page_readable"] = native(page.evaluate(TEXT), locale)
-        if "keyboard" in name:
-            page.locator("#goal").focus()
-            page.keyboard.type(sentence)
-            page.locator(".compose .primary").focus()
-            begin = time.monotonic()
-            with page.expect_navigation():
-                page.keyboard.press("Enter")
-        else:
-            page.fill("#goal", sentence)
-            begin = time.monotonic()
-            with page.expect_navigation():
-                page.locator(".compose .primary").click()
-        page.wait_for_load_state()
-        page.wait_for_timeout(300)
+        begin = submit_goal(page, sentence, keyboard="keyboard" in name)
         bid = re.search("/b/([a-f0-9]+)", page.url)
         if bid:
             script = "fetch('/api/boards/'+location.pathname.split('/').pop()).then(r=>r.json())"
@@ -170,7 +176,9 @@ def first_visit(browser, folder, port, persona, shots):
             row = visit(browser, app, persona, shots)
         finally:
             app.stop()
-    print(json.dumps(row, ensure_ascii=False), flush=True)
+    json.dump(row, sys.stdout, ensure_ascii=False)
+    sys.stdout.write("\n")
+    sys.stdout.flush()
     return row
 
 
@@ -191,7 +199,7 @@ def main():
             rows = results[f"{number}:{Path(folder).resolve().name}"] = [
                 first_visit(browser, folder, args.port, persona, shots) for persona in PERSONAS
             ]
-            print(f"{folder}: {sum(r['reached'] for r in rows)} of {len(rows)} visits reached their aim")
+            sys.stdout.write(f"{folder}: {sum(r['reached'] for r in rows)} of {len(rows)} visits reached their aim\n")
         browser.close()
     if args.out:
         args.out.write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

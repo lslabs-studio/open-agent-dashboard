@@ -26,6 +26,7 @@
     print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
     clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
     export:'M3 15v5h18v-5M12 3v12m-5-5 5 5 5-5',
+    share:'M4 10v11h16V10M12 15V3m-5 5 5-5 5 5',
     moon:'M20.6 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.6 14Z',
     sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v1m0 18v1M2 12h1m18 0h1M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
     locked:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
@@ -169,6 +170,7 @@
       if(e.key==='Escape'&&!$('scrim').hidden){menu();$('open-rail').focus()}
     });
     for(const [id,key] of [['export','export'],['open-studio','gallery'],['print-view','print']])$(id).prepend(icon(key,16));
+    $('share')?.replaceChildren(icon('share'));
     $('print-view').onclick=()=>window.print();
     const fullscreen=$('fullscreen');
     fullscreen.prepend(icon('expand',16));

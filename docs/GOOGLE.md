@@ -7,7 +7,7 @@
 1. 在 [Google Cloud Console](https://console.cloud.google.com/) 建立或選取專案，至「API 和服務 → 程式庫」啟用需要的 API，見下表。
 2. 至「Google Auth Platform → Branding」依指示設定應用程式名稱與聯絡信箱。在「Audience」選擇適用對象。若使用 External 且處於 Testing，在 Test users 加入會登入的 Google 帳號。在 Data Access 只加入下表所需範圍。
 3. 至「Clients → Create client」選 **Web application**。在 Authorized redirect URIs 加入 Gmail 使用的 `http://127.0.0.1:8765/oauth/gmail` 或 Search Console、GA4 使用的 `http://127.0.0.1:8765/oauth/callback`。同時使用就加入兩條。若自訂 `OPEN_AGENT_DASHBOARD_PORT`，請同步修改連接埠。不要加尾斜線或改寫為 localhost。
-4. 在設定步驟選「用 Google 帳號登入」，把取得的 Client ID 與 Client secret 貼到頁面上，按「儲存並繼續」就會立即生效，可略過第 5 步。也可以自行設為執行環境變數，或寫入資料目錄內的 `settings.env`。頁面同樣存到這個檔案。全新安裝使用 `~/.open-agent-dashboard/settings.env`。沿用舊版資料時請寫入 `~/.lslabs-relay/settings.env`，自訂 `OPEN_AGENT_DASHBOARD_HOME` 時則使用該目錄。每行一項，請替換下方範例。只讓執行程式的帳號讀取，勿貼進對話、提交到 Git 或放進看板模板。
+4. 在「用 Google 帳號登入」頁面填入 Client ID 與 Client secret，按「儲存並繼續」，設定會立即生效，可略過第 5 步。常駐版將網頁輸入的資料存入[本機金鑰目錄](../SECURITY.md)。若要自行管理，可把兩項值一起設為環境變數，或寫入資料目錄下的 `settings.env`。這個手動設定檔是**明文**，每行一項，請替換下方範例並限制為本人存取。環境變數優先，其次為手動檔案，最後才會讀取網頁設定。勿貼進對話、提交到 Git 或放進看板模板。
 5. 在專案根目錄執行 `.\.venv\Scripts\python.exe open_agent_dashboard.py stop`。再雙擊 [OpenAgentDashboard.cmd](../OpenAgentDashboard.cmd)，或執行 `.\.venv\Scripts\python.exe open_agent_dashboard.py start` 重新載入設定。
 
 ```dotenv

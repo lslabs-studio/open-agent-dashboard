@@ -91,6 +91,31 @@ def metric(provider, value):
     }
 
 
+def _target(provider, value):
+    target = string(value, 512, True)
+    if provider == "github" and (
+        not re.fullmatch("[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", target)
+        or target.split("/")[1] in (".", "..")
+    ):
+        raise Problem("請寫出公開的 GitHub 專案，例如 facebook/react。")
+    if provider in _TARGETS and not re.fullmatch(_TARGETS[provider][0], target):
+        raise Problem(_TARGETS[provider][1])
+    if provider == "github_report" and (
+        not re.fullmatch(
+            r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}/(?:dashboard|open-agent-dashboard|relay)/[A-Za-z0-9_-]{1,64}\.json", target
+        )
+        or target.split("/")[1] in (".", "..")
+    ):
+        raise Problem("GitHub 報表請用 owner/repo/dashboard/name.json。")
+    if provider == "inbox" and target:
+        raise Problem("inbox 不需要 target。")
+    if provider == "ga4" and target and not re.fullmatch("[0-9]+", target):
+        raise Problem("請提供 GA4 數字資源 ID。")
+    if provider == "gsc" and target and not target.startswith(("http://", "https://", "sc-domain:")):
+        raise Problem("請提供完整的 Search Console 資源名稱。")
+    return target
+
+
 def source_spec(src):
     check_keys(src, "provider label target metrics interval_minutes daily_at")
     p = string(src.get("provider"), 16)
@@ -102,27 +127,7 @@ def source_spec(src):
     fields = [metric(p, k) for k in raw]
     if len({m["key"] for m in fields}) != len(fields):
         raise Problem("同一來源的指標不可重複。")
-    target = string(src.get("target", ""), 512, True)
-    if p == "github" and (
-        not re.fullmatch("[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", target)
-        or target.split("/")[1] in (".", "..")
-    ):
-        raise Problem("請寫出公開的 GitHub 專案，例如 facebook/react。")
-    if p in _TARGETS and not re.fullmatch(_TARGETS[p][0], target):
-        raise Problem(_TARGETS[p][1])
-    if p == "github_report" and (
-        not re.fullmatch(
-            r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}/(?:dashboard|open-agent-dashboard|relay)/[A-Za-z0-9_-]{1,64}\.json", target
-        )
-        or target.split("/")[1] in (".", "..")
-    ):
-        raise Problem("GitHub 報表請用 owner/repo/dashboard/name.json。")
-    if p == "inbox" and target:
-        raise Problem("inbox 不需要 target。")
-    if p == "ga4" and target and not re.fullmatch("[0-9]+", target):
-        raise Problem("請提供 GA4 數字資源 ID。")
-    if p == "gsc" and target and not target.startswith(("http://", "https://", "sc-domain:")):
-        raise Problem("請提供完整的 Search Console 資源名稱。")
+    target = _target(p, src.get("target", ""))
     spec = {
         "provider": p,
         "label": string(src.get("label", NAMES[p]), 80),
@@ -141,7 +146,7 @@ def source_spec(src):
     else:
         interval = src.get("interval_minutes", 1440)
         lower = 15 if p in ("github", "github_report", "inbox") else 60
-        if type(interval) != int or not lower <= interval <= 43200:
+        if type(interval) is not int or not lower <= interval <= 43200:
             raise Problem(f"更新間隔需為 {lower} 到 43200 分鐘。")
         spec["interval_minutes"] = interval
     return spec

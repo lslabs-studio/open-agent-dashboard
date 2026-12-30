@@ -12,16 +12,18 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "dashboard" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dashboard/scripts"))
 
 from oadlib import figures, sheets
+
+ROOT = Path(__file__).resolve().parents[1]
 
 spec = importlib.util.spec_from_file_location("try_build", ROOT / "docs" / "try" / "build.py")
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
 TODAY = date(2026, 12, 29)
+DEC = [date(2026, 12, n) for n in range(15, 29)]
 
 
 def rows(count, make, start=TODAY):
@@ -34,6 +36,7 @@ SHEETS = {
                                 *rows(20, lambda d, i: [f"{d.year}/{d.month}/{d.day}", f"NT${1200 + i * 31:,}", str(65 + i / 10)])],
     "closed days": [["Day", "Revenue"], *[r for r in rows(28, lambda d, i: [d.strftime("%d %b %Y"), f"${i * 3.5:.2f}"]) if "7" not in r[0][:2]]],
     "levels": [["Date", "Followers", "Balance"], *rows(25, lambda d, i: [d.isoformat(), str(900 - i * 4), f"({i}.5)"])],
+    "level with a gap": [["Date", "Balance"], *[r for r in rows(12, lambda d, i: [d.isoformat(), str(1000 + i)]) if r[1] != "1008"]],
     "day first": [["Date", "Orders"], *rows(25, lambda d, i: [d.strftime("%d/%m/%Y"), str(i)])],
     "several rows a day": [["Date", "Amount", "Price"], *[r for r in rows(20, lambda d, i: [d.isoformat(), str(i), str(i / 4)]) for _ in "ab"]],
     "two days": [["Date", "Sales"], *rows(2, lambda d, i: [d.isoformat(), str(i)])],
@@ -42,23 +45,24 @@ SHEETS = {
     "negative money": [["Date", "Net", "Refunds"], *rows(20, lambda d, i: [d.isoformat(), f"${i}.00" if i % 3 else f"-${i}.50", f"($ {i}.25)"])],
     "no year": [["日期", "營業額"], *rows(40, lambda d, i: [f"{d.month}/{d.day}（{'一二三四五六日'[d.weekday()]}）", f"{i * 10}元"])],
     "words": [["Date", "Sales"], *rows(20, lambda d, i: [d.strftime("%a, %b %d"), f"{i} USD"])],
-    "weekly": [["Week ending", "Visits", "Conversion"], *rows(10, lambda d, i: [(TODAY - timedelta(days=i * 7 - 5)).isoformat(), str(5000 + i * 37), f"{i / 4}%"])],
+    "weekly": [["Week ending", "Visits", "Conversion"], *[
+        [(TODAY - timedelta(days=i * 7 - 5)).isoformat(), str(5000 + i * 37), f"{i / 4}%"]
+        for i in range(10, 0, -1)
+    ]],
     "monthly": [["Date", "Revenue"], *[[f"2026-{m:02}-01", str(m * 900 % 5000)] for m in range(1, 13)]],
     "crowds": [["Date", "Subscribers", "Stars", "Followers", "Reactions"], *rows(20, lambda d, i: [d.isoformat(), str(5 + i * 7 % 9), str(449 - i), str(900 + i % 2), str(3000 - i)])],
     "names": [["Date", "Order ID", "Billing Zip", "Operating cost", "Order number", "Paid"], *rows(20, lambda d, i: [d.isoformat(), str(7 ** 9 + i), "90210", str(i), str(i), "9.50"])],
     "unreadable": [["Date", "Sales"], *rows(20, lambda d, i: [d.isoformat(), "about 5" if i == 3 else str(i)])],
-    "fewer days": [["Date", "Sales"], *[r for i, r in enumerate(rows(14, lambda d, i: [d.isoformat(), "100"])) if i not in (8, 10, 12)]],
+    "fewer days": [["Date", "Sales"], *[[d.isoformat(), "100"] for i, d in enumerate(DEC) if i not in (8, 10, 12)]],
     "future": [["Date", "Sales"], *rows(20, lambda d, i: [d.isoformat(), str(i)], TODAY + timedelta(days=5))],
 }
-
-# Sheets that once gave a wrong number without a warning, with the answer worked out by hand: value, previous, change.
-DEC = [date(2026, 12, n) for n in range(15, 29)]
 
 
 def european(value, dot=".", comma=","):
     return f"{value:,.2f}".replace(",", "_").replace(".", comma).replace("_", dot)
 
 
+# Sheets that once gave a wrong number without a warning, with the answer worked out by hand: value, previous, change.
 # The same two weeks as people in other places write them.
 WORLD = {
     "Taiwan": ("日期", "營業額", lambda d: f"{d.year - 1911}/{d.month}/{d.day}", lambda v: f"NT${v:,.2f}"),
@@ -112,6 +116,13 @@ SHEETS.update({name: table for name, (table, _) in KNOWN.items()})
 
 
 class TryPage(unittest.TestCase):
+    def test_try_page_avoids_unverified_host_plan_and_timing_promises(self):
+        html = builder.build()
+        for promise in ("lslabs-studio.github.io", "paid plan", "free plan", "ten seconds",
+                        "十秒", "10秒", "付費方案", "免费方案", "無料プラン"):
+            with self.subTest(promise=promise):
+                self.assertFalse(promise in html, f"obsolete claim {promise!r}")
+
     def test_the_published_page_is_current(self):
         self.assertEqual((ROOT / "docs" / "try" / "index.html").read_text(encoding="utf-8"), builder.build(),
                          "run: python docs/try/build.py")
@@ -163,6 +174,7 @@ class TryPage(unittest.TestCase):
             self.assertEqual(shown["weekly"], {"Visits": ("sum", ""), "Conversion": ("avg", "%")})
             self.assertEqual([browser[n][0][1]["basis"] for n in ("weekly", "monthly", "fewer days")], ["entry", "entry", "perday"])
             self.assertEqual(browser["unreadable"][0][0]["lost"], 1)
+            self.assertEqual(browser["level with a gap"][0][1]["before"], "2026-12-20")
             self.assertEqual([f["good"] for f, _ in browser["good or bad"]], ["up", "down", "down", "up"])
             self.assertEqual([shown[f"yen or yuan, {n}"][h][1] for n, h in (("ja", "売上"), ("zh", "营业额"))], ["currency:JPY", "currency:CNY"])
             for name, (_, answer) in KNOWN.items():
@@ -174,7 +186,7 @@ class TryPage(unittest.TestCase):
                 file.write_bytes(text.encode("utf-8"))
                 skill = sheets.read({"file": str(file)}, TODAY)
                 self.assertEqual(len(browser[name]), len(skill["fields"]), name)
-                for (field, result), (key, expected) in zip(browser[name], skill["fields"].items()):
+                for (field, result), (key, expected) in zip(browser[name], skill["fields"].items(), strict=True):
                     with self.subTest(sheet=name, column=expected["label"]):
                         self.assertEqual({k: field[k] for k in ("label", "kind", "good")}, {k: expected[k] for k in ("label", "kind", "good")})
                         self.assertEqual(field["unit"], expected.get("unit", ""))

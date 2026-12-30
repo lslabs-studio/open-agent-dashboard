@@ -1,7 +1,7 @@
 {
   "name": "open-agent-dashboard",
-  "version": "1.0.0",
-  "description": "Your AI connects your accounts and files, one step at a time, and builds a private page with your own numbers.",
+  "version": "1.0.1",
+  "description": "Build a local HTML dashboard from your spreadsheets and selected sources. Compare periods and check missing days.",
   "author": {"name": "LS-Labs", "url": "https://lslabs.tw"},
   "homepage": "https://github.com/lslabs-studio/open-agent-dashboard",
   "repository": "https://github.com/lslabs-studio/open-agent-dashboard",

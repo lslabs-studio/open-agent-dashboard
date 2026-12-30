@@ -291,6 +291,7 @@ def process_form(relay, bid, grant, form):
             raise Problem("請先解除原有信箱。", 409)
     creds = gmail_app.check(form.get("address"), form.get("app_password"))
     save_mailbox(relay, bid, grant, creds)
+    return None
 
 
 def mail_credentials(relay, grant):

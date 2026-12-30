@@ -21,9 +21,7 @@
  ],
  "effort": "none",
  "minutes": 0,
- "hosts": [
-  "any public website you name"
- ],
+ "hosts": [],
  "adapter": "website",
  "params": {
   "url": {
@@ -44,5 +42,5 @@
    "good": "none"
   }
  },
- "note": "One check per refresh, from this computer. It does not count visitors."
+ "note": "One check per refresh, from this computer. Use the final public HTTPS host, as redirects must stay on it. This does not count visitors."
 }

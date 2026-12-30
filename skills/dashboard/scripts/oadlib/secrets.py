@@ -1,11 +1,7 @@
-"""Keys go from the clipboard (or a file) into the system's own protected storage.
-
-Nothing here prints a key. The agent only learns whether it worked and the last four characters.
-A stored key remembers which web addresses it may be sent to, so a changed or shared source
-file can never carry it anywhere else.
-"""
+"""Use OS-protected storage by default. A process running as this user may still access keys."""
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -40,23 +36,34 @@ def _paste_command():
 
 def copied():
     try:
-        return _run(_paste_command()).stdout.decode("utf-8", "replace").strip()
-    except (OSError, subprocess.SubprocessError):
+        response = _run(_paste_command())
+        response.check_returncode()
+        return response.stdout.decode("utf-8-sig").strip()
+    except (OSError, UnicodeError, subprocess.SubprocessError):
         raise Oops("The clipboard could not be read. Save the key to a file and use --file instead.") from None
 
 
-def clear_clipboard():
+def clear_clipboard(expected=None):
+    """Do not remove unrelated text copied while the source was connecting."""
     try:
+        if expected is not None and copied() != expected:
+            return False
         if os.name == "nt":
-            _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -Value ' '"])
+            result = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                           "Set-Clipboard -Value ' ' -ErrorAction Stop"])
         elif sys.platform == "darwin":
-            _run(["pbcopy"], b"")
-        elif shutil.which("wl-copy"):
-            _run(["wl-copy", "--clear"])
-        elif shutil.which("xclip"):
-            _run(["xclip", "-selection", "clipboard"], b"")
-    except (OSError, subprocess.SubprocessError):
-        pass
+            result = _run(["pbcopy"], b"")
+        else:
+            tool = _paste_command()[0]
+            if tool == "wl-paste":
+                result = _run(["wl-copy", "--clear"])
+            elif tool == "xclip":
+                result = _run(["xclip", "-selection", "clipboard"], b"")
+            else:
+                result = _run(["xsel", "-bc"])
+        return result.returncode == 0
+    except (Oops, OSError, subprocess.SubprocessError):
+        return False
 
 
 # --- Protected storage ----------------------------------------------------------------
@@ -96,62 +103,99 @@ def _keyring():
 
 
 def _account(name):
-    # Separate OAD_HOME folders (tests, a second profile) must not share a keychain entry.
-    return f"{name}@{store.home()}"
+    # Preserve ordinary account names. Never interpolate quotes or control characters into security -i.
+    account = f"{name}@{store.home()}"
+    if sys.platform == "darwin" and not re.fullmatch(r"[\w ./@:+-]+", account):
+        return "profile-" + hashlib.sha256(account.encode("utf-8")).hexdigest()
+    return account
+
+
+def check_storage(name):
+    if os.name == "nt" or os.environ.get("OAD_KEYS") == "file":
+        return
+    if _file(name).exists():
+        raise Oops("This profile has an unencrypted key file. Forget this key and reconnect with protected storage, "
+                   "or explicitly choose OAD_KEYS=file to use the old file.")
+    if not _keyring():
+        raise Oops("A system keyring with secret-tool is required. Use a local export if none is available. "
+                   "The optional OAD_KEYS=file mode stores keys unencrypted.")
+
+
+def _keyring_run(command, data=None):
+    try:
+        return _run(command, data)
+    except (OSError, subprocess.SubprocessError):
+        raise Oops("The system keyring did not respond. Check that it is available and unlocked.") from None
 
 
 def save(name, record):
+    check_storage(name)
     raw = json.dumps(record).encode()
     if os.name == "nt":
         store.private(store.home() / "keys")
         store.write(_file(name), base64.b64encode(_dpapi(raw, True)).decode())
         return "encrypted by Windows for your login only"
     text, tool = base64.b64encode(raw).decode(), _keyring()
+    if os.environ.get("OAD_KEYS") == "file":
+        store.private(store.home() / "keys")
+        store.write(_file(name), text)
+        return "in an unencrypted local file (OAD_KEYS=file)"
     if tool == "security":
         # Commands on standard input, so the key never shows up in the process list.
         line = f'add-generic-password -U -s {SERVICE} -a "{_account(name)}" -w {text}\n'
-        if _run(["security", "-i"], line.encode()).returncode == 0 and read(name) == record:
+        if _keyring_run(["security", "-i"], line.encode()).returncode == 0 and read(name) == record:
             return "in your macOS Keychain"
     elif tool:
         command = ["secret-tool", "store", "--label", f"OpenAgent Dashboard {name}", "service", SERVICE,
                    "account", _account(name)]
-        if _run(command, text.encode()).returncode == 0:
+        if _keyring_run(command, text.encode()).returncode == 0 and read(name) == record:
             return "in your system keyring"
-    store.private(store.home() / "keys")
-    path = _file(name)
-    descriptor = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(descriptor, "w") as stream:
-        stream.write(text)
-    path.chmod(0o600)
-    return "in a file only your user account can read"
+    raise Oops("The key was not saved and verified. Unlock the system keyring and reconnect.")
+
+
+def _decode(text):
+    try:
+        raw = base64.b64decode(text, validate=True)
+        value = json.loads(_dpapi(raw, False) if os.name == "nt" else raw)
+    except (ValueError, RecursionError):
+        raise Oops("The saved key could not be read. Forget it and reconnect the source.") from None
+    if not isinstance(value, dict) or not value.get("key"):
+        raise Oops("The saved key record is incomplete. Forget it and reconnect the source.")
+    return value
 
 
 def read(name):
     path = _file(name)
     if path.exists():
-        raw = base64.b64decode(path.read_text())
-        return json.loads(_dpapi(raw, False) if os.name == "nt" else raw)
+        check_storage(name)
+        return _decode(path.read_bytes().strip())
     tool = _keyring()
     if tool == "security":
-        found = _run(["security", "find-generic-password", "-s", SERVICE, "-a", _account(name), "-w"])
+        found = _keyring_run(["security", "find-generic-password", "-s", SERVICE, "-a", _account(name), "-w"])
     elif tool:
-        found = _run(["secret-tool", "lookup", "service", SERVICE, "account", _account(name)])
+        found = _keyring_run(["secret-tool", "lookup", "service", SERVICE, "account", _account(name)])
     else:
         return None
-    text = found.stdout.decode().strip()
-    return json.loads(base64.b64decode(text)) if found.returncode == 0 and text else None
+    text = found.stdout.strip()
+    return _decode(text) if found.returncode == 0 and text else None
 
 
 def forget(name):
-    known = read(name) is not None
     if _file(name).exists():
         _file(name).unlink()
+        return True
     tool = _keyring()
     if tool == "security":
-        _run(["security", "delete-generic-password", "-s", SERVICE, "-a", _account(name)])
+        command = ["security", "delete-generic-password", "-s", SERVICE, "-a", _account(name)]
     elif tool:
-        _run(["secret-tool", "clear", "service", SERVICE, "account", _account(name)])
-    return known
+        command = ["secret-tool", "clear", "service", SERVICE, "account", _account(name)]
+    else:
+        return False
+    if read(name) is None:
+        return False
+    if _keyring_run(command).returncode:
+        raise Oops("The keyring did not confirm removal. Check the saved key in your system keyring.")
+    return True
 
 
 # Keys that say whose they are. A source file from a stranger could ask for one and send it elsewhere.

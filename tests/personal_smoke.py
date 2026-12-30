@@ -63,12 +63,15 @@ class PersonalSmoke(unittest.TestCase):
 
     def capture(self, account, raw):
         msg = message_from_bytes(raw, policy=policy.default)
-        task = json.loads(next(s for s in msg.get_content().splitlines() if s.startswith("{")))
+        self.assertEqual(account["address"], fixtures.GMAIL["address"])
+        self.assertEqual(str(msg["From"]), account["address"])
+        task = fixtures.message_task(msg)
         job = task["job_id"]
         self.outbox[job] = (str(msg["To"]), task, raw)
         return {"id": job, "threadId": "thread-" + job}
 
     def receive(self, account, recipient, job, thread):
+        self.assertEqual(account["address"], fixtures.GMAIL["address"])
         if thread == "thread-" + job and self.outbox[job][0] == recipient:
             return [self.inbox[job]] if job in self.inbox else []
         return []

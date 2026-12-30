@@ -1,12 +1,12 @@
 # <img src="../screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
 
-このページは**常時稼働版**の説明です。ローカルサーバーとWeb設定画面があります。多くの方には、AIにリンクを渡すだけの[かんたんな版](../README.ja.md)が向いています。
+**常時稼働版**は任意で使えるローカルサーバーです。[単体のスキル](../README.ja.md)と画面レイアウトを共有しますが、設定手順、データソース、スケジュールは別です。このコードは **0.6.1 の未公開候補版**です。下記の main ブランチと 0.6.0 のサンプルには今回の変更は含まれません。
 
 [LS-Labs のツール一覧](https://lslabs.tw/ja/tools/#open-title)
 
 [English](SERVER.md) · [繁體中文](SERVER.zh-TW.md) · [简体中文](SERVER.zh-CN.md) · **日本語**
 
-**ひとこと書くだけで、自動で更新されるダッシュボードができます。** 自分のパソコンで動き、アカウント登録も API キーもなしで始められます。
+追跡したい内容を入力し、接続先を確認します。サンプルデータや公開ソースなら OpenAgent アカウントを作らずに始められます。
 
 ![文章を入力すると、Wikipedia の28日分の閲覧数がダッシュボードに表示される](../screenshots/first-dashboard-ja.gif)
 
@@ -17,7 +17,7 @@
 **Windows**
 
 1. [ZIP をダウンロード](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip)し、右クリックして「すべて展開」を選びます。
-2. 展開したフォルダーを開き、**OpenAgentDashboard.cmd** をダブルクリックします。Windows の警告が出たら「詳細情報」から「実行」を選びます。
+2. 配布元を確かめてから展開したフォルダーを開き、**OpenAgentDashboard.cmd** をダブルクリックします。Windows が実行を止めた場合は、先にファイルを確認してください。
 3. 初回は [uv](https://docs.astral.sh/uv/) で Python を準備します。uv がない場合は、確認してからインストールします。準備が終わるとブラウザでスタート画面が開きます。
 
 **macOS と Linux**
@@ -34,7 +34,7 @@ sh start.sh
 
 ## 書き方の例
 
-次の例はログイン不要で、すぐに数字が出ます。日本語、英語、中国語で書けます。
+次の例は公開 API を使います。日本語、英語、中国語で入力できます。初回更新は提供元の稼働状況や利用制限の影響を受けます。
 
 | 知りたいこと | 入力例 |
 | --- | --- |
@@ -43,14 +43,14 @@ sh start.sh
 | Python パッケージの状況 | `pandas の PyPI ダウンロード数` |
 | オープンソースの状況 | `astral-sh/uv のスター数とフォーク数` |
 
-Wikipedia、npm、PyPI は作成した時点で最大60日分の履歴を表示します。GitHub は現在の合計しか公開していないため、推移は作成した日から記録します。
+Wikipedia、npm、PyPI には最大 60 日分の履歴をリクエストします。GitHub は現在の合計を返すため、最初の取得に成功した時点から推移を記録します。
 
-あとから Google 検索、Google アナリティクス、Instagram、Facebook、Threads、X もつなげられます。設定はソースごとに1ページで、必要なものを最初に示します。アカウントをつなぎたくない場合は、書き出した CSV も使えます。
+Google Search Console と Google アナリティクスは Google OAuth で接続します。Instagram、Facebook、Threads、X ではエクスポートした CSV を使うか、対象アカウントを読み取れるエージェントに許可を与えてください。
 
 ## 知っておきたいこと
 
-- **データは手元に残ります。** ボード、数値、暗号化したキーは、パソコンのフォルダーに保存します。通信するのは指定したソースだけです。利用状況の収集はなく、OpenAgent のアカウントも要りません。
-- **更新にはパソコンの起動が必要です。** ブラウザは閉じてかまいません。スリープ中は止まり、復帰後に追いつきます。
+- **ローカルデータ。** 同じ OS アカウントで動くプログラムがボードや認証情報を読み取れる場合があります。サーバーが新規保存する鍵は Windows では DPAPI、macOS と Linux では本人だけが読み書きできるファイルを使います。更新前に[保存とバックアップ](../SECURITY.md)をご覧ください。
+- **更新条件。** ブラウザは閉じても構いません。サーバーを動かし、パソコンがスリープしないようにしてください。停止中のデータを補えるかは提供元によります。
 - **ないデータは補いません。** 推定値で埋めることはありません。追跡できないものはそう伝え、できるものを示します。
 - **いつでも変更できます。** ボードの設定で、停止、名前や時刻の変更、削除ができます。同意なしにアカウントをつなぐことはありません。
 - **共有。** ボードのリンクは自分のパソコンでだけ開けます。数値を見せるには CSV を書き出すか、Weekly Brief を PDF に印刷します。デザインだけを渡すなら、レイアウトを JSON で書き出せます。
@@ -78,11 +78,17 @@ Wikipedia、npm、PyPI は作成した時点で最大60日分の履歴を表示�
 | Grok Bot | 用意された依頼を Grok アプリで自分で送信 | 非公開の Drive フォルダーか GitHub リポジトリ |
 | 自作のローカルエージェント | 簡単な [HTTP 仕様](AGENTS-AND-DATA.md) | ペアリングキー |
 
-公開ソースは実際のデータで確認しました。Google、Muse、Dots、Grok Bot は模擬の返信だけで確認しています。読み取れる範囲はアカウントによって異なります。Grok Bot の定期実行は、Grok アプリでも停止してください。[エージェントの詳細](PERSONAL-AGENTS.md) · [Google の設定](GOOGLE.md)
+**試験的な連携**はそれぞれ許可が必要です。Gmail の権限には本人としての送信とメールボックス全体の読み取りが含まれます。Hermes や Perplexity などの外部サービスでは料金が発生する場合があります。Telegram にはレポートが届きます。外部スケジュールは提供元でも停止してください。オフラインテストは模擬応答を使います。[エージェント](PERSONAL-AGENTS.md) · [Google 設定](GOOGLE.md) · [検証記録](VALIDATION.md)
 
 ## 開発者向け
 
-同じ仕組みを CLI と MCP サーバーからも使えます。
+Python 3.11 以上の新しい仮想環境を使い、手元のリポジトリのルートから次のコマンドを実行します。デモでは模擬データを使い、個人用リンクを表示します。確認後に最後のコマンドで停止してください。
+
+```sh
+python -m pip install .
+open-agent-dashboard demo --no-browser
+open-agent-dashboard stop
+```
 
 ```sh
 uv run --frozen open_agent_dashboard.py automate "react の npm ダウンロード数"
@@ -91,7 +97,7 @@ uv run --frozen open_agent_dashboard.py config
 
 1行目はボードを作り、専用リンクを表示します。2行目は MCP の設定例を表示します。アシスタントに追加すると `dashboard_propose`、`dashboard_automate`、`dashboard_read_board` を使えます。会話を閉じても更新が続くよう、サービスは別に起動してください。
 
-使うのは Python 標準ライブラリと `cryptography`、`httpx`、`mcp`、`tzdata` だけです。ビルド工程、フレームワーク、データベースサーバーはありません。
+サーバーは SQLite を使います。依存関係は [pyproject.toml](../pyproject.toml) にあり、全環境の `tzdata` と Windows の `pywin32` を含みます。wheel には Studio と MCP ブリッジが入ります。スキルのスクリプトは別配布です。
 
 [CLI と指標の定義](OPERATIONS.md) · [エージェント向けガイド](SERVER-AGENT.md) · [検証した内容](VALIDATION.md) · [インストールと更新](SERVER-START.md)
 

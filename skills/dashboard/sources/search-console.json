@@ -1,7 +1,7 @@
 {
  "id": "search-console",
  "name": "Google Search Console",
- "about": "How often your website shows up in Google search and how many people click",
+ "about": "Google Search impressions, clicks and average position by day",
  "words": [
   "google",
   "search",
@@ -33,7 +33,7 @@
    "Read references/google.md first. It has a shorter way for most people."
   ],
   "can": "see search statistics for sites you share with it",
-  "cannot": "change anything. The permission is read-only.",
+  "cannot": "change Search Console through its requested read-only scope. Existing credentials may carry additional grants.",
   "revoke": "remove the robot address from the users list, or delete the key in Google Cloud"
  },
  "delay": 3,
@@ -89,6 +89,6 @@
    }
   }
  ],
- "note": "Google finishes counting after about three days, by US Pacific date.",
+ "note": "Requests final data and allows a three-day delay. Check dates in Search Console before comparing recent days.",
  "docs": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query"
 }

@@ -10,8 +10,14 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import (
+    HTTPDefaultErrorHandler,
+    HTTPRedirectHandler,
+    Request,
+    build_opener,
+)
 
+from . import __version__
 from .spec import PUBLIC
 
 _SCOPE = {
@@ -33,9 +39,10 @@ class ConnectorError(Exception):
 
 
 class _NoRedirect(HTTPRedirectHandler):
-    # A credential for one endpoint must never follow a redirect to another.
-    def redirect_request(self, *args, **kwargs):
-        return None
+    # Return the original response as HTTPError, so the connector can inspect
+    # Location without forwarding an authenticated request.
+    http_error_301 = http_error_302 = http_error_303 = HTTPDefaultErrorHandler.http_error_default
+    http_error_307 = http_error_308 = HTTPDefaultErrorHandler.http_error_default
 
 
 _HTTP = build_opener(_NoRedirect)
@@ -43,7 +50,7 @@ _BAD_DATA = "資料來源的回應格式異常，已保留原有資料。"
 
 
 def _request(url, *, token=None, payload=None, form=None, accept="application/json"):
-    headers = {"User-Agent": "LS-Labs-OpenAgent-Dashboard/0.6.0", "Accept": accept}
+    headers = {"User-Agent": f"LS-Labs-OpenAgent-Dashboard/{__version__}", "Accept": accept}
     if token:
         headers["Authorization"] = "Bearer " + token
     data = None

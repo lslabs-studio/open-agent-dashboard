@@ -1,15 +1,14 @@
 /* Each workspace has its own navigation, charts and controls. All read the same board. */
 (() => {
   'use strict';
-  const {tx}=window.BoardLocale;
+  const {tx,number:fmt,value}=window.BoardLocale;
   const {n}=window.DashboardWidgets;
   const {svg,short,curve,segments}=window.DashboardPlots;
   const $=id=>document.getElementById(id);
   const finite=Number.isFinite;
-  const fmt=v=>finite(v)?v.toLocaleString('en-US',Math.abs(v)<1&&v?{maximumSignificantDigits:4}:{maximumFractionDigits:2}):'—';
-  const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
+  const compact=window.BoardLocale.compact(1);
   const pct=v=>finite(v)?(v>0?'↗ ':v<0?'↘ ':'')+fmt(Math.abs(v))+'%':'—';
-  const value=(v,m)=>fmt(v)+(finite(v)&&m?.format==='percent'?'%':'');
+  const period=ctx=>ctx.period?ctx.period+tx(' 天比較'):tx('相較前一期');
   const icon=(key,size)=>window.DashboardViews.icon(key,size);
   const tag=(name,cls,...kids)=>{
     const node=n(name,cls);
@@ -237,10 +236,11 @@
     const root=block('pl-overview');
     const stats=block('pl-stats');
     for(const row of rows){
+      const label=[ctx.period?ctx.period+tx(' 天'):'',row.check.aggregation||tx('比較')].filter(Boolean).join(' ');
       const tab=btn(row.m.label,'pl-stat',()=>pick(null,row.m.id),
-        n('span','',row.m.label),n('small','',finite(row.check.current)?(ctx.period||7)+tx(' 天')+' '+(row.check.aggregation||tx('比較')):tx('最近一天')),
+        n('span','',row.m.label),n('small','',finite(row.check.current)?row.check.point_label||label:tx('最近一天')),
         block('',n('b','',value(row.check.current??row.last,row.m)),delta(row.check.change_pct,row.check.good)));
-      tab.title=finite(row.check.current)?(ctx.period||7)+tx(' 天比較 · ')+row.m.label:tx('最近一天 · ')+row.m.label;
+      tab.title=finite(row.check.current)?period(ctx)+' · '+row.m.label:tx('最近一天 · ')+row.m.label;
       toggle(tab,focus===row);
       stats.append(tab);
     }
@@ -255,7 +255,7 @@
     })).sort((a,b)=>(b.weight??-Infinity)-(a.weight??-Infinity))});
     const channels=report({
       [tx('各項指標')]:sources('last',tx('最近一天')),
-      [tx('漲跌幅')]:sources('pct',(ctx.period||7)+tx(' 天比較')),
+      [tx('漲跌幅')]:sources('pct',period(ctx)),
       [tx('資料來源')]:{first:tx('平台'),last:tx('就緒狀態'),rows:board.sources.map(s=>({
         label:s.label,mark:window.DashboardViews.mark(s),text:s.status==='ok'?tx('已交付'):tx('查看狀態'),action:()=>pick(s.id)
       }))}
@@ -369,7 +369,8 @@
     if(/最近|最新|今天|latest|last|today/.test(text))return item(row.values.at(-1));
     if(/比較|比较|表現|表现|跌|漲|涨|變化|变化|増減|change|period/.test(text)){
       const c=row.check;
-      return finite(c.change_pct)?label+tx('從 ')+value(c.previous,row.m)+tx(' 變為 ')+value(c.current,row.m)+tx('，')+(ctx.period||7)+tx(' 天變化 ')+pct(c.change_pct)+tx('。'):tx('尚未累積完整的兩期數據。');
+      const change=ctx.period?ctx.period+tx(' 天變化 '):tx('變化')+' ';
+      return finite(c.change_pct)?label+tx('從 ')+value(c.previous,row.m)+tx(' 變為 ')+value(c.current,row.m)+tx('，')+change+pct(c.change_pct)+tx('。'):tx('尚未累積完整的兩期數據。');
     }
     return tx('我能從本機看板查詢最高日、最低日、平均值、漲跌與交件狀態。可在問題中加上指標名稱。');
   }
@@ -411,7 +412,7 @@
     const a=block('su-stack',fold(tx('資料流向'),river(ctx,pick,parts,total),n('p','su-note',tx('每筆日值依前一日的變化分類，缺報後重新起算。'))),
       fold(tx('Agent 交件'),...feeds));
     const b=block('su-stack',fold(tx('最新數值'),choice,n('strong','su-number',value(focus?.last,focus?.m)),
-      block('su-delta',delta(focus?.check.change_pct,focus?.check.good),tx('較前 ')+(ctx.period||7)+tx(' 天 · 期間比較')),trend),
+      block('su-delta',delta(focus?.check.change_pct,focus?.check.good),period(ctx)),trend),
       fold(tx('變化分布'),ring(parts,total)));
     return block('su-dashboard',a,b,chat(ctx));
   }

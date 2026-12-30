@@ -1,12 +1,12 @@
 # <img src="../screenshots/logo.svg" height="32" width="32" alt=""> OpenAgent Dashboard
 
-這一頁說的是**常駐版**，有本機伺服器和網頁設定畫面。多數人適合[簡單的版本](../README.zh-TW.md)：把連結丟給你的 AI 就好。
+**常駐版**是選用的本機伺服器，與[獨立 Skill](../README.zh-TW.md)共用看板版面，設定流程、資料來源和排程各自獨立。這份程式碼是 **0.6.1 未發布候選版**。下方的 main 下載連結與 0.6.0 範例未包含這次更動。
 
 [LS-Labs 工具與開源](https://lslabs.tw/tools/#open-title)
 
 [English](SERVER.md) · **繁體中文** · [简体中文](SERVER.zh-CN.md) · [日本語](SERVER.ja.md)
 
-**寫一句話，就有一張會自己更新的看板。** 程式在你自己的電腦上執行，不必註冊，也不用 API 金鑰就能開始。
+輸入想追蹤的變化，再確認要連結哪些來源。用示範資料或公開來源開始，不必註冊 OpenAgent 帳號。
 
 ![輸入一句話後，看板顯示 28 天的維基百科瀏覽量](../screenshots/first-dashboard-zh-TW.gif)
 
@@ -17,7 +17,7 @@
 **Windows**
 
 1. [下載 ZIP](https://github.com/lslabs-studio/open-agent-dashboard/archive/refs/heads/main.zip)，在檔案上按右鍵，選「解壓縮全部」。
-2. 打開解壓縮後的資料夾，雙擊 **OpenAgentDashboard.cmd**。若 Windows 跳出警告，按「其他資訊」再按「仍要執行」。
+2. 確認來源後，打開解壓縮的資料夾，雙擊 **OpenAgentDashboard.cmd**。若 Windows 阻擋執行，請先查核檔案。
 3. 第一次啟動會用 [uv](https://docs.astral.sh/uv/) 準備 Python。電腦裡沒有 uv 時，會先問你再安裝。完成後瀏覽器會打開首頁。
 
 **macOS 與 Linux**
@@ -34,7 +34,7 @@ sh start.sh
 
 ## 可以怎麼寫
 
-下面這些不用登入，馬上就有數字。中文、英文、日文都可以。
+這些例子用公開 API，支援中文、英文和日文。第一次更新可能受來源狀態或流量限制影響。
 
 | 想知道 | 可以這樣寫 |
 | --- | --- |
@@ -43,14 +43,14 @@ sh start.sh
 | Python 套件的狀況 | `pandas 的 PyPI 下載量` |
 | 開源專案的狀況 | `astral-sh/uv 的星數和 fork 數` |
 
-維基百科、npm 和 PyPI 一建立就有最多 60 天的歷史。GitHub 只提供目前總數，走勢從建立看板那天開始累積。
+常駐版會向維基百科、npm 和 PyPI 請求最多 60 天的歷史。GitHub 提供目前總數，走勢從首次成功讀取開始累積。
 
-之後可以再連結 Google 搜尋、Google Analytics、Instagram、Facebook、Threads 和 X。每個來源各有一頁設定，會先列出需要準備什麼。不想連結帳號，也可以用匯出的 CSV。
+Google Search Console 與 Google Analytics 透過 Google OAuth 連結。Instagram、Facebook、Threads 與 X 要提供匯出的 CSV，或授權能讀取指定帳號的 Agent。
 
 ## 使用前先知道
 
-- **資料留在你手上。** 看板、數字和加密後的金鑰都存在電腦裡的一個資料夾。程式只會連到你要求的來源，沒有使用追蹤，也不需要 OpenAgent 帳號。
-- **更新需要電腦開著。** 網頁可以關掉。電腦睡眠時會暫停，醒來後會補上。
+- **本機資料。** 用同一個作業系統帳號執行的程式可能讀到看板和憑證。常駐版新建的金鑰在 Windows 使用 DPAPI，在 macOS 與 Linux 用限本人讀寫的檔案。升級前請看[儲存與備份](../SECURITY.md)。
+- **更新條件。** 網頁可以關掉。電腦要保持清醒，常駐程式也要持續執行。中斷期間的資料能否補齊取決於上游。
 - **缺就是缺。** 程式不會用估計值補洞。看不到的項目會直接告訴你，並列出可以看的。
 - **隨時可以改。** 在看板設定裡可以暫停、改名、改時間或刪除。沒有你同意，不會連結任何帳號。
 - **分享。** 看板連結只能在你的電腦上打開。想給別人看數字，請匯出 CSV，或把 Weekly Brief 印成 PDF。只想分享設計，可以把版面匯出成 JSON。
@@ -78,11 +78,17 @@ sh start.sh
 | Grok Bot | 由你在 Grok App 送出準備好的要求 | 私人 Drive 資料夾或 GitHub 儲存庫 |
 | 自己的本機 Agent | 簡單的 [HTTP 規格](AGENTS-AND-DATA.md) | 配對金鑰 |
 
-公開來源已用真實資料測過。Google、Muse、Dots 和 Grok Bot 只用模擬回覆測過，實際能讀到什麼取決於你的帳號。Grok Bot 的排程還要到 Grok App 停用。[Agent 接入說明](PERSONAL-AGENTS.md) · [Google 設定](GOOGLE.md)
+**實驗性整合**需分別授權。Gmail 權限涵蓋以你的名義寄信與讀取整個信箱。外部 Agent（含 Hermes 與 Perplexity）可能消耗付費額度。Telegram 可收到報表。遠端排程也要到原廠停用。離線測試採模擬回覆。[Agent 說明](PERSONAL-AGENTS.md) · [Google 設定](GOOGLE.md) · [驗收紀錄](VALIDATION.md)
 
 ## 給開發者
 
-同一套核心也提供 CLI 和 MCP 伺服器。
+在全新 Python 3.11 以上虛擬環境，從本機專案根目錄執行下列指令。示範看板用模擬資料，會印出私人連結。看完再執行最後一行停止服務。
+
+```sh
+python -m pip install .
+open-agent-dashboard demo --no-browser
+open-agent-dashboard stop
+```
 
 ```sh
 uv run --frozen open_agent_dashboard.py automate "react 的 npm 下載量"
@@ -91,7 +97,7 @@ uv run --frozen open_agent_dashboard.py config
 
 第一行會建立看板並印出私人連結。第二行會印出 MCP 設定片段，加進你的助理後就能使用 `dashboard_propose`、`dashboard_automate` 和 `dashboard_read_board`。請另外啟動服務，對話關閉後排程才會繼續。
 
-使用 Python 標準函式庫，加上 `cryptography`、`httpx`、`mcp` 和 `tzdata`。沒有建置步驟、前端框架或資料庫伺服器。
+常駐版使用 SQLite。[pyproject.toml](../pyproject.toml) 列出所有依賴，含各平台的 `tzdata` 和 Windows 的 `pywin32`。wheel 內含 Studio 與 MCP 橋接程式，獨立 Skill 腳本另外打包。
 
 [CLI 與指標計算方式](OPERATIONS.md) · [Agent 操作指南](SERVER-AGENT.md) · [測過哪些項目](VALIDATION.md) · [安裝與升級](SERVER-START.md)
 

@@ -166,10 +166,6 @@ def _dispatch(relay, row, creds, task):
     if driver == "sample":
         return _sample(task)
     previous = json.loads(row["ticket"]) if row["ticket"] else None
-    if driver == "grok":
-        from . import grok
-
-        return grok.run(creds, task, previous)
     if driver == "perplexity":
         from . import remote
 
@@ -179,13 +175,13 @@ def _dispatch(relay, row, creds, task):
             "不可補零或猜測。無法存取就回空 rows。需求資料：" + dump(task)
         )
         return remote.run(creds, prompt, previous)
-    if driver == "github_report":
-        from . import handoff
-
-        return handoff.run(creds, task, previous)
-    from . import local_agent
-
-    return local_agent.run(creds, task, previous)
+    if driver == "grok":
+        from . import grok as worker
+    elif driver == "github_report":
+        from . import handoff as worker
+    else:
+        from . import local_agent as worker
+    return worker.run(creds, task, previous)
 
 
 def _parse(text, task):

@@ -1,11 +1,12 @@
 {
   "name": "lslabs",
+  "description": "The LS-Labs dashboard skill for offline HTML reports from spreadsheets and connected sources.",
   "owner": {"name": "LS-Labs"},
   "plugins": [
     {
       "name": "open-agent-dashboard",
       "source": "./",
-      "description": "Your AI connects your accounts and files, one step at a time, and builds a private page with your own numbers."
+      "description": "Build a local HTML dashboard from your spreadsheets and selected sources. Compare periods and check missing days."
     }
   ]
 }

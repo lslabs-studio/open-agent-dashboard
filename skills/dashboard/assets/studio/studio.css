@@ -225,6 +225,7 @@
 .st-poster[data-style-key=changes]{--frame:#f5c3ac}
 .st-poster[data-style-key=wall]{--frame:#b4a1f9}
 .st-screen{width:100%;aspect-ratio:1.4;background-size:contain;background-repeat:no-repeat;background-position:center;display:block}
+.st-poster .st-frame,.st-cover .st-frame{width:100%}
 .st-poster .st-screen{aspect-ratio:1.42;background-size:91% auto;background-color:var(--frame);
   box-shadow:inset -28px -22px 46px #1714400b,inset 38px 20px 60px #fff3}
 .st-poster:hover .st-screen{background-size:96% auto}

@@ -52,6 +52,21 @@ class LifecycleTest(unittest.TestCase):
         ensure_running()
         self.assertEqual(api("/api/boards")["boards"][0]["id"], first["id"])
 
+    def test_service_releases_launcher_directory_and_keeps_relative_profile_paths(self):
+        folder = Path(self.tmp.name)
+        launcher = folder / "launcher"
+        launcher.mkdir()
+        os.environ["OPEN_AGENT_DASHBOARD_KEY_HOME"] = str(folder / "keys")
+        env = dict(os.environ, OPEN_AGENT_DASHBOARD_HOME="..",
+                   OPEN_AGENT_DASHBOARD_KEY_HOME="../keys")
+        subprocess.run(
+            [sys.executable, str(ROOT / "open_agent_dashboard.py"), "start"],
+            cwd=launcher, env=env, check=True, capture_output=True, timeout=45,
+        )
+        # A long-lived child must not pin the caller's directory on Windows.
+        launcher.rmdir()
+        self.assertIn("boards", api("/api/boards"))
+
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "MCP extra not installed")
     def test_mcp_launch(self):
         if os.name == "nt":

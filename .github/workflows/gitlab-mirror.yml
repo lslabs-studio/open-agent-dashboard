@@ -17,8 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Verify public source and resolve its default branch
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          metadata=$(gh api "repos/$GITHUB_REPOSITORY" --jq '[.visibility, .private, .default_branch] | @tsv')
+          IFS=$'\t' read -r visibility private branch <<< "$metadata"
+          test "$visibility" = public
+          test "$private" = false
+          git check-ref-format "refs/heads/$branch"
+          printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
       - name: Sync branches and tags
         env:
+          DEFAULT_BRANCH: ${{ steps.source.outputs.branch }}
           MIRROR_KEY: ${{ secrets.GITLAB_MIRROR_KEY }}
         run: |
           set -euo pipefail
@@ -30,13 +43,12 @@ jobs:
           unset MIRROR_KEY
           echo 'gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf' > hosts
           export GIT_SSH_COMMAND="ssh -i $dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$dir/hosts"
-          test "$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY" | jq -r .private)" = false
           git init --bare repo.git
           cd repo.git
           git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
-          git show-ref --verify "refs/heads/main"
+          git show-ref --verify "refs/heads/$DEFAULT_BRANCH"
           target="git@gitlab.com:$GITHUB_REPOSITORY.git"
-          git push -o ci.skip "$target" refs/heads/main:refs/heads/main
+          git push -o ci.skip "$target" "refs/heads/$DEFAULT_BRANCH:refs/heads/$DEFAULT_BRANCH"
           git push -o ci.skip --prune "$target" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
           git ls-remote --refs --heads --tags "$target" | sort > ../actual
           git for-each-ref --format='%(objectname)%09%(refname)' refs/heads refs/tags | sort > ../expected

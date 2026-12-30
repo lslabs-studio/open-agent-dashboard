@@ -1,2 +1,2 @@
-# Optional Python SDK for mcp_bridge.py (tested with 1.29.0)
-mcp>=1.29.0,<2
+# The bridge now uses the same local profile and dependencies as the server.
+-r requirements.txt

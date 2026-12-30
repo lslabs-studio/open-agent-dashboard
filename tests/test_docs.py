@@ -13,6 +13,19 @@ READMES = [ROOT / f"README{lang}.md" for lang in ("", ".zh-TW", ".zh-CN", ".ja")
 
 
 class Docs(unittest.TestCase):
+    def test_first_click_works_without_a_hosted_site(self):
+        for file, lang in zip(READMES, ("en", "zh-TW", "zh-CN", "ja"), strict=True):
+            text = file.read_text(encoding="utf-8")
+            self.assertIn(f"(docs/try/index.html#{lang})", text)
+            self.assertNotIn("lslabs-studio.github.io", text)
+            self.assertIn("cryptography", text)
+            self.assertIn("OAD_KEYS=file", text)
+            self.assertIn("docs/SERVER", text)
+            self.assertIn("(SECURITY.md)", text)
+        self.assertTrue((ROOT / "docs/try/index.html").is_file())
+        for file in (*SERVER, ROOT / "docs/SHARING.md"):
+            self.assertNotIn("lslabs-studio.github.io", file.read_text(encoding="utf-8"))
+
     def test_local_links_exist(self):
         for file in (*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"), *(ROOT / "skills").rglob("*.md")):
             for link in re.findall(r"\]\(([^)#\s]+)", file.read_text(encoding="utf-8")):

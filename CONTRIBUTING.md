@@ -1,81 +1,61 @@
 # Contributing
 
-Issues and pull requests are welcome in any language. 歡迎用任何語言回報問題或送 PR。
+Issues and pull requests are welcome in any language. 歡迎用任何語言回報問題或送 PR。 Start a branch from `main` and include a regression test for a bug fix.
 
-## The most useful thing you can add: a source
+## Choose the piece you want to change
 
-There are two editions in this repository. Almost everybody uses the first.
-
-| | What it is | Where |
+| Component | Scope | Requirements |
 | --- | --- | --- |
-| **The skill** | What people get when they give their AI the link. Instructions plus plain Python 3.9 without dependencies. | `skills/dashboard/` |
-| The always-on edition | A local server with web setup pages. | `board/`, `launch.py`, [docs/SERVER.md](docs/SERVER.md) |
+| [Dashboard skill](skills/dashboard/SKILL.md) | Spreadsheet parsing, source recipes, comparisons, HTML and optional OS refresh jobs | Python 3.9+. Google service accounts also need [cryptography](skills/dashboard/references/google.md). |
+| [Local server](docs/SERVER.md) | Web setup, SQLite history, scheduler, browser consent and an MCP bridge | Python 3.11+ and the root [project dependencies](pyproject.toml) |
+| [Studio](skills/dashboard/assets/studio) | Shared layouts and controls | Both editions exercise these assets. See the [frontend guide](docs/FRONTEND.md). |
 
-A new source for the skill is **one JSON file** in `skills/dashboard/sources/`. [How to write one](skills/dashboard/references/new-source.md). Try it, then send it:
+The editions have different data contracts. A new skill recipe does not automatically add a server connector. Keep the server out of the standalone plugin and preserve either path when changing the shared layouts.
+
+### Add a skill source
+
+Start with the [recipe format](skills/dashboard/references/new-source.md). Use a local test profile, a fixture without personal data and an offline test that checks the numbers. A new source goes in `skills/dashboard/sources/`. Add display names to `skills/dashboard/assets/words.json` in languages you know.
 
 ```sh
 python skills/dashboard/scripts/oad.py learn my-source.json
 python skills/dashboard/scripts/oad.py add "Test" my-source name=value --dry-run
-python tests/test_skill.py
+python -m unittest discover -s tests -p "test_skill*.py"
 ```
 
-In the pull request, say whether you tried it with a real account, and compare one number with what the service shows. Add the display names to `skills/dashboard/assets/words.json` if you can; leave languages you do not speak to us.
+Describe what was simulated and whether a real account was used. If authorized to run a live comparison, check the first number against the original source. For changes to `SKILL.md`, try the instructions in a fresh session and record what the assistant actually did. Keep real credentials and account identifiers out of the transcript.
 
-After a change to `assets/page.html` or `oadlib/sheets.py`, run `python docs/try/build.py`. It rebuilds the [try-it page](docs/try), which reads a pasted sheet in the browser. `tests/test_try.py` checks that it gives the same answers as the skill.
+After changing `assets/page.html`, `assets/share.html`, `assets/skill.js`, translations, sheet rules or [the try page](docs/try), run `python docs/try/build.py`. The parity tests compare selected spreadsheet fixtures across Python and JavaScript. They require Node.js.
 
-Changes to `SKILL.md` need a test with a fresh AI session that gets nothing but the link. Note what it said, how long the first real number took, and where it got stuck.
+### Change the optional server
 
-## Run the always-on edition from source
+Public sources live in `board/public.py` and `board/spec.py`. Request parsing lives in `board/planner.py`. Keep the source, metric and units exact and show missing data explicitly. For language changes, check `board/locales/*.json`, `board/i18n.py` and the Studio language selector.
 
-You need [uv](https://docs.astral.sh/uv/). It installs Python for you.
+Use a new `OPEN_AGENT_DASHBOARD_HOME` and free `OPEN_AGENT_DASHBOARD_PORT` when testing manually. If set, point `OPEN_AGENT_DASHBOARD_KEY_HOME` at a separate test directory. Do not reuse your working dashboards or private account grants.
+
+## Run the checks
+
+From a checkout with [uv](https://docs.astral.sh/uv/) and Node.js 22+ available, run these checks before generating preview files.
 
 ```sh
-git clone https://github.com/lslabs-studio/open-agent-dashboard.git
-cd open-agent-dashboard
-uv run --frozen preview.py
-uv run --frozen python -m unittest discover -s tests -t .
+uv sync --locked
+uvx ruff@0.17.6 check --ignore-noqa .
+uv run --no-sync python -m unittest discover -s tests -t .
+uv run --no-sync preview.py
+uv build
+python scripts/pack_skill.py OpenAgentDashboard-Skill.zip
 ```
 
-`preview.py` builds the offline pages that some tests open. The unit tests never use the network and take about a minute. On Windows, run them from PowerShell. Git Bash can make one test fail with `WinError 87`.
+The unit suite generates its own fixtures. It exercises local HTTP, SQLite and MCP and uses simulated upstream responses. The ZIP command requires a new output filename. CI also installs the wheel into an isolated environment and runs `python -I tests/installed_server.py`. See the [workflow](.github/workflows/ci.yml) for OS and version coverage.
 
-Use a separate data folder and port while developing, so you do not touch your own dashboards:
+### Browser checks
+
+Set `OAD_BROWSER_TESTS=1` in the test shell (`$env:OAD_BROWSER_TESTS = "1"` in PowerShell or `export OAD_BROWSER_TESTS=1` in a POSIX shell). The tests use headless Chromium and isolated profiles.
 
 ```sh
-export OPEN_AGENT_DASHBOARD_HOME=/tmp/oad OPEN_AGENT_DASHBOARD_PORT=8799
-sh start.sh
+uv run --frozen --with playwright==1.66.1 playwright install chromium
+uv run --frozen --with playwright==1.66.1 python -m unittest tests.dashboard_browser tests.onboarding_browser tests.test_skill_render_browser
 ```
 
-```powershell
-$env:OPEN_AGENT_DASHBOARD_HOME = "$env:TEMP\oad"; $env:OPEN_AGENT_DASHBOARD_PORT = "8799"
-uv run --frozen open_agent_dashboard.py welcome
-```
+[tests/journeys.py](tests/journeys.py) is a separate **opt-in** exercise against public services. It can consume quota and produce screenshots. Private integrations also require the owner's explicit permission. See [validation history](docs/VALIDATION.md) and [security and backups](SECURITY.md).
 
-Browser tests and the first-visit check need Playwright:
-
-```sh
-uv run --frozen --with playwright playwright install chromium
-uv run --frozen --with playwright python -m unittest tests.dashboard_browser tests.onboarding_browser
-uv run --frozen --with playwright python tests/journeys.py
-```
-
-## Other good first changes
-
-| You want to | Start here |
-| --- | --- |
-| Add a source to the always-on edition | `board/public.py` reads it. `board/spec.py` names it (`NAMES`, `BUILTIN`, `PUBLIC`, `SETTLED`). Add a case to `tests/test_public.py`. |
-| Understand more ways of asking | The word lists in `board/planner.py`. Add the sentence to `tests/test_planner.py`. |
-| Fix or add a language | `board/locales/*.json` for setup pages and messages, `skills/dashboard/assets/studio/locale.js` for dashboards. A new language also goes in `LANGUAGES` in `board/i18n.py`. |
-| Add a panel set or layout | `skills/dashboard/assets/studio/templates.json`, then the [frontend guide](docs/FRONTEND.md). |
-
-## Rules that keep people safe
-
-- Never replace a metric with a similar one. If it is not supported, say so and list what is.
-- Never show invented or estimated numbers. A missing day stays missing.
-- Consent, broad mailbox access and possible costs are stated where the owner decides.
-- A view link must never lead to setup. Setup links stay single-use.
-- Do not claim that an integration works until someone has tried it with a real account.
-- Keep credentials, setup links and personal paths out of issues, tests and screenshots.
-
-Your contribution is shared under the project's [MIT license](LICENSE).
-
-Found a security problem? Open an issue that only says so, without details. A maintainer will arrange a private channel.
+Contributions are shared under the [MIT license](LICENSE).

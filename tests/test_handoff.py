@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from board import connectors
 from board.core import Problem
+from tests import assert_report_get
 from tests.test_core import blueprint
 from tests.test_server import ServerTest as _Server
 
@@ -46,7 +47,6 @@ class HandoffTest(unittest.TestCase):
         import threading
         import time
         from datetime import datetime, timedelta
-        from unittest.mock import patch
 
         from board.httpd import work
 
@@ -61,7 +61,9 @@ class HandoffTest(unittest.TestCase):
         self.r.bind_report(sid, "fake")
         rows = []
 
-        def answer(*args, **kwargs):
+        def answer(request, timeout):
+            assert_report_get(self, request, timeout, "fake")
+            self.assertEqual(request.full_url, "https://api.github.com/repos/team/reports/contents/relay/social.json")
             return io.BytesIO(json.dumps({"rows": list(rows)}).encode())
 
         stop = threading.Event()

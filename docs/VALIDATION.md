@@ -1,6 +1,10 @@
 # OpenAgent Dashboard 本機驗收
 
-## 第一次使用的體驗（v0.6.0 之後，尚未發布）
+## 目前的驗證範圍（Skill 1.0.1、常駐版 0.6.1 未發布候選版）
+
+[自動測試流程](../.github/workflows/ci.yml)使用離線資料與本機 HTTP。Skill 的來源範例、試算表對照、分享圖與四語瀏覽器測試用來核對指定輸入和輸出。常駐版以獨立環境安裝 wheel，驗證示範看板與停止服務。這些測試不代表所有來源都已在實帳或各平台完整驗收。下列舊版紀錄只描述當時的版本與測試條件。
+
+## 2026-12-28 初次使用紀錄（v0.6.0 之後的開發版）
 
 2026-12-28 在一台 Windows 11 電腦上測試。以下分成三類，請分開看待。
 
@@ -27,13 +31,15 @@
 
 重跑方式，需要網路和 Playwright：
 
+下面的重現指令會連到外部公開 API，僅供明確選擇線上驗收時使用。一般迴歸測試不必執行。
+
 ```sh
 git worktree add ../oad-v0.6.0 v0.6.0
 (cd ../oad-v0.6.0 && uv sync --frozen)
 uv run --frozen --with playwright python tests/journeys.py --app ../oad-v0.6.0 --app . --out journeys.json --shots shots
 ```
 
-GitHub 每小時只提供 60 次免登入讀取，短時間重跑多次會讀不到 GitHub 的數字。
+未登入的 GitHub 讀取有流量限制，短時間重跑多次可能讀不到數字。
 
 ### 真實功能驗證
 
@@ -185,17 +191,18 @@ Google 登入、Gmail、Muse、Dots、Grok Bot 和 Telegram 使用模擬回應�
 在專案目錄使用下列 PowerShell 指令。第一組自動測試使用臨時資料及模擬上游，包含真實本機 HTTP、SQLite 與 MCP stdio。後兩組各等候一次實際排程，約一到兩分鐘。這些測試會清理測試服務。匿名 GitHub 實測獨立執行，不包含在固定測試套件中。
 
 ```powershell
-uv sync --frozen
-.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+uv sync --locked
+uvx ruff@0.17.6 check --ignore-noqa .
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -q
 .\.venv\Scripts\python.exe -m tests.scheduled_smoke -v
 .\.venv\Scripts\python.exe -m tests.personal_smoke -v
 ```
 
-另可執行看板與建板流程的瀏覽器測試。以下的 `python` 指已具備 Playwright 和 Chromium 的測試環境，`onboarding_browser.py` 另用專案的 `.venv` 啟動本機後端。可透過 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定測試瀏覽器。一般使用者無需安裝 Playwright。
+另可執行看板與建板流程的瀏覽器測試。以下的 `python` 指已具備 Playwright 和 Chromium 的測試環境，`onboarding_browser.py` 用同一個 Python 啟動本機後端，以模擬回應代替上游。可透過 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定測試瀏覽器。一般使用者無需安裝 Playwright。
 
 ```powershell
-python tests/dashboard_browser.py -q
-python tests/onboarding_browser.py -v
+$env:OAD_BROWSER_TESTS = "1"
+python -m unittest tests.dashboard_browser tests.onboarding_browser tests.test_skill_render_browser
 ```
 
 ## 尚待本人授權後驗收

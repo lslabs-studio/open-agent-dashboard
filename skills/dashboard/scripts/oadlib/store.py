@@ -94,7 +94,15 @@ def page(item):
     return pages() / (item["slug"] + ".html")
 
 
+def auxiliary(slug):
+    """Older dashboards may already own an example or sharing page's usual filename."""
+    alternate = pages() / (slug + ".view.html")  # A board slug cannot contain a dot.
+    if alternate.exists() or (home() / "boards" / (slug + ".json")).exists():
+        return alternate
+    return pages() / (slug + ".html")
+
+
 def remove(item):
-    for path in (home() / "boards" / (item["slug"] + ".json"), home() / "data" / (item["slug"] + ".json"), page(item), pages() / (item["slug"] + "-share.html")):
+    for path in (home() / "boards" / (item["slug"] + ".json"), home() / "data" / (item["slug"] + ".json"), page(item), auxiliary(item["slug"] + "-share")):
         if path.exists():
             path.unlink()

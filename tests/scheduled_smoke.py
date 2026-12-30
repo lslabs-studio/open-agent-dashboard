@@ -35,10 +35,10 @@ def now():
 
 
 def log(event, **data):
-    print(
-        json.dumps({"time": now().isoformat(timespec="seconds"), "event": event, **data}),
-        flush=True,
-    )
+    record = {"time": now().isoformat(timespec="seconds"), "event": event, **data}
+    json.dump(record, sys.stdout)
+    sys.stdout.write("\n")
+    sys.stdout.flush()
 
 
 async def create_plan(env):

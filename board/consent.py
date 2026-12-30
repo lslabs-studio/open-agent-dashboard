@@ -334,6 +334,36 @@ def _delete(request, bid, form):
     return request.redirect("/home")
 
 
+def _source_form(request, board, form, view):
+    """Check the selected board and provider before binding any credentials."""
+    relay = request.r
+    bid = board["id"]
+    action = form["action"]
+    if action == "pair":
+        check_keys(form, "action url token")
+        automation.pair(relay, bid, _credentials(dict(form, provider="local")))
+    elif action == "reuse":
+        check_keys(form, "action")
+        automation.reuse(relay, bid)
+    elif action == "unbind":
+        check_keys(form, "action source_id")
+        relay.unbind(_role(relay, board, form.get("source_id"))["source_id"])
+    elif action == "bind":
+        role = _role(relay, board, form.get("source_id"))
+        credentials = _credentials(form)
+        sid, provider = role["source_id"], credentials["provider"]
+        preferred = role["preferred"].lower()
+        if provider in _METERED and preferred and provider not in preferred:
+            raise Problem("請使用指定的 Agent。")
+        if provider == "perplexity":
+            return _authorize(request, bid, sid)
+        automation.bind(relay, sid, credentials, multi=form.get("multi") == "yes")
+        view = (sid, None)
+    else:
+        raise Problem("請選擇設定頁提供的操作。")
+    return request.redirect(_after(relay, bid, action, view))
+
+
 def _submit(request, board, form, view):
     relay = request.r
     bid = board["id"]
@@ -359,26 +389,8 @@ def _submit(request, board, form, view):
     elif action == "extend":
         check_keys(form, "action add_goal")
         automation.control(relay, bid, "revise", {"add_goal": form.get("add_goal")})
-    elif action == "pair":
-        check_keys(form, "action url token")
-        automation.pair(relay, bid, _credentials(dict(form, provider="local")))
-    elif action == "reuse":
-        check_keys(form, "action")
-        automation.reuse(relay, bid)
-    elif action == "unbind":
-        check_keys(form, "action source_id")
-        relay.unbind(_role(relay, board, form.get("source_id"))["source_id"])
-    elif action == "bind":
-        role = _role(relay, board, form.get("source_id"))
-        credentials = _credentials(form)
-        sid, provider = role["source_id"], credentials["provider"]
-        preferred = role["preferred"].lower()
-        if provider in _METERED and preferred and provider not in preferred:
-            raise Problem("請使用指定的 Agent。")
-        if provider == "perplexity":
-            return _authorize(request, bid, sid)
-        automation.bind(relay, sid, credentials, multi=form.get("multi") == "yes")
-        view = (sid, None)
+    elif action in ("pair", "reuse", "unbind", "bind"):
+        return _source_form(request, board, form, view)
     else:
         raise Problem("請選擇設定頁提供的操作。")
     return request.redirect(_after(relay, bid, action, view))
@@ -395,6 +407,20 @@ def _after(relay, bid, action, view):
     if action == "extend":
         return _next(relay, bid)
     return _next(relay, bid, step)
+
+
+def _layout(request, endpoint, bid):
+    if not request.post:
+        return request.send(onboarding.layout_editor(endpoint, request.r.read(bid)))
+    request.retry = partial(setup_url, request.r, bid, "done")
+    data = request.data(True)
+    if data != {"action": "cancel"}:
+        check_keys(data, "action layout")
+        if data.get("action") != "layout":
+            raise Problem("此頁僅能編輯看板版面。")
+        style = layouts.parse_form(data.get("layout"))
+        automation.control(request.r, bid, "revise", {"layout": style})
+    return request.redirect(request.retry())
 
 
 def form(request, kind, ticket):
@@ -418,18 +444,7 @@ def form(request, kind, ticket):
     if kind == "welcome":
         return _welcome(request, endpoint)
     if kind == "layout":
-        if not request.post:
-            return request.send(onboarding.layout_editor(endpoint, request.r.read(value)))
-        request.retry = partial(setup_url, request.r, value, "done")
-        data = request.data(True)
-        if data == {"action": "cancel"}:
-            return request.redirect(request.retry())
-        check_keys(data, "action layout")
-        if data.get("action") != "layout":
-            raise Problem("此頁僅能編輯看板版面。")
-        style = layouts.parse_form(data.get("layout"))
-        automation.control(request.r, value, "revise", {"layout": style})
-        return request.redirect(request.retry())
+        return _layout(request, endpoint, value)
     value, request.grant = value
     board = request.r.read(value)
     if board["demo"] or not board.get("automation"):

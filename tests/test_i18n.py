@@ -104,12 +104,17 @@ class Translation(unittest.TestCase):
     def test_dashboard_scripts_only_use_listed_messages(self):
         listed, missing = dashboard_messages(), []
         for file in sorted((ROOT / "skills/dashboard/assets/studio").glob("*.js")):
-            for literal in re.findall(r"\btx\('((?:[^'\\]|\\.)+)'", file.read_text("utf-8")):
-                if HAN.search(literal) and literal not in listed:
-                    missing.append(f"{file.name} {literal}")
-            for template in re.findall(r"\btx`([^`]+)`", file.read_text("utf-8")):
-                if re.sub(r"\$\{[^}]*\}", "{}", template) not in listed:
-                    missing.append(f"{file.name} {template}")
+            script = file.read_text("utf-8")
+            missing.extend(
+                f"{file.name} {literal}"
+                for literal in re.findall(r"\btx\('((?:[^'\\]|\\.)+)'", script)
+                if HAN.search(literal) and literal not in listed
+            )
+            missing.extend(
+                f"{file.name} {template}"
+                for template in re.findall(r"\btx`([^`]+)`", script)
+                if re.sub(r"\$\{[^}]*\}", "{}", template) not in listed
+            )
         self.assertEqual(missing, [], "Add these to skills/dashboard/assets/studio/locale.js")
 
     def test_menu_wins_then_browser_then_source(self):

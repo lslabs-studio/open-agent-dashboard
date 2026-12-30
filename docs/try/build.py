@@ -9,11 +9,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-SKILL = HERE.parents[1] / "skills" / "dashboard"
-sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/dashboard/scripts"))
 
-from oadlib import REPO, sheets
+from oadlib import REPO, page, sheets
+from oadlib.store import SKILL
+
+HERE = Path(__file__).resolve().parent
 
 
 def words():
@@ -25,8 +26,8 @@ def words():
 
 def sentences():
     """The English sentences of page.html, with {0} and {1} where the numbers and names go."""
-    page = (SKILL / "assets" / "page.html").read_text(encoding="utf-8")
-    table = page[page.index("const T={"):page.index("// Any other language:")]
+    text = page.template()
+    table = text[text.index("const T={"):text.index("// Any other language:")]
     script = table + ";console.log(JSON.stringify(Object.fromEntries(Object.entries(T.en).map(([k,v])=>[k,typeof v==='function'?v('{0}','{1}','{2}'):v]))))"
     done = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
     return {**json.loads(done.stdout), "invite": "Read {0} and set it up for me. I want one page that shows: {1}. Walk me through it one step at a time.",
@@ -34,7 +35,7 @@ def sentences():
 
 
 def build():
-    parts = {"WORDS": words(), "PAGE": (SKILL / "assets" / "page.html").read_text(encoding="utf-8"), "REPO": REPO}
+    parts = {"WORDS": words(), "PAGE": page.template(), "REPO": REPO}
     text = (HERE / "template.html").read_text(encoding="utf-8")
     text = text.replace("/*SHEET*/", (HERE / "sheet.js").read_text(encoding="utf-8").strip())
     return re.sub(r"/\*(WORDS|PAGE|REPO)\*/null", lambda m: json.dumps(parts[m[1]], ensure_ascii=False).replace("<", "\\u003c"), text)

@@ -27,11 +27,11 @@ feed "My shop" "Shopify" rows.json --lang en
 - Copy numbers exactly. Read a few back to the person to confirm, above all from a screenshot.
 - Sending the same day again corrects it. Older days stay.
 
-Only you can fetch these again. For daily updates, offer to create a scheduled task in your own app (Claude Code and Codex both have them) with a prompt like: "Read yesterday's Shopify orders and revenue with the Shopify connector, then run `<python> <full path>/oad.py feed "My shop" "Shopify" <file>` with them. If the numbers cannot be read, stop and say so."
+The dashboard cannot refresh this feed by itself. Send new rows when needed. If the person's authorized assistant supports scheduled tasks, ask before setting one up. It should read the intended day's numbers through the connector, run `<python> <full path>/oad.py feed "My shop" "Shopify" <file>` and report any missing data.
 
 ## Another assistant keeps a sheet: Muse, Grok, Dots and others
 
-These assistants can often see accounts you cannot, such as Instagram or X, because the person is signed in there. No key has to change hands. The assistant keeps a sheet, and the dashboard reads it.
+If another authorized assistant can read those accounts and update a sheet, the dashboard can read the resulting file without requiring a second account login.
 
 1. Make a Google Sheet, or a CSV in a folder that syncs to this computer, with a header such as `Date,Views,Followers`.
 2. Give the person this text for their assistant, with the names filled in:
@@ -44,6 +44,6 @@ A sheet can only be read by link if it is shared with "Anyone with the link". Te
 
 ## Shopify, Etsy, Instagram and others without a simple key
 
-- **Shopify** no longer hands out a key that can be copied. Use a Shopify connector if you have one. Otherwise: Orders, Export, CSV, then `csv file=... date="Created at" columns=Total`. It does not update by itself.
-- **Instagram, Facebook, TikTok, X, LinkedIn** need a developer account to read insights. Use an assistant with a sheet as above, or the app's own export.
+- **Shopify**. Use a connector or export orders to CSV. Check the column names and use `csv file=... date="Created at" columns=Total` if they match. A downloaded export needs to be replaced for future updates.
+- **Instagram, Facebook, TikTok, X, LinkedIn**. Check which insights the account can access. Use an assistant with a sheet as above or the app's own export.
 - **Banks**: only ever a downloaded CSV. Never ask for a bank login.

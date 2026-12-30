@@ -10,7 +10,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import i18n
+from . import __version__, i18n, keys
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,27 +38,27 @@ def port():
 
 
 def settings():
-    file = home() / "settings.env"
-    if not file.exists():
-        return
-    for row in file.read_text(encoding="utf-8-sig").splitlines():
+    folder = home()
+    manual = folder / "settings.env"
+    rows = manual.read_text(encoding="utf-8-sig").splitlines() if manual.is_file() else []
+    rows.extend(keys.private_file(folder, "google.env").splitlines())
+    for row in rows:
         key, sep, val = row.strip().partition("=")
         if sep and key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_TOKEN"):
             os.environ.setdefault(key, val.strip())
 
 
 def save_google(folder, client_id, client_secret):
-    """Keep the owner's Google client beside the other local keys, then use it now."""
+    """Keep UI settings out of the owner's manually maintained settings.env."""
     values = {"GOOGLE_CLIENT_ID": client_id, "GOOGLE_CLIENT_SECRET": client_secret}
-    file = folder / "settings.env"
-    rows = file.read_text(encoding="utf-8-sig").splitlines() if file.exists() else []
-    rows = [row for row in rows if row.strip().partition("=")[0] not in values]
-    rows += [key + "=" + value for key, value in values.items()]
-    draft = folder / "settings.env.new"
-    with os.fdopen(os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as out:
-        out.write("\n".join(rows) + "\n")
-    draft.replace(file)
+    content = "\n".join(key + "=" + value for key, value in values.items())
+    if keys.private_file(folder, "google.env", lambda: content) != content:
+        raise RuntimeError("A Google client is already configured.")
     os.environ.update(values)
+
+
+def admin_token():
+    return env("TOKEN", "").strip() or keys.private_file(home(), "admin.token")
 
 
 def api(path, payload=None):
@@ -68,9 +68,7 @@ def api(path, payload=None):
             _windows_connect(conn)
         headers = {"Content-Type": "application/json", "Accept-Language": i18n.system()}
         if path != "/health":
-            token = (
-                env("TOKEN", "").strip() or (home() / "admin.token").read_text().strip()
-            )
+            token = admin_token()
             headers["Authorization"] = "Bearer " + token
         conn.request(
             "GET" if payload is None else "POST",
@@ -117,14 +115,19 @@ def healthy():
 
 
 def _check_version():
-    if api("/api/catalog").get("version") != "0.6.0":
+    if api("/api/catalog").get("version") != __version__:
         raise RuntimeError("本機有其他版本的 OpenAgent Dashboard 正在執行。請先由原版本停止服務。")
 
 
 def ensure_running():
     if healthy():
         return _check_version()
-    home().mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Resolve both paths before leaving the caller's working directory. On
+    # Windows a detached interpreter would otherwise keep that directory open.
+    profile = home()
+    profile.mkdir(mode=0o700, parents=True, exist_ok=True)
+    service_env = dict(os.environ, OPEN_AGENT_DASHBOARD_HOME=str(profile),
+                       OPEN_AGENT_DASHBOARD_KEY_HOME=str(keys.directory(profile)))
     flags = (
         {"start_new_session": True}
         if os.name != "nt"
@@ -137,7 +140,8 @@ def ensure_running():
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         close_fds=True,
-        env={**os.environ, "OPEN_AGENT_DASHBOARD_HOME": str(home())},
+        cwd=ROOT,
+        env=service_env,
         **flags,
     )
     threading.Thread(target=proc.wait, daemon=True).start()

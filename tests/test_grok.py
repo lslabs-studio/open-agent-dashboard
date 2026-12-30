@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from board import connectors, grok
 from board.spec import Problem
+from tests import assert_report_get
 
 BASE = "https://api.github.com/repos/team/private"
 GRANT = {"provider": "grok", "repo": "team/private", "read_token": "test-grant", "allow_cost": True}
@@ -52,9 +53,7 @@ class GrokBotTest(unittest.TestCase):
         self.wire = self.enterContext(patch.object(connectors._HTTP, "open", side_effect=self.respond))
 
     def respond(self, request, timeout):
-        self.assertEqual(request.get_method(), "GET")
-        self.assertEqual(request.get_header("Authorization"), "Bearer " + GRANT["read_token"])
-        self.assertIsNone(request.data)
+        assert_report_get(self, request, timeout, GRANT["read_token"])
         if request.full_url == BASE:
             data = self.metadata
         elif request.full_url == BASE + "/contents":

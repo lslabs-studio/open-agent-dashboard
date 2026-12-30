@@ -29,25 +29,38 @@ from oadlib import (
     demo,
     page,
     recipes,
+    say,
     schedule,
     secrets,
     store,
     work,
 )
 
-EFFORT = {"none": "works right now", "signed-in": "uses a sign-in already on this computer", "file": "a file or sheet link",
+EFFORT = {"none": "no key required", "signed-in": "uses a sign-in already on this computer", "file": "a file or sheet link",
           "key": "one read-only key to copy", "google": "a Google key file, or an existing connector"}
 ORDER = list(EFFORT)
 # Asked for often, and without an easy key. Say so at once instead of letting anybody hunt for one.
 HARD = {
     ("shopify", "etsy", "amazon", "notion", "square"): "Shops and apps like Shopify, Etsy, Square or Notion: look for a connector you already have and use feed, or let them export a file and use csv.",
     ("instagram", "ig", "facebook", "tiktok", "threads", "linkedin", "twitter", "x", "小紅書", "抖音", "臉書"):
-        "Instagram, Facebook, TikTok, Threads, X, LinkedIn: insights need a developer account, so there is no simple key. See references/other-ways.md for what does work, and tell them plainly.",
+        "Instagram, Facebook, TikTok, Threads, X, LinkedIn: API access may require a developer account. Try an authorized connector or export. See references/other-ways.md.",
 }
 
 
-def say(*lines):
-    print("\n".join(str(line) for line in lines))
+def _input_json(source):
+    """Use UTF-8 for files and pipes even when the local console uses a legacy encoding."""
+    try:
+        if source != "-":
+            raw = Path(source).expanduser().read_text(encoding="utf-8-sig")
+        elif sys.stdin is None:
+            raise Oops("No standard input is available. Give the path to a JSON file.")
+        elif hasattr(sys.stdin, "buffer"):
+            raw = sys.stdin.buffer.read().decode("utf-8-sig")
+        else:
+            raw = sys.stdin.read().removeprefix("\ufeff")
+    except (UnicodeError, OSError):
+        raise Oops("Could not read the JSON input. Check the file path and use UTF-8.") from None
+    return work.as_text(raw)
 
 
 def pairs(items):
@@ -103,8 +116,8 @@ def report(board, cards, problems=()):
 
 # --- Commands ----------------------------------------------------------------------------
 
-def start(args):
-    say(f"OpenAgent Dashboard {VERSION} on {platform.system()}, Python {platform.python_version()}. Ready, nothing to install.")
+def start():
+    say(f"OpenAgent Dashboard {VERSION} on {platform.system()}, Python {platform.python_version()}. Ready for local files and public sources.")
     found = store.boards()
     if found:
         say("Dashboards here: " + ", ".join(f"{b['title']} ({', '.join(e['name'] for e in b['sources'])})" for b in found),
@@ -140,7 +153,7 @@ def sources(args):
         say("No built-in source matches. If you searched in another language than English, search again with English words. Otherwise three ways on, best first:",
             "  1. You already have a connector for it: read the numbers yourself and use feed.",
             "  2. It can export a file: use csv.",
-            "  3. It has an API: write a source file, see references/new-source.md. It takes a few minutes.",
+            "  3. For a supported API, follow references/new-source.md to write a source file.",
             "If they do not know what they want, ask what they already write down or look up often: weight, spending, an exchange rate, a channel, a project.")
         return
     for _, _, name, item in sorted(found, key=lambda f: f[:3]):
@@ -152,7 +165,12 @@ def sources(args):
 
 def guide(args):
     item = recipes.get(args.source)
-    say(f"{item['name']}: {item['about']}.", f"Contacts only: {', '.join(item['hosts']) or 'nothing, it reads this computer'}")
+    hosts = list(item["hosts"])
+    if item.get("adapter") in ("csv", "website"):
+        hosts.append("the public HTTPS host you give")
+    if (item.get("auth") or {}).get("type") == "google":
+        hosts.append("oauth2.googleapis.com")
+    say(f"{item['name']}: {item['about']}.", f"Contacts only: {', '.join(hosts) or 'nothing, it reads this computer'}")
     for key, spec in (item.get("params") or {}).items():
         say(f"Setting {key}{' (optional)' if spec.get('optional') or 'default' in spec else ''}: {spec['ask']} Example: {spec.get('example', '')}")
     say("Numbers: " + (", ".join(f"{k} ({m['label']})" for k, m in item["metrics"].items()) or "every number column in the file"))
@@ -162,13 +180,23 @@ def guide(args):
     if not auth:
         say("No sign-in. Next: add \"<dashboard name>\" " + args.source + " " + " ".join(f"{k}=..." for k in item.get("params") or {}))
         return
-    say(f"It can: {auth['can']}.", f"It cannot: {auth['cannot']}")
+    say("Check the actual permissions at the service. With the recommended settings:",
+        f"It can: {auth['can']}.", f"Limits: {auth['cannot']}")
     if item["custom"]:
         say(f"This source was added on this computer, not by the project. The key would go to {', '.join(item['hosts'])}. "
             "Check in the service's own documentation that this is its address, and tell them before they copy anything.")
     if auth["type"] == "gh":
         return
     name = work.key_name("google" if auth["type"] == "google" else item["id"], args.account)
+    if os.name != "nt" and os.environ.get("OAD_KEYS") == "file":
+        say("Warning: OAD_KEYS=file stores keys in an unencrypted file.")
+    if auth["type"] == "google":
+        say('Google service accounts need the optional cryptography package. See references/google.md.')
+    try:
+        secrets.check_storage(name)
+    except Oops as error:
+        say(f"Do not copy a key yet. {error}")
+        return
     if secrets.read(name):
         say("Already connected. Next: choices or add.")
         return
@@ -198,24 +226,38 @@ def connect(args):
         text = secrets.copied()
     else:
         raise Oops("Say where the key is: --copied (their clipboard), --file PATH or --env NAME. Never put the key itself in a command.")
-    where, tested, secret = work.connect(item, text, args.account, clear=args.copied)
-    say(f"{item['name']} is connected. The key {'worked and ' if tested else ''}is stored {where}."
-        + (" The clipboard was cleared." if args.copied else ""))
-    if auth["type"] == "google" and secret["type"] == "service_account":
-        say(f"It can only see sites that invited: {secret['client_email']}")
-    if item.get("choices"):
-        choices(args)
+    try:
+        where, tested, found, email = work.connect(item, text, args.account)
+    except Oops:
+        if args.copied:
+            say("The clipboard was left unchanged. If it contains a key, clear it yourself.")
+        raise
+    say(f"{item['name']}: the key {'worked and ' if tested else ''}is stored {where}.")
+    if args.copied:
+        say("The clipboard was cleared." if secrets.clear_clipboard(text) else
+            "The clipboard changed or could not be cleared. If it contains a key, clear it yourself.")
+    if email:
+        say(f"Grant the minimum read access to the intended site or property for {email}.")
+    if found is not None:
+        _show_choices(item, found)
     if not tested:
         say("It will be tried for real when you run add.")
 
 
 def choices(args):
     item = recipes.get(args.source)
-    found = recipes.choices(item, work.headers(item, args.account))
+    if not item.get("choices"):
+        raise Oops(f"{item['name']} does not list account choices. Check the settings with: guide {item['id']}")
+    _show_choices(item, recipes.choices(item, work.headers(item, args.account)))
+
+
+def _show_choices(item, found):
     if not found:
-        say("This login sees nothing yet. It may still need to be invited, see: guide " + args.source)
+        say("This login returned no choices. Check access with: guide " + item["id"])
     for value, label in found[:40]:
         say(f"  {item['choices']['param']}={value}" + (f"  ({label})" if label != value else ""))
+    if len(found) > 40:
+        say("Showing the first 40. For other sites, find the identifier at the provider.")
 
 
 def _open_board(title, lang):
@@ -223,11 +265,20 @@ def _open_board(title, lang):
     for item in found:
         if slug == store.slug(item["title"]):
             return item
-    while slug in {b["slug"] for b in found}:  # A renamed dashboard still uses that file name.
+    reserved = {b["slug"] for b in found} | {f"example-{kind}" for kind in demo.KINDS}
+    while slug in reserved or slug.endswith("-share") or store.page({"slug": slug}).exists() or store.auxiliary(slug + "-share").exists():
         number += 1
         slug = f"{store.slug(title)}-{number}"
     return {"title": title.strip(), "slug": slug, "question": "", "lang": page.language(lang), "look": "today", "window": 7,
             "alert": None, "sources": [], "created": datetime.now().astimezone().isoformat(timespec="seconds")}
+
+
+def _available_name(base, taken):
+    number, candidate = 1, base
+    while candidate in taken:
+        number += 1
+        candidate = f"{base} {number}"
+    return candidate
 
 
 def _entry(board, source, name):
@@ -235,10 +286,8 @@ def _entry(board, source, name):
     number = 1
     while f"{source}-{number}" in taken:
         number += 1
-    if not name:
-        name = "Source"
-    same = [e["name"] for e in board["sources"] if e["source"] == source]
-    return f"{source}-{number}", name if name not in same else f"{name} {same.count(name) + 1}"
+    same = {e["name"] for e in board["sources"] if e["source"] == source}
+    return f"{source}-{number}", _available_name(name or "Source", same)
 
 
 def _check(units, goods):
@@ -248,12 +297,32 @@ def _check(units, goods):
         raise Oops("good is up (more is better), down (less is better) or none (no colour).")
 
 
+def _check_unit(source, metric):
+    if source == "stripe" and metric == "revenue":
+        raise Oops("Stripe revenue uses the payment currency. Add a source with currency=USD (or another currency) "
+                   "instead of changing the unit. This dashboard does not convert money.")
+
+
+def _preview(fresh, wanted, known, kinds, units):
+    for key in wanted:
+        values = sorted(fresh["days"].get(key, {}).items())
+        kind = {"sum": "days are added up", "level": "latest counts", "avg": "averaged"}[kinds.get(key, known[key]["kind"])]
+        unit = units.get(key) or fresh["unit"].get(key) or known[key].get("unit") or "none"
+        say(f"{known[key]['label']} ({key}; {kind}; unit: {unit}): {len(values)} days" + (f", {values[0][0]} to {values[-1][0]}. Latest: "
+            + ", ".join(f"{d} {v:,}" for d, v in values[-3:]) if values else ", starts at the next refresh"))
+    for note in fresh["notes"]:
+        say(f"Tell them: {note}")
+    say("Nothing was saved.")
+
+
 def add(args):
     item = recipes.get(args.source)
     params = recipes.clean_params(item, pairs(args.settings))
     if item["id"] == "csv" and not params["file"].startswith("http"):
         params["file"] = str(Path(params["file"]).expanduser().resolve())
     fresh = work.fetch(item, params, args.account)
+    if item["id"] == "stripe" and fresh["unit"].get("revenue"):
+        params["currency"] = fresh["unit"]["revenue"].removeprefix("currency:")
     known = work.fields(item, fresh)
     def short(key):
         """Accept the column title as well as the short name."""
@@ -269,13 +338,10 @@ def add(args):
     if set(kinds.values()) - set(recipes.KINDS):
         raise Oops("kind is sum (add days up), level (latest counts) or avg.")
     _check(units, goods)
+    for key in units:
+        _check_unit(item["id"], key)
     if args.dry_run:
-        for key in wanted:
-            values = sorted(fresh["days"].get(key, {}).items())
-            kind = {"sum": "days are added up", "level": "latest counts", "avg": "averaged"}[kinds.get(key, known[key]["kind"])]
-            say(f"{known[key]['label']} ({key}; {kind}; unit: {units.get(key) or fresh['unit'].get(key) or known[key].get('unit') or 'none'}): {len(values)} days" + (f", {values[0][0]} to {values[-1][0]}. Latest: "
-                + ", ".join(f"{d} {v:,}" for d, v in values[-3:]) if values else ", starts at the next refresh"))
-        say("Nothing was saved.")
+        _preview(fresh, wanted, known, kinds, units)
         return
     board = _open_board(args.board, args.lang)
     subject = next((params[k] for k in params if params[k]), "") if item.get("params") and item["id"] != "csv" else ""
@@ -284,8 +350,10 @@ def add(args):
     subject = re.sub(r"^https?://(www\.)?(youtube\.com/)?", "", subject).rstrip("/")
     if item.get("called"):
         subject = page.word(item["name"], board["lang"])
-    ident, name = _entry(board, item["id"], args.name or fresh.get("called") or page.word(item["name"], board["lang"]))
+    given_name = args.name or fresh.get("called")
+    ident, name = _entry(board, item["id"], given_name or page.word(item["name"], board["lang"]))
     board["sources"].append({"id": ident, "source": item["id"], "name": name, "about": subject, "params": params, "metrics": wanted,
+                             "auto_name": not given_name,
                              "labels": labels, "override": {k: {name: given[k] for name, given in (("kind", kinds), ("unit", units), ("good", goods)) if k in given} for k in {*kinds, *units, *goods}},
                              **({"account": args.account} if args.account else {})})
     _finish(board, ident, work.merge(None, fresh), args)
@@ -319,8 +387,7 @@ def translate(args):
     if not tag or page.language(tag) in page.LANGUAGES and tag.partition("-")[0] in ("en", "zh", "ja"):
         raise Oops("Built in: en, zh-TW, zh-CN, ja. For any other language give its code, for example ko, es, pt-BR or ar.")
     if args.json:
-        raw = sys.stdin.read() if args.json == "-" else Path(args.json).expanduser().read_text(encoding="utf-8-sig")
-        page.save_words(tag, work.as_text(raw))
+        page.save_words(tag, _input_json(args.json))
         say(f"Saved. Next: change \"<dashboard>\" --lang {tag}")
         return
     known = page.own_words(tag) or {"names": {}}
@@ -330,15 +397,19 @@ def translate(args):
             if entry["source"] != "agent":
                 item = recipes.get(entry["source"])
                 names.update(dict.fromkeys([item["name"], *(item["metrics"][m]["label"] for m in entry["metrics"] if m in item["metrics"])]))
-    say(f"Translate the values into {tag} the way a person there would say it, short and plain. Keep {{0}} and {{1}}; move them where the grammar wants them. "
+    pending = {k: v for k, v in page.english().items() if k not in known}
+    pending["names"] = {n: "" for n in names if n not in known["names"]}
+    if args.studio:
+        pending["studio"] = {k: v for k, v in page.studio_english().items() if k not in known.get("studio", {})}
+        say("Keep every {} in Studio labels. Leave a Studio value blank to keep its English text.")
+    say(f"Translate the values into {tag} the way a person there would say it, short and plain. Keep {{0}} and {{1}} wherever the grammar needs them. "
         "Pick wording that fits any number, so that plurals never look wrong. Names like GitHub, Claude and ChatGPT stay. Save it as a file, then: "
         f"translate {tag} <file>",
-        json.dumps({**{k: v for k, v in page.english().items() if k not in known}, "names": {n: "" for n in names if n not in known["names"]}}, ensure_ascii=False, indent=1))
+        json.dumps(pending, ensure_ascii=False, indent=1))
 
 
 def feed(args):
-    raw = sys.stdin.read() if args.json == "-" else Path(args.json).expanduser().read_text(encoding="utf-8")
-    body = work.as_text(raw)
+    body = _input_json(args.json)
     if not isinstance(body, dict) or not isinstance(body.get("metrics"), dict) or not body["metrics"]:
         raise Oops('Send {"metrics": {"orders": {"label": "Orders", "kind": "sum"}}, "rows": [{"day": "2026-12-01", "orders": 5}]}')
     given = work.check_fields(body["metrics"])
@@ -377,48 +448,32 @@ def refresh(args):
             report(board, cards, problems)
 
 
-def change(args):
-    board = store.board(args.board)
-    drop = None
-    if args.title:
-        clash = [b for b in store.boards() if store.slug(args.title) == store.slug(b["title"]) and b["slug"] != board["slug"]]
-        if clash:
-            raise Oops(f'There already is a dashboard called "{clash[0]["title"]}".')
-        board["title"] = args.title.strip()  # The file keeps its name, so a bookmark still works.
-    if args.look:
-        board["look"] = page.look(args.look)
-    if args.lang:
-        old, board["lang"] = board["lang"], page.language(args.lang)
-        _untranslated(args.lang)
-        for entry in board["sources"]:
-            if entry["source"] != "agent":
-                name = recipes.get(entry["source"])["name"]
-                for key in ("name", "about"):
-                    if entry.get(key) == page.word(name, old):
-                        entry[key] = page.word(name, board["lang"])
-    if args.question is not None:
-        board["question"] = args.question.strip()[:200]
-    if args.compare_days:
-        if not 1 <= args.compare_days <= 45:
-            raise Oops("Compare 1 to 45 days.")
-        board["window"] = args.compare_days
-    for given in args.alert:
-        where, _, amount = given.rpartition("=")
-        try:
-            limit = None if amount == "off" else float(amount.rstrip("%"))
-        except ValueError:
-            limit = 0
-        if limit is not None and not 0 < limit <= 100:
-            raise Oops("Give a percentage between 0 and 100, or off.")
-        if where:
-            _metric(board, where)[0].setdefault("override", {}).setdefault(where.rpartition(".")[2], {})["alert"] = limit
+def _change_language(board, lang):
+    old, board["lang"] = board["lang"], page.language(lang)
+    _untranslated(lang)
+    taken, pending = {}, []
+    for entry in board["sources"]:
+        if entry["source"] == "agent":
+            continue
+        item = recipes.get(entry["source"])
+        old_name = page.word(item["name"], old)
+        new_name = page.word(item["name"], board["lang"])
+        if item.get("called") and entry.get("about") == old_name:
+            entry["about"] = new_name
+        # Legacy boards have no marker. Recognize the previous built-in name and its suffix.
+        if "auto_name" not in entry:
+            entry["auto_name"] = bool(re.fullmatch(re.escape(old_name) + r"( \d+)?", entry["name"]))
+        used = taken.setdefault(entry["source"], set())
+        if entry["auto_name"]:
+            pending.append((entry, new_name, used))
         else:
-            board["alert"] = limit
-    if args.remove:
-        gone = [e for e in board["sources"] if args.remove in (e["id"], e["name"])]
-        if len(gone) != 1:
-            raise Oops("Say which one to remove: " + ", ".join(f"{e['name']} ({e['id']})" for e in board["sources"]))
-        drop = gone[0]
+            used.add(entry["name"])
+    for entry, base, used in pending:
+        entry["name"] = _available_name(base, used)
+        used.add(entry["name"])
+
+
+def _change_metrics(board, args):
     labels, units, goods = pairs(args.label), pairs(args.unit), pairs(args.good)
     _check(units, goods)
     for name, given in (("label", labels), ("unit", units), ("good", goods)):
@@ -427,7 +482,56 @@ def change(args):
             if name == "label":
                 entry.setdefault("labels", {})[metric] = value
             else:
+                if name == "unit":
+                    _check_unit(entry["source"], metric)
                 entry.setdefault("override", {}).setdefault(metric, {})[name] = value
+
+
+def _change_display(board, args):
+    if args.title:
+        clash = [b for b in store.boards() if store.slug(args.title) == store.slug(b["title"]) and b["slug"] != board["slug"]]
+        if clash:
+            raise Oops(f'There already is a dashboard called "{clash[0]["title"]}".')
+        board["title"] = args.title.strip()  # The file keeps its name, so a bookmark still works.
+    if args.look:
+        board["look"] = page.look(args.look)
+    if args.lang:
+        _change_language(board, args.lang)
+    if args.question is not None:
+        board["question"] = args.question.strip()[:200]
+    if args.compare_days is not None:
+        if not 1 <= args.compare_days <= 45:
+            raise Oops("Compare 1 to 45 days.")
+        board["window"] = args.compare_days
+
+
+def _change_alerts(board, alerts):
+    for given in alerts:
+        where, _, amount = given.rpartition("=")
+        try:
+            limit = None if amount == "off" else float(amount.rstrip("%"))
+        except ValueError:
+            limit = 0
+        if limit is not None and not 0 < limit <= 100:
+            raise Oops("Give a percentage between 0 and 100, or off.")
+        if where:
+            entry, metric = _metric(board, where)
+            entry.setdefault("override", {}).setdefault(metric, {})["alert"] = limit
+        else:
+            board["alert"] = limit
+
+
+def change(args):
+    board = store.board(args.board)
+    _change_display(board, args)
+    _change_alerts(board, args.alert)
+    drop = None
+    if args.remove:
+        gone = [e for e in board["sources"] if args.remove in (e["id"], e["name"])]
+        if len(gone) != 1:
+            raise Oops("Say which one to remove: " + ", ".join(f"{e['name']} ({e['id']})" for e in board["sources"]))
+        drop = gone[0]
+    _change_metrics(board, args)
     if drop:  # Only now that everything else turned out to be fine.
         board["sources"].remove(drop)
         saved = store.data(board)
@@ -456,8 +560,9 @@ def open_page(args):
 def read(args):
     board = store.board(args.board)
     if args.json:
-        print(json.dumps({"title": board["title"], "question": board["question"], "cards": work.cards(board, store.data(board)),
-                          "lists": work.lists(board, store.data(board))}, ensure_ascii=False))
+        saved = store.data(board)
+        say(json.dumps({"title": board["title"], "question": board["question"], "cards": work.cards(board, saved),
+                        "lists": work.lists(board, saved)}, ensure_ascii=False))
         return
     report(board, work.cards(board, store.data(board)))
 
@@ -486,13 +591,14 @@ def share(args):
 
 
 def _share_page(board):
-    """The nine studio looks have no Share button, so make a plain page that does."""
+    """Keep a plain, share-friendly copy for Studio and wall displays."""
     if board["look"] in page.PLAIN[:2]:
         return []
     plain = {**board, "look": "today", "slug": board["slug"] + "-share"}
     saved = store.data(board)
-    store.write(store.page(plain), page.render(plain, work.cards(board, saved), work.lists(board, saved), saved))
-    return [f"This look has no Share button, so here is a page that has one: {store.page(plain)}"]
+    target = store.auxiliary(plain["slug"])
+    store.write(target, page.render(plain, work.cards(board, saved), work.lists(board, saved), saved))
+    return [f"Plain view with sharing controls: {target}"]
 
 
 def learn(args):
@@ -503,13 +609,14 @@ def learn(args):
         used = [b["title"] for b in store.boards() if any(e["source"] == args.remove for e in b["sources"])]
         if used:
             raise Oops(f"It is still used by: {', '.join(used)}. Remove it there first.")
+        removed = secrets.forget(work.key_name(args.remove))
         path.unlink()
-        secrets.forget(work.key_name(args.remove))
-        say(f"{args.remove} and its key are removed from this computer.")
+        say(f"Removed {args.remove}.", "Removed its default key." if removed else "No default key was found in this store.",
+            "Check any other named accounts and revoke unused keys at the provider.")
         return
     if not args.file:
         raise Oops("Give the file, or --remove ID.")
-    item = recipes.validate(work.as_text(Path(args.file).expanduser().read_text(encoding="utf-8")))
+    item = recipes.validate(_input_json(args.file))
     if (store.SKILL / "sources" / (item["id"] + ".json")).exists():
         raise Oops(f"{item['id']} is a built-in source. Choose another id.")
     store.private(store.home())
@@ -523,7 +630,7 @@ def forget(args):
     if args.source:
         item = recipes.get(args.source)
         name = work.key_name("google" if (item.get("auth") or {}).get("type") == "google" else item["id"], args.account)
-        say("The key is deleted from this computer." if secrets.forget(name) else "There was no saved key.",
+        say("Removed the key from this store." if secrets.forget(name) else "No key was found in this store.",
             *(["To switch it off at the source too: " + item["auth"]["revoke"]] if (item.get("auth") or {}).get("revoke") else []))
     elif args.board:
         board = store.board(args.board)
@@ -534,7 +641,7 @@ def forget(args):
 
 
 def example(args):
-    target = store.pages() / f"example-{args.kind}.html"
+    target = store.auxiliary(f"example-{args.kind}")
     store.write(target, demo.build(args.kind, page.language(args.lang), page.look(args.look)))
     say(f"Page: {target}", "The numbers are made up and the page says so.")
     if not args.no_open:
@@ -553,21 +660,30 @@ def parser():
         return made
 
     command("start", start, "What this computer can do right now")
+    _source_commands(command)
+    _board_commands(command)
+    _maintenance_commands(command)
+    return top
+
+
+def _source_commands(command):
     command("sources", sources, "Find a source by everyday words, in any language").add_argument("words", nargs="*")
     c = command("guide", guide, "What to tell the person about one source, and how to sign in to it")
     c.add_argument("source")
     c.add_argument("--open", action="store_true", help="open the right page in their browser")
     c.add_argument("--account", help="a name, when they have more than one login")
-    c = command("connect", connect, "Take a key from the clipboard or a file, test it and store it")
+    c = command("connect", connect, "Read a key, test it if the source supports that, and store it")
     c.add_argument("source")
-    c.add_argument("--copied", action="store_true", help="read it from their clipboard, then clear the clipboard")
-    c.add_argument("--file")
-    c.add_argument("--env")
+    location = c.add_mutually_exclusive_group()
+    location.add_argument("--copied", action="store_true", help="read the clipboard, then try to clear it after connecting")
+    location.add_argument("--file")
+    location.add_argument("--env")
     c.add_argument("--account")
     c = command("choices", choices, "List the sites or accounts a login can see")
     c.add_argument("source")
     c.add_argument("--account")
     c = command("add", add, "Read a source for real and put it on a dashboard")
+    add_command = c
     c.add_argument("board", help="dashboard name; created when new")
     c.add_argument("source")
     c.add_argument("settings", nargs="*", help="name=value")
@@ -583,10 +699,14 @@ def parser():
     c.add_argument("board")
     c.add_argument("name")
     c.add_argument("json", help="a file, or - for standard input")
-    for item in (commands.choices["add"], c):
+    for item in (add_command, c):
         item.add_argument("--lang", help="their language: en, zh-TW, zh-CN, ja, or another code after translate; used when the dashboard is created")
         item.add_argument("--no-open", action="store_true")
+
+
+def _board_commands(command):
     c = command("translate", translate, "Write the page in a language that is not built in")
+    c.add_argument("--studio", action="store_true", help="also include optional controls for the nine Studio looks")
     c.add_argument("lang", help="ko, es, pt-BR, ar ...")
     c.add_argument("json", nargs="?", help="your translation: a file, or - for standard input. Without it, prints what to translate")
     c = command("refresh", refresh, "Read every source again")
@@ -608,6 +728,9 @@ def parser():
     c.add_argument("--unit", action="append", default=[], help="source-id.metric=kg")
     c.add_argument("--good", action="append", default=[], help="source-id.metric=up|down|none, decides red and green")
     command("open", open_page, "Open the page").add_argument("board", nargs="?")
+
+
+def _maintenance_commands(command):
     c = command("schedule", plan, "Refresh every day without a chat open")
     c.add_argument("--at", metavar="HH:MM", help="turns it on. Without any option this only says whether it is on")
     c.add_argument("--hourly", action="store_true")
@@ -625,7 +748,6 @@ def parser():
     c.add_argument("--lang")
     c.add_argument("--look", default="today")
     c.add_argument("--no-open", action="store_true")
-    return top
 
 
 def main(argv=None):
@@ -637,9 +759,12 @@ def main(argv=None):
         if getattr(args, name + "_folder"):
             os.environ["OAD_" + name.upper()] = getattr(args, name + "_folder")
     try:
-        args.run(args)
+        if args.command == "start":
+            args.run()
+        else:
+            args.run(args)
     except Oops as error:
-        print(f"Not done: {error}", file=sys.stderr or sys.stdout)
+        say(f"Not done: {error}", error=True)
         return 1
     return 0
 

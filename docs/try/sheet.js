@@ -217,6 +217,7 @@ function compare(series,kind,today,size=7,sparse=false){
     out.value=done[end];out.days=1;
     const before=[0,1,2,3].map(i=>shift(end,-size-i)).find(d=>d in done);
     if(!before){out.why='new';return out}
+    out.before=before;
     out.previous=done[before];
   }else{
     const window=from=>Array.from({length:size},(_,i)=>shift(from,-i)).filter(d=>d in done).map(d=>done[d]);

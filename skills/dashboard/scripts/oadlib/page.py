@@ -58,12 +58,40 @@ def english():
     return store.load(store.SKILL / "assets" / "sentences.json", {})
 
 
+@lru_cache(maxsize=1)
+def studio_english():
+    """Read the same JSON catalog as the browser, without running JavaScript."""
+    assets = store.SKILL / "assets" / "studio"
+    source = (assets / "locale.js").read_text(encoding="utf-8")
+    messages, _ = json.JSONDecoder().raw_decode(source.partition("const messages=")[2])
+    views = store.load(assets / "templates.json")["views"]
+    fields = [row[2] for row in messages.values() if row[2].strip()]
+    fields.extend(view["title"] for view in views.values())
+    return {phrase: phrase for phrase in fields}
+
+
+def _studio_words(before, added):
+    if not isinstance(added, dict):
+        raise Oops('"studio" must map English labels to translations.')
+    result = before.get("studio", {}).copy()
+    for key, value in added.items():
+        if key not in studio_english() or not isinstance(value, str):
+            raise Oops(f'Unknown label or invalid translation in "studio": {key}')
+        if not value.strip():
+            continue  # A partially translated set of controls can use English for the rest.
+        if value.count("{}") != key.count("{}"):
+            raise Oops(f'Keep the {{}} placeholders in "studio": {key}')
+        result[key] = value
+    return result
+
+
 def save_words(tag, given):
     """Keep a translation. A lost {0} would hide a number, so that is refused."""
     if not isinstance(given, dict):
         raise Oops("Send the same JSON back with the values translated.")
     before = own_words(tag) or {"names": {}}
-    names = given.pop("names", {})
+    names = given.get("names", {})
+    studio = _studio_words(before, given.get("studio", {}))
     wanted = english()
     words = {**{k: v for k, v in before.items() if k in wanted}, **{k: v for k, v in given.items() if k in wanted}}
     if missing := [k for k in wanted if not isinstance(words.get(k), str) or not words[k].strip()]:
@@ -73,7 +101,10 @@ def save_words(tag, given):
             raise Oops(f'"{key}" must keep exactly these places for numbers and names: ' + (" ".join(sorted(set(re.findall(r"{.}", wanted[key])))) or "none") + f". English: {wanted[key]}")
     if not isinstance(names, dict) or any(not isinstance(v, str) for v in names.values()):
         raise Oops('"names" must map each English name to its translation.')
-    store.write(_own_file(tag), json.dumps({**words, "names": {**before["names"], **{k: v.strip() for k, v in names.items() if v.strip()}}}, ensure_ascii=False, indent=1))
+    words["names"] = {**before["names"], **{k: v.strip() for k, v in names.items() if v.strip()}}
+    if studio:
+        words["studio"] = studio
+    store.write(_own_file(tag), json.dumps(words, ensure_ascii=False, indent=1))
 
 
 def look(value):
@@ -123,19 +154,33 @@ def quiet_text(cards, lang):
     return form.replace("{}", ("、" if lang in LANGUAGES[1:] else ", ").join(names))
 
 
+def template(style="today"):
+    assets = store.SKILL / "assets"
+    if style in PLAIN:
+        text = (assets / "page.html").read_text(encoding="utf-8")
+    else:
+        from . import looks
+        text = looks.template(assets)
+    return text.replace("<!--SHARE-->", (assets / "share.html").read_text(encoding="utf-8"))
+
+
 def render(board, cards, lists, saved=None, example=False):
     from . import recipes
     names = list(dict.fromkeys(e["name"] if e["source"] in ("agent", "example") else recipes.get(e["source"])["name"]
                                for e in board["sources"]))
-    if board.get("look", "today") not in PLAIN:
-        from . import looks
-        return looks.render(board, cards, example)
+    style = look(board.get("look", "today"))
+    words = own_words(board["lang"]) if board["lang"] not in LANGUAGES else None
     times = [s["at"] for s in (saved or {}).values() if s.get("at")]
-    payload = {"title": board["title"], "slug": board["slug"], "question": board.get("question", ""), "lang": board["lang"], "look": board.get("look", "today"),
-               "window": board.get("window", 7), "alert": board.get("alert"), "cards": cards, "lists": lists, "example": example,
+    payload = {"title": board["title"], "slug": board["slug"], "question": board.get("question", ""), "lang": board["lang"], "look": style,
+               "window": board.get("window", 7), "alert": board.get("alert"), "lists": lists, "example": example,
+               "cards": [{**card, "error": "failed" if card.get("error") not in (None, "waiting") else card.get("error")} for card in cards],
                "updated": max(times, default=datetime.now().astimezone().isoformat(timespec="seconds")),
-               "invitation": invitation(names, board["lang"]), "repo": REPO,
-               **({} if board["lang"] in LANGUAGES else {"words": {k: v for k, v in own_words(board["lang"]).items() if k != "names"}})}
+               "invitation": invitation(names, board["lang"], style), "repo": REPO}
+    if style not in PLAIN:
+        payload["invitations"] = {tag: invitation(names, tag, style) for tag in LANGUAGES if tag != board["lang"]}
+    if words:
+        payload["words"] = {k: v for k, v in words.items() if k not in ("names", "studio")}
+        if style not in PLAIN:
+            payload["studio"] = words.get("studio", {})
     text = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    template = (store.SKILL / "assets" / "page.html").read_text(encoding="utf-8")
-    return re.sub(r"/\*DATA\*/null", lambda _: text, template, count=1)
+    return template(style).replace("/*DATA*/null", text, 1)

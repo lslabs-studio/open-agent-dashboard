@@ -21,8 +21,6 @@ button,summary{font:inherit;cursor:pointer}
 main{max-width:1040px;margin:0 auto;padding:24px 24px 56px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px}
 header p{margin:0;font-weight:600;overflow-wrap:anywhere}
-.button{border:0;border-radius:10px;background:var(--button);color:var(--button-ink);font-weight:600;padding:10px 18px;min-height:44px;white-space:nowrap}
-.button.plain{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 h1{font-size:clamp(28px,5.2vw,46px);line-height:1.18;letter-spacing:-.02em;font-weight:680;margin:44px 0 12px;max-width:21em;text-wrap:balance;overflow-wrap:anywhere}
 .under{color:var(--soft);margin:0 0 32px;max-width:60em}
 .flag{background:var(--flat-bg);border-radius:10px;padding:10px 14px;margin:20px 0 0;font-weight:600}
@@ -44,31 +42,18 @@ h1{font-size:clamp(28px,5.2vw,46px);line-height:1.18;letter-spacing:-.02em;font-
 details{grid-column:1/-1;font-size:14px}summary{color:var(--soft);width:max-content;padding:4px 0}
 .table{max-height:260px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:6px 14px;border-top:1px solid var(--line);font-weight:400}td{text-align:right}tr:first-child>*{border-top:0}
-.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;margin-top:20px}
-.list{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:22px 28px}
-.list h2{font-size:16px;margin:0 0 14px}
-.list ol{list-style:none;margin:0;padding:0}.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:7px 0;font-size:15px}
-.list li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list li span:nth-child(2){font-variant-numeric:tabular-nums;font-weight:600}
-.bar{grid-column:1/-1;height:6px;border-radius:0 4px 4px 0;background:var(--mark);min-width:2px}
 footer{color:var(--soft);font-size:14px;margin-top:32px;display:grid;gap:6px;max-width:62em}footer p{margin:0}footer a{color:inherit}
-dialog{border:0;border-radius:18px;background:var(--surface);color:var(--ink);padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
-dialog::backdrop{background:#0a0d1299}
-.sheet{padding:24px;display:grid;gap:18px}.sheet h2{margin:0;font-size:22px}.sheet p{margin:0;color:var(--soft)}
-.sheet canvas{width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
-.picks{display:flex;flex-wrap:wrap;gap:4px 20px}.picks label{display:flex;align-items:center;gap:8px;min-height:36px}.picks input{width:18px;height:18px;accent-color:var(--mark)}
-.acts{display:flex;flex-wrap:wrap;gap:10px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center}
-.sheet pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:12px;padding:14px 16px;font:14px/1.55 inherit;font-family:inherit}
-@media (max-width:700px){main{padding:16px 16px 40px}h1{margin-top:32px}.row{grid-template-columns:minmax(0,1fr);padding:20px 18px}.list{padding:20px 18px}}
+@media (max-width:700px){main{padding:16px 16px 40px}h1{margin-top:32px}.row{grid-template-columns:minmax(0,1fr);padding:20px 18px}}
 [data-look=screen] :is(#share,details,footer,.lists){display:none}
 [data-look=screen] main{max-width:none;min-height:100vh;padding:3vh 3vw;display:flex;flex-direction:column}
 [data-look=screen] h1{font-size:clamp(32px,4vw,84px);margin:2vh 0 1vh;max-width:none}[data-look=screen] :is(header p,.under){font-size:clamp(16px,1.3vw,28px)}
-[data-look=screen] .rows{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30vw),1fr));gap:1.5vw;background:none;box-shadow:none}
+[data-look=screen] .rows{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(250px,30vw)),1fr));gap:1.5vw;background:none;box-shadow:none}
 [data-look=screen] .row{background:var(--surface);border:0;border-radius:18px;grid-template-columns:minmax(0,1fr);align-content:space-between;padding:1.6vw}
 [data-look=screen] .row h2{font-size:clamp(18px,1.6vw,34px)}[data-look=screen] .value{font-size:clamp(40px,4.6vw,100px)}[data-look=screen] :is(.pill,.value small){font-size:clamp(16px,1.6vw,34px)}
 [data-look=screen] :is(.from,.note){font-size:clamp(14px,1vw,22px)}[data-look=screen] .value small{display:block;margin:0;line-height:1.4}
 [data-look=screen][data-tight] h1{font-size:clamp(28px,2.8vw,60px);margin:1vh 0 .5vh}[data-look=screen][data-tight] .under{margin-bottom:2vh}[data-look=screen][data-tight] .row{padding:1vw 1.4vw}
 [data-look=screen][data-tight] .value{font-size:clamp(30px,2.9vw,64px);margin:.6vh 0 .3vh}[data-look=screen][data-tight] :is(.pill,.value small){font-size:clamp(14px,1.05vw,24px)}[data-look=screen][data-tight] .plot svg{height:9.5vh}
-@media print{.button,details,dialog{display:none}body{background:#fff}.row,.list{break-inside:avoid}}
+@media print{.button,details,dialog{display:none}body{background:#fff}.row,.ranking{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -81,77 +66,10 @@ dialog::backdrop{background:#0a0d1299}
 <section class="lists" id="lists"></section>
 <footer id="foot"></footer>
 </main>
-<dialog id="sheet"><div class="sheet">
-<div class="top"><h2 id="s-title"></h2><button class="button plain" id="s-close"></button></div>
-<canvas id="card" width="1200" height="675"></canvas>
-<div class="picks" id="s-picks"></div>
-<div class="acts"><button class="button" id="s-save"></button><button class="button plain" id="s-image"></button></div>
-<p id="s-why"></p><pre id="s-text"></pre>
-<div class="acts"><button class="button plain" id="s-copy"></button></div>
-</div></dialog>
+<!--SHARE-->
 <script>
 const D=/*DATA*/null;
-const T={
-en:{until:d=>`, up to ${d}`,share:'Share',close:'Close',up:(n,p)=>`${n} up ${p}`,down:(n,p)=>`${n} down ${p}`,join:'. ',end:'.',steady:w=>`A steady ${w} days. Nothing moved more than 1%.`,rest:'Everything else moved less',wasago:(v,n)=>`${n} days earlier: ${v}`,first:'Your first numbers are in.',now:(n,v)=>`${n}: ${v}`,
- under:(w,t)=>`Last ${w} days compared with the ${w} days before. Updated ${t}.`,under2:t=>`The newest entry compared with the one before. Updated ${t}.`,still:'Steady. Nothing moved more than 1%.',part:(n,a,b)=>`${n}: numbers on ${a} day${a===1?'':'s'}, against ${b} the period before.`,each:n=>`${n} per day`,wason:(v,d)=>`${d}: ${v}`,ask:' Ask your AI to check this source.',total:n=>`in ${n} day${n===1?'':'s'}`,perday:'per day',avg:n=>`${n}-day average`,level:d=>`on ${d}`,today:'so far today',
- was:v=>`Was ${v}`,wasday:v=>`Was ${v} per day. Compared per day, because the two periods have a different number of days.`,todayso:v=>`Today so far: ${v}`,
- new:'Not enough days to compare yet. That fills in by itself.',gap:'Not compared: some days are missing.',zero:'The period before was zero.',empty:'No numbers yet. The first ones come with the next refresh.',
- stale:d=>`Nothing newer than ${d}.`,error:'The last update did not work, so these are the numbers from before. Ask your AI to check this source.',
- start:'The line starts here. The next day adds the second point.',every:'See all numbers',flag:'Example. These numbers are made up.',
- local:'This page is a file on your computer. It only contacted the sources above. Your AI sees the numbers when it checks them or answers your questions.',tell:'To change anything, tell your AI. For example: “add my newsletter”, “make it dark” or “tell me if sales drop 20%”.',made:'Made with',
- stitle:'Share this',real:'Show the real numbers',save:'Save picture',image:'Copy picture',copied:'Copied',why:'Friends can have their own. They paste this into Claude (Code) or ChatGPT (Codex) on their computer:',copy:'Copy text',card:'I gave my AI one link. It built this.',just:'just started',alert:p=>`Got worse by ${p}% or more`},
-'zh-TW':{until:d=>`，到 ${d}`,share:'分享',close:'關閉',up:(n,p)=>`${n}多了 ${p}`,down:(n,p)=>`${n}少了 ${p}`,join:'，',end:'。',steady:w=>`這 ${w} 天很平穩，變動都在 1% 以內。`,rest:'其他變動更小',wasago:(v,n)=>`${n} 天前是 ${v}`,first:'第一批數字到了。',now:(n,v)=>`${n}：${v}`,
- under:(w,t)=>`最近 ${w} 天和前 ${w} 天相比。${t} 更新。`,under2:t=>`最新一筆和前一筆相比。${t} 更新。`,still:'很平穩，變動都在 1% 以內。',part:(n,a,b)=>`${n}這段期間有 ${a} 天的數字，前一段有 ${b} 天。`,each:n=>`${n}平均每天`,wason:(v,d)=>`${d} 是 ${v}`,ask:'請你的 AI 檢查這個來源。',total:n=>`${n} 天合計`,perday:'平均每天',avg:n=>`${n} 天平均`,level:d=>`${d} 的數字`,today:'今天到目前為止',
- was:v=>`之前是 ${v}`,wasday:v=>`之前平均每天 ${v}。兩段期間有資料的天數不同，所以用每天平均來比。`,todayso:v=>`今天到目前為止 ${v}`,
- new:'天數還不夠比較，累積後會自動出現。',gap:'中間缺了幾天，先不比較。',zero:'前一段期間是零。',empty:'還沒有數字，下次更新就會出現。',
- stale:d=>`${d} 之後就沒有新資料了。`,error:'上次更新沒有成功，這裡是之前的數字。請你的 AI 檢查這個來源。',
- start:'線從今天開始畫，下一天更新後就會連起來。',every:'看全部數字',flag:'這是範例，數字是虛構的。',
- local:'這個頁面是你電腦裡的一個檔案。程式只連過上面這些來源。你的 AI 在核對數字或回答你時，會看到這些數字。',tell:'想改什麼，直接跟你的 AI 說。例如「加上我的電子報」「換成深色」「業績掉兩成就通知我」。',made:'製作工具',
- stitle:'分享',real:'顯示真實數字',save:'儲存圖片',image:'複製圖片',copied:'已複製',why:'朋友也能做一個自己的。把這段貼給電腦上的 Claude（選 Code）或 ChatGPT（選 Codex）：',copy:'複製文字',card:'我給 AI 一個連結，它做了這個。',just:'剛開始記錄',alert:p=>`變差 ${p}% 以上`},
-'zh-CN':{until:d=>`，到 ${d}`,share:'分享',close:'关闭',up:(n,p)=>`${n}多了 ${p}`,down:(n,p)=>`${n}少了 ${p}`,join:'，',end:'。',steady:w=>`这 ${w} 天很平稳，变动都在 1% 以内。`,rest:'其他变动更小',wasago:(v,n)=>`${n} 天前是 ${v}`,first:'第一批数字到了。',now:(n,v)=>`${n}：${v}`,
- under:(w,t)=>`最近 ${w} 天和前 ${w} 天相比。${t} 更新。`,under2:t=>`最新一笔和前一笔相比。${t} 更新。`,still:'很平稳，变动都在 1% 以内。',part:(n,a,b)=>`${n}这段时间有 ${a} 天的数字，前一段有 ${b} 天。`,each:n=>`${n}平均每天`,wason:(v,d)=>`${d} 是 ${v}`,ask:'请你的 AI 检查这个来源。',total:n=>`${n} 天合计`,perday:'平均每天',avg:n=>`${n} 天平均`,level:d=>`${d} 的数字`,today:'今天到目前为止',
- was:v=>`之前是 ${v}`,wasday:v=>`之前平均每天 ${v}。两段时间有数据的天数不同，所以用每天平均来比。`,todayso:v=>`今天到目前为止 ${v}`,
- new:'天数还不够比较，积累后会自动出现。',gap:'中间缺了几天，先不比较。',zero:'前一段时间是零。',empty:'还没有数字，下次更新就会出现。',
- stale:d=>`${d} 之后就没有新数据了。`,error:'上次更新没有成功，这里是之前的数字。请你的 AI 检查这个来源。',
- start:'线从今天开始画，下一天更新后就会连起来。',every:'看全部数字',flag:'这是示例，数字是虚构的。',
- local:'这个页面是你电脑里的一个文件。程序只连过上面这些来源。你的 AI 在核对数字或回答你时，会看到这些数字。',tell:'想改什么，直接跟你的 AI 说。例如“加上我的邮件订阅”“换成深色”“业绩掉两成就通知我”。',made:'制作工具',
- stitle:'分享',real:'显示真实数字',save:'保存图片',image:'复制图片',copied:'已复制',why:'朋友也能做一个自己的。把这段贴给电脑上的 Claude（选 Code）或 ChatGPT（选 Codex）：',copy:'复制文字',card:'我给 AI 一个链接，它做了这个。',just:'刚开始记录',alert:p=>`变差 ${p}% 以上`},
-ja:{until:d=>`、${d}まで`,share:'シェア',close:'閉じる',up:(n,p)=>`${n}は${p}増`,down:(n,p)=>`${n}は${p}減`,join:'、',end:'。',steady:w=>`この${w}日間は落ち着いています。1%を超える動きはありません。`,rest:'ほかの変化はさらに小さめ',wasago:(v,n)=>`${n}日前は ${v}`,first:'最初の数字が届きました。',now:(n,v)=>`${n}：${v}`,
- under:(w,t)=>`直近${w}日間とその前の${w}日間の比較。${t}更新。`,under2:t=>`最新の記録とその前の記録の比較。${t}更新。`,still:'落ち着いています。1%を超える動きはありません。',part:(n,a,b)=>`${n}の数字は今回${a}日分、前回${b}日分です。`,each:n=>`${n}の1日平均`,wason:(v,d)=>`${d}は ${v}`,ask:'AIに確認を頼んでください。',total:n=>`${n}日間の合計`,perday:'1日平均',avg:n=>`${n}日間の平均`,level:d=>`${d}時点`,today:'今日ここまで',
- was:v=>`前は ${v}`,wasday:v=>`前は1日平均 ${v}。データのある日数が違うため、1日平均で比べています。`,todayso:v=>`今日ここまで ${v}`,
- new:'比較できる日数がまだありません。たまると自動で表示されます。',gap:'抜けている日があるため比較していません。',zero:'前の期間はゼロでした。',empty:'まだ数字がありません。次の更新で表示されます。',
- stale:d=>`${d}より新しいデータがありません。`,error:'前回の更新に失敗したため、以前の数字を表示しています。AIに確認を頼んでください。',
- start:'今日から線が始まります。次の日の更新でつながります。',every:'すべての数字を見る',flag:'これは見本です。数字は架空のものです。',
- local:'このページはあなたのパソコンにあるファイルです。接続したのは上の取得元だけです。AIが数字を確認したり質問に答えたりするときは、AIにも数字が見えます。',tell:'変えたいことはAIに話してください。例：「メルマガも足して」「ダークにして」「売上が2割落ちたら教えて」',made:'作成ツール',
- stitle:'シェア',real:'実際の数字を表示',save:'画像を保存',image:'画像をコピー',copied:'コピーしました',why:'友だちも自分用を作れます。パソコンの Claude（Code）か ChatGPT（Codex）にこれを貼り付けます。',copy:'文章をコピー',card:'AIにリンクを1つ渡したら、これができた。',just:'記録開始',alert:p=>`${p}%以上悪化`}};
-// Any other language: the person's own AI wrote D.words, with {0} and {1} where the numbers and names go.
-const fill=(t,a)=>t.replace(/\{(\d)\}/g,(_,i)=>a[i]);
-const L=D.words?Object.fromEntries(Object.entries(T.en).map(([k,v])=>[k,!D.words[k]?v:typeof v==='function'?(...a)=>fill(D.words[k],a):D.words[k]])):T[D.lang]||T.en,lang=D.lang,$=id=>document.getElementById(id);
-const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-const day=(s,o={month:'short',day:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString(lang,o);
-function num(v,unit,short,rough){
-  if(v==null)return'–';
-  const o=short&&Math.abs(v)>=10000?{notation:'compact',maximumFractionDigits:1}:v&&Math.abs(v)<1?{maximumSignificantDigits:rough?2:4}:{maximumFractionDigits:Math.abs(v)>=1000?0:Math.abs(v)>=100?1:2};
-  if(unit&&unit.startsWith('currency:'))try{return new Intl.NumberFormat(lang,{style:'currency',currency:unit.slice(9),currencyDisplay:'narrowSymbol',...(o.maximumSignificantDigits?{}:{minimumFractionDigits:0}),...o,...(!short&&Math.abs(v)>=1&&Math.abs(v)<1000&&v%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{})}).format(v)}catch{}
-  return new Intl.NumberFormat(lang,o).format(v)
-}
-const tail=u=>u&&!u.startsWith('currency:')?u:'';
-const full=(c,v,short)=>num(v,c.unit,short,c.points?.every(p=>Number.isInteger(p[1])))+(tail(c.unit)?(/^[%★]/.test(c.unit)?'':' ')+tail(c.unit):'');
-const pct=v=>new Intl.NumberFormat(lang,{maximumFractionDigits:Math.abs(v)<10?1:0}).format(Math.abs(v))+'%';
-const named=c=>c.shared_name?`${c.source} ${c.name}`:c.name;
-const mood=c=>c.change==null||c.good==='none'||Math.abs(c.change)<(c.kind==='level'?1:5)?'':(c.change>0)===(c.good!=='down')?'good':'bad';
-
-function headline(){
-  const moved=D.cards.filter(c=>c.change!=null&&!c.stale&&!c.error),big=moved.filter(c=>Math.abs(c.change)>=5).sort((a,b)=>(b.good!=='none')-(a.good!=='none')); // People add what matters most first.
-  if(!moved.length){const c=D.cards.find(c=>c.value&&!c.stale&&!c.error);return c?L.now(named(c),full(c,c.value)):L.first}
-  const say=c=>{const own=c.provider==='agent'&&!named(c).includes(c.source)?`${c.source} ${c.name}`:named(c),name=c.basis==='perday'?L.each(own):own;return(c.change>0?L.up:L.down)(/[\w)]$/.test(name)?name+' ':name,pct(c.change)).replace('  ',' ')};
-  const main=moved[0];
-  if(!big.length){const most=moved.sort((a,b)=>Math.abs(b.change)-Math.abs(a.change))[0];const part=moved.find(c=>c.basis==='perday');if(Math.abs(most.change)<1)return part?L.part(named(part),part.days,part.before):moved.some(c=>c.basis==='entry')?L.still:L.steady(D.window);if(main!==most&&main.good!=='none'&&Math.abs(main.change)>=1)return say(main)+L.join+say(most)+L.end;return say(most)+(moved.length>1?L.join+L.rest:'')+L.end}
-  // The first number they added is the one they care about, so it is always in the headline.
-  const lead=main.good!=='none'&&Math.abs(main.change)>=1?main:big[0],rest=big.filter(c=>c!==lead).sort((a,b)=>(b.good!=='none')-(a.good!=='none')||Math.abs(b.change)-Math.abs(a.change)),other=rest.find(c=>c.good!=='none'&&(c.change>0)!==(lead.change>0))||rest[0];
-  return[lead,other].filter(Boolean).map(say).join(L.join)+L.end
-}
-
+const {L,lang,$,el,day,full,pct,named,mood,headline}=attachShare(D);
 const NS='http://www.w3.org/2000/svg';
 const svg=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e};
 function runs(points,gap=1){ // A missing day breaks the line. It is never drawn as zero.
@@ -199,11 +117,14 @@ function row(c){
   const v=el('div','value',full(c,c.value,D.look==='screen'&&Math.abs(c.value)>=1e6));
   const old=c.end&&c.kind!=='level'&&c.basis!=='entry'&&(Date.parse(D.updated.slice(0,10))-Date.parse(c.end))/864e5>1.5;
   v.append(el('small','',(c.value==null?'':c.basis==='sum'?L.total(c.days):c.basis==='avg'?L.avg(c.days):c.basis==='level'||c.basis==='entry'?L.level(day(c.end)):L[c.basis])+(old?L.until(day(c.end)):'')));a.append(v);
-  if(c.change!=null){
+  if(c.change!=null&&!c.error&&!c.stale){
     const diff=c.value-c.previous,sign=diff>0?'↑ ':diff<0?'↓ ':'';
     const p=el('span','pill '+mood(c),sign+(c.kind==='level'&&Math.abs(c.change)<5&&diff?full(c,Math.abs(diff)):pct(c.change)));a.append(p);
     if(c.alert)a.append(el('p','note bad',L.alert(c.limit)));
-    a.append(el('p','note',c.basis==='entry'?L.wason(full(c,c.previous),day(c.before)):(c.basis==='perday'?L.wasday:c.basis==='level'?L.wasago:L.was)(full(c,c.previous),D.window)));
+    const exact=c.basis==='level'&&Date.parse(c.end)-Date.parse(c.before)===D.window*864e5;
+    const previous=full(c,c.previous);
+    const compared=exact?L.wasago(previous,D.window):c.basis==='entry'||c.basis==='level'?L.wason(previous,day(c.before)):(c.basis==='perday'?L.wasday:L.was)(previous);
+    a.append(el('p','note',compared));
   }else if(c.why&&!(c.points.length<2))a.append(el('p','note',L[c.why]));
   if(c.today!=null)a.append(el('p','note',L.todayso(full(c,c.today))));
   if(c.error&&c.error!=='waiting')a.append(el('p','note bad',L.error));else if(c.stale)a.append(el('p','note bad',L.stale(day(c.end))+(D.once?'':L.ask)));
@@ -216,50 +137,21 @@ function row(c){
 }
 
 document.documentElement.lang=lang;if(/^(ar|he|fa|ur)/.test(lang))document.documentElement.dir='rtl';document.documentElement.dataset.look=D.look||'today';if(D.cards.length>3)document.documentElement.dataset.tight='';document.title=D.title;
-$('title').textContent=D.title;$('share').textContent=L.share;$('headline').textContent=headline();
-$('under').textContent=(D.question?D.question+' ':'')+(when=>{const c=D.cards.filter(c=>c.change!=null);return c.length&&c.every(c=>c.basis==='entry')?L.under2(when):L.under(D.window,when)})(new Date(D.updated).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+$('title').textContent=D.title;$('headline').textContent=headline();
+function description(){
+  const when=new Date(D.updated).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const compared=D.cards.filter(c=>!c.error&&!c.stale&&c.change!=null);
+  if(!compared.length)return when;
+  if(compared.every(c=>c.basis==='entry'))return L.under2(when);
+  if(compared.some(c=>c.basis==='entry'||c.basis==='level'))return when;
+  return L.under(D.window,when)
+}
+$('under').textContent=[D.question,description()].filter(Boolean).join(' ');
 if(D.example)$('flag').append(el('p','flag',L.flag));
 $('rows').append(...D.cards.filter(c=>c.points.length||c.error).map(row));
-for(const l of D.lists){if(!l.items.length)continue;const s=el('section','list'),o=el('ol'),m=Math.max(...l.items.map(i=>i[1]),1);s.append(el('h2','',l.title));
-  for(const[n,v]of l.items){const i=el('li'),name=el('span','',n),b=el('span','bar');name.title=n;b.style.width=Math.max(0,100*v/m)+'%';i.append(name,el('span','',num(v,l.unit)),b);o.append(i)}s.append(o);$('lists').append(s)}
 const made=el('p','',L.made+' ');const a=el('a','','OpenAgent Dashboard');a.href=D.repo;made.append(a);
 $('foot').append(...(D.example||D.once?[]:[el('p','',L.local),el('p','',L.tell)]),made);
 
-// --- Share picture: shapes and percentages by default, never the real numbers -------------
-const chosen=new Set(D.cards.filter(c=>c.points.length>1).slice(0,4).map(c=>c.id));let real=false;
-const FONT='system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Hiragino Sans",sans-serif';
-function card(){
-  const k=$('card').getContext('2d'),W=1200,H=675,list=D.cards.filter(c=>chosen.has(c.id)).slice(0,4);
-  const text=(s,x,y,size,weight,color,max,align='left')=>{k.font=`${weight} ${size}px ${FONT}`;k.fillStyle=color;k.textAlign=align;if(max)while(k.measureText(s).width>max&&s.length>2)s=s.slice(0,-2).trimEnd()+'…';k.fillText(s,x,y)};
-  k.fillStyle='#0f1b3d';k.fillRect(0,0,W,H);
-  text(D.title,64,96,44,700,'#fff',W-128);
-  const n=Math.max(1,list.length),cols=n===1?1:2,rowsN=Math.ceil(n/cols),gap=24,top=136,bh=(H-top-104-gap*(rowsN-1))/rowsN,bw=(W-128-gap*(cols-1))/cols;
-  list.forEach((c,i)=>{
-    const wide=n===3&&i===0,x=wide?64:64+((n===3?i-1:i)%cols)*(bw+gap),r=n===3?(i?1:0):Math.floor(i/cols),y=top+r*(bh+gap),w=wide?W-128:bw;
-    k.fillStyle='#1a2a57';k.beginPath();k.roundRect(x,y,w,bh,18);k.fill();
-    text(named(c),x+26,y+42,24,500,'#c5d0ee',w-52);
-    const big=c.change!=null?(c.change>0?'+':c.change<0?'−':'')+pct(c.change):L.just;
-    const bad=mood(c)==='bad';text(big,x+26,y+96,c.change!=null?46:28,700,c.change==null?'#c5d0ee':bad?'#ffb3a8':mood(c)==='good'?'#8ff0bd':'#fff',w-52);
-    if(real&&c.value!=null)text(full(c,c.value,true),x+w-26,y+96,32,600,'#fff',w/2,'right');
-    const p=c.points.slice(-45);if(p.length<2)return;
-    const v=p.map(q=>q[1]),hi=Math.max(...v),lo=Math.min(...v),px=j=>x+26+(w-52)*(Date.parse(p[j][0])-Date.parse(p[0][0]))/(Date.parse(p.at(-1)[0])-Date.parse(p[0][0])),py=q=>y+118+(bh-144)*(1-(q-lo)/(hi-lo||1));
-    k.strokeStyle='#7fa6ff';k.lineWidth=4;k.lineJoin=k.lineCap='round';k.beginPath();
-    let last=null;p.forEach((q,j)=>{const t=Date.parse(q[0]);last!=null&&t-last<1.3e8?k.lineTo(px(j),py(q[1])):k.moveTo(px(j),py(q[1]));last=t});k.stroke()
-  });
-  text(D.example?L.flag:D.card||L.card,64,H-44,24,600,'#fff',600);text((D.site||D.repo).replace(/^https:\/\/|\/$/g,''),W-64,H-44,20,500,'#c5d0ee',560,'right')
-}
-function picks(){
-  const box=$('s-picks');box.replaceChildren();
-  const add=(label,on,fn)=>{const l=el('label'),i=el('input');i.type='checkbox';i.checked=on;i.onchange=()=>{fn(i.checked);card()};l.append(i,label);box.append(l)};
-  add(L.real,real,v=>real=v);for(const c of D.cards)if(c.points.length>1)add(named(c),chosen.has(c.id),v=>v?chosen.add(c.id):chosen.delete(c.id))
-}
-const flash=(b,t)=>{const old=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=old,1600)};
-async function copyText(text){try{await navigator.clipboard.writeText(text)}catch{const t=el('textarea');t.value=text;$('sheet').append(t);t.select();document.execCommand('copy');t.remove()}}
-$('s-title').textContent=L.stitle;$('s-close').textContent=L.close;$('s-save').textContent=L.save;$('s-image').textContent=L.image;$('s-why').textContent=D.why||L.why;$('s-copy').textContent=L.copy;$('s-text').textContent=D.invitation;
-$('share').onclick=()=>{picks();card();$('sheet').showModal()};$('s-close').onclick=()=>$('sheet').close();
-$('s-save').onclick=()=>$('card').toBlob(b=>{const a=el('a');a.href=URL.createObjectURL(b);a.download=D.slug+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
-$('s-image').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>$('card').toBlob(r))})]);flash($('s-image'),L.copied)}catch{$('s-save').click()}};
-$('s-copy').onclick=async()=>{await copyText(D.invitation);flash($('s-copy'),L.copied)};
 if(!D.example&&!D.once)setInterval(()=>{if((document.hidden||D.look==='screen')&&!$('sheet').open)location.reload()},9e5);
 </script>
 </body>

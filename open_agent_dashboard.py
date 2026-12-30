@@ -17,7 +17,7 @@ def tr(text):
 
 
 def print_json(data):
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    sys.stdout.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def _identifier(value):
@@ -101,56 +101,66 @@ def _arguments():
     return args
 
 
-def main():
-    a = _arguments()
+def _request(a):
+    """Issue one data command and return its JSON response."""
     cmd = a.command
-    if cmd == "serve":
-        return serve()
-    if cmd == "config":
-        return print_json(
-            {"mcpServers": {"open-agent-dashboard": {"command": sys.executable, "args": [str(ROOT / "mcp_bridge.py")]}}}
-        )
-    if cmd == "status":
-        return print("Running" if healthy() else "Stopped")
-    if cmd == "stop":
-        if healthy():
-            api("/api/stop", {})
-        return print("Stopped")
-    ensure_running()
-    if cmd == "start":
-        return print("OpenAgent Dashboard running")
-    if cmd in ("open", "demo", "welcome", "sample"):
-        link = api("/api/" + cmd, {})["url"]
-        if a.no_browser or not webbrowser.open(link):
-            print(link)
-        return
     if cmd == "list":
-        return print_json(api("/api/boards"))
+        return api("/api/boards")
     if cmd in ("propose", "automate"):
         body = {"goal": a.goal}
         if hasattr(a, "layout"):
             body["layout"] = a.layout
         if a.timezone is not None:
             body["timezone"] = a.timezone
-        return print_json(api("/api/" + cmd, body))
+        return api("/api/" + cmd, body)
     if cmd == "create":
-        return print_json(api("/api/boards", json.loads(Path(a.id).read_text(encoding="utf-8-sig"))))
+        return api("/api/boards", json.loads(Path(a.id).read_text(encoding="utf-8-sig")))
     if cmd in ("connect", "unbind", "submit"):
         action = "reports" if cmd == "submit" else cmd
         body = json.loads(Path(a.file).read_text(encoding="utf-8-sig")) if cmd == "submit" else {}
-        return print_json(api(f"/api/sources/{a.id}/{action}", body))
+        return api(f"/api/sources/{a.id}/{action}", body)
     path = f"/api/boards/{a.id}" + ("" if cmd == "read" else "/" + cmd)
     payload = None if cmd in ("read", "recipe") else getattr(a, "changes", {})
-    return print_json(api(path, payload))
+    return api(path, payload)
 
 
-if __name__ == "__main__":
+def main():
+    args = _arguments()
+    cmd = args.command
+    if cmd == "serve":
+        serve()
+    elif cmd == "config":
+        bridge = {"command": sys.executable, "args": [str(ROOT / "mcp_bridge.py")]}
+        print_json({"mcpServers": {"open-agent-dashboard": bridge}})
+    elif cmd == "status":
+        sys.stdout.write("Running\n" if healthy() else "Stopped\n")
+    elif cmd == "stop":
+        if healthy():
+            api("/api/stop", {})
+        sys.stdout.write("Stopped\n")
+    else:
+        ensure_running()
+        if cmd == "start":
+            sys.stdout.write("OpenAgent Dashboard running\n")
+        elif cmd in ("open", "demo", "welcome", "sample"):
+            link = api("/api/" + cmd, {})["url"]
+            if args.no_browser or not webbrowser.open(link):
+                sys.stdout.write(link + "\n")
+        else:
+            print_json(_request(args))
+
+
+def cli():
     # Windows may default to a legacy code page when output is piped to a host.
     for stream in (sys.stdout, sys.stderr):
-        if stream is not None and not stream.isatty():
+        if hasattr(stream, "reconfigure") and not stream.isatty():
             stream.reconfigure(encoding="utf-8")
     try:
         main()
     except (OSError, ValueError, RuntimeError) as e:
-        print("OpenAgent Dashboard", e, file=sys.stderr)
+        sys.stderr.write(f"OpenAgent Dashboard {tr(str(e))}\n")
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    cli()

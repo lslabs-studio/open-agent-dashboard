@@ -78,6 +78,6 @@
    }
   }
  ],
- "note": "GitHub keeps 14 days. The dashboard keeps everything from now on. Clones include programs such as automatic tests and mirrors, so many clones with few visitors are probably not people.",
+ "note": "The report covers a limited recent window. Refresh regularly to build a local history. Automated tests and mirrors can also count as clones.",
  "delay": 2
 }

@@ -31,7 +31,7 @@
 ## 本機資料與停止方式
 
 - 單人模式只監聽 `127.0.0.1`，預設埠 8765。可用 `OPEN_AGENT_DASHBOARD_PORT`、`OPEN_AGENT_DASHBOARD_HOME` 隔離實例。若在同一台電腦升級，先停止舊服務並備份原資料目錄，避免兩個版本共用同一份 SQLite。
-- 預設目錄 `~/.open-agent-dashboard` 內含歷史數字與授權資料。來源憑證加密保存在 SQLite，解密金鑰也在本機。請保護整個目錄，包含 `settings.env`、`admin.token`、`vault.key`、`notifications` 及資料庫。勿把它們放進共享壓縮包。
+- 預設資料目錄 `~/.open-agent-dashboard` 內有看板數字、通知、加密的來源憑證與 `*.ref`。新金鑰預設另存 `~/.open-agent-dashboard-keys`。若自行指定 `OPEN_AGENT_DASHBOARD_HOME`，預設放在其 `private` 子目錄。要分開放，請在初次啟動前指定 `OPEN_AGENT_DASHBOARD_KEY_HOME`。Windows 使用 DPAPI，macOS 與 Linux 以檔案權限限制存取。舊版 `admin.token`、`vault.key` 及手動維護的 `settings.env` 可能仍為明文。請按[安全與備份說明](../SECURITY.md)保護資料與金鑰。
 - 私密入口連結 15 分鐘內有效。單板檢視連結只授予該板讀取權，同一瀏覽器已開啟過的看板可切換。管理者的 `open_agent_dashboard.py open` 能查看所有看板。範本會移除授權和獨立目標欄位，原始需求與標題仍可能提及帳號，分享前應檢查。
 - 暫停或解綁可阻止新工作與失效回報，保留既有歷史。沿用同一來源的看板也會停止取得新資料。已送往遠端的工作、平台端授權及原廠排程需分別核對。
 - 電腦休眠時暫停。Windows 登入後若要自動啟動，可自行執行 `launch.py --enable-login`，取消用 `launch.py --disable-login`，兩者均以專案虛擬環境 Python 執行。預設不改登入設定。
