@@ -10,7 +10,7 @@ from pathlib import Path
 _LOCK = threading.Lock()
 
 
-def _directory(home):
+def directory(home):
     configured = os.environ.get("OPEN_AGENT_DASHBOARD_KEY_HOME")
     if configured:
         return Path(configured).expanduser().resolve()
@@ -94,12 +94,12 @@ def private_file(home, name, make=None):
                 return value
             if make is None:
                 return ""
-            _create(_directory(home), ref, make())
+            _create(directory(home), ref, make())
         identifier = ref.read_text(encoding="ascii")
         if not re.fullmatch("[0-9a-f]{32}", identifier):
             raise RuntimeError("Invalid local key reference.")
         try:
-            source = _directory(home) / identifier
+            source = directory(home) / identifier
             _check_private(source.parent)
             _check_private(source)
             return _decode(source.read_bytes())

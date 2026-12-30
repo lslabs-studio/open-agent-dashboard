@@ -122,7 +122,12 @@ def _check_version():
 def ensure_running():
     if healthy():
         return _check_version()
-    home().mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Resolve both paths before leaving the caller's working directory. On
+    # Windows a detached interpreter would otherwise keep that directory open.
+    profile = home()
+    profile.mkdir(mode=0o700, parents=True, exist_ok=True)
+    service_env = dict(os.environ, OPEN_AGENT_DASHBOARD_HOME=str(profile),
+                       OPEN_AGENT_DASHBOARD_KEY_HOME=str(keys.directory(profile)))
     flags = (
         {"start_new_session": True}
         if os.name != "nt"
@@ -135,7 +140,8 @@ def ensure_running():
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         close_fds=True,
-        env={**os.environ, "OPEN_AGENT_DASHBOARD_HOME": str(home())},
+        cwd=ROOT,
+        env=service_env,
         **flags,
     )
     threading.Thread(target=proc.wait, daemon=True).start()
